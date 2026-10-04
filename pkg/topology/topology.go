@@ -5,6 +5,7 @@ import "diasim/pkg/core"
 type Graph struct {
 	edges   map[core.NodeID][]core.NodeID
 	edgeSet map[[2]core.NodeID]struct{}
+	order   []core.NodeID // insertion order, so that Nodes() is deterministic
 }
 
 func New() *Graph {
@@ -17,6 +18,7 @@ func New() *Graph {
 func (g *Graph) AddNode(id core.NodeID) {
 	if _, ok := g.edges[id]; !ok {
 		g.edges[id] = nil
+		g.order = append(g.order, id)
 	}
 }
 
@@ -35,11 +37,10 @@ func (g *Graph) AddBiEdge(a, b core.NodeID) {
 	g.AddEdge(b, a)
 }
 
+// Nodes returns the nodes in insertion order.
 func (g *Graph) Nodes() []core.NodeID {
-	ids := make([]core.NodeID, 0, len(g.edges))
-	for id := range g.edges {
-		ids = append(ids, id)
-	}
+	ids := make([]core.NodeID, len(g.order))
+	copy(ids, g.order)
 	return ids
 }
 

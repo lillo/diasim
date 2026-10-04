@@ -20,7 +20,16 @@ type Message struct {
 	From    NodeID
 	To      NodeID
 	Payload any
+
+	// fingerprint is the payload as it was when the send was committed; set
+	// only when SimConfig.CheckPayloadIsolation is enabled.
+	fingerprint string
 }
+
+// payloadFingerprint renders a payload deeply enough to detect in-place
+// changes to slices, maps and nested structs (map keys are printed sorted).
+// Changes behind pointers are not detected: %#v prints pointer addresses.
+func payloadFingerprint(p any) string { return fmt.Sprintf("%#v", p) }
 
 func (m Message) String() string {
 	return fmt.Sprintf("Message{from=%s, to=%s, payload=%v}", m.From, m.To, m.Payload)
@@ -32,6 +41,17 @@ type Event struct {
 	NodeID NodeID
 	SeqNum int64
 
+	// Origin is the node whose commit created the event ("" for events the
+	// simulator schedules itself). In the sequential engine SeqNum alone is
+	// unique; in the parallel engine each logical process numbers its own
+	// events, and (SeqNum, Origin) makes the order total and deterministic.
+	Origin NodeID
+
+	// RestartCount, for timer events, is the restart count of the node when
+	// the timer was set. If the node has restarted since, the timer was set
+	// before a crash and is discarded instead of firing on the restarted node.
+	RestartCount uint64
+
 	Msg *Message
 
 	LinkFrom NodeID
@@ -42,7 +62,10 @@ func (e *Event) Less(other *Event) bool {
 	if e.Time != other.Time {
 		return e.Time < other.Time
 	}
-	return e.SeqNum < other.SeqNum
+	if e.SeqNum != other.SeqNum {
+		return e.SeqNum < other.SeqNum
+	}
+	return e.Origin < other.Origin
 }
 
 func (e *Event) String() string {

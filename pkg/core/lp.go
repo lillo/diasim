@@ -63,6 +63,7 @@ type LogicalProcess struct {
 	outbox map[NodeID]*unboundedInbox
 
 	// Barrier synchronization with the coordinator.
+	startCh  <-chan struct{} // coordinator → LP: every LP finished the previous cycle
 	reportCh chan<- lpReport // LP → coordinator: local LBTS contribution
 	lbtsCh   <-chan int64    // coordinator → LP: computed global LBTS
 	doneCh   chan<- struct{} // LP → coordinator: cycle processing complete
@@ -71,8 +72,21 @@ type LogicalProcess struct {
 	adversary ByzantineAdversary
 	rng       *rand.Rand
 
+	// checkPayloads mirrors SimConfig.CheckPayloadIsolation.
+	checkPayloads bool
+
 	// stepCount tracks how many events this LP processed (for global total).
 	stepCount int
+
+	// seq numbers the events this LP creates (messages and timers). With the
+	// event's Origin it makes the order of simultaneous events deterministic
+	// regardless of the order in which inboxes are drained.
+	seq int64
+}
+
+func (lp *LogicalProcess) nextSeq() int64 {
+	lp.seq++
+	return lp.seq
 }
 
 // lpReport is sent by each LP to the coordinator at the start of every
@@ -123,6 +137,13 @@ func (lp *LogicalProcess) run(wg *sync.WaitGroup) {
 	defer wg.Done()
 
 	for {
+		// ── Phase 0: wait until every LP has finished the previous cycle ──
+		// Without this barrier an LP that finishes early would drain its
+		// inbox while slower LPs are still depositing messages: those
+		// messages would be missing from this cycle's LBTS and could arrive
+		// after the LP has already advanced past their timestamp.
+		<-lp.startCh
+
 		// ── Phase 1: drain inbox ──────────────────────────────────
 		// Read all messages deposited by other LPs during the
 		// previous cycle and insert them into the local queue.
@@ -214,8 +235,13 @@ func (lp *LogicalProcess) processEvent(ev *Event) {
 		lp.log.nodeCrash(lp.clock, lp.id)
 
 	case EventNodeRecover:
-		lp.node.SetStatus(StatusAlive)
-		lp.node.ResetState()
+		// Recovering a node that is not crashed is a no-op.
+		if lp.node.Status() != StatusCrashed {
+			return
+		}
+		// Clean restart: empty state, restart count incremented; timers set
+		// before the crash are discarded when they come due.
+		lp.node.restart()
 		lp.log.nodeRecover(lp.clock, lp.id)
 		buf := &runtimeBuffer{}
 		lp.node.runtime = buf
@@ -250,12 +276,23 @@ func (lp *LogicalProcess) processEvent(ev *Event) {
 		}
 		buf := &runtimeBuffer{}
 		lp.node.runtime = buf
-		lp.algo.OnMessage(lp.node, *ev.Msg)
+		if lp.checkPayloads {
+			checkPayload(lp.log, lp.clock, ev.Msg, "modified after send")
+			lp.algo.OnMessage(lp.node, *ev.Msg)
+			checkPayload(lp.log, lp.clock, ev.Msg, "modified by receiver")
+		} else {
+			lp.algo.OnMessage(lp.node, *ev.Msg)
+		}
 		lp.log.msgDeliver(lp.clock, ev.Msg.From, ev.Msg.To, ev.Msg.Payload)
 		lp.applyActions(buf.actions)
 
 	case EventTick:
 		if lp.node.Status() == StatusCrashed {
+			lp.log.timerDiscarded(lp.clock, lp.id, "node crashed")
+			return
+		}
+		if ev.RestartCount != lp.node.RestartCount() {
+			lp.log.timerDiscarded(lp.clock, lp.id, "set before restart")
 			return
 		}
 		buf := &runtimeBuffer{}
@@ -317,10 +354,15 @@ func (lp *LogicalProcess) applyActions(actions []Action) {
 			deliverAt := lp.clock + delay
 
 			msg := &Message{From: lp.id, To: to, Payload: a.Payload}
+			if lp.checkPayloads {
+				msg.fingerprint = payloadFingerprint(a.Payload)
+			}
 			ev := &Event{
 				Time:   deliverAt,
 				Type:   EventMessage,
 				NodeID: to,
+				SeqNum: lp.nextSeq(),
+				Origin: lp.id,
 				Msg:    msg,
 			}
 			lp.log.msgScheduled(lp.clock, lp.id, to, deliverAt, a.Payload)
@@ -336,9 +378,12 @@ func (lp *LogicalProcess) applyActions(actions []Action) {
 				fireAt = lp.clock + 1
 			}
 			lp.localQueue.Push(&Event{
-				Time:   fireAt,
-				Type:   EventTick,
-				NodeID: lp.id,
+				Time:         fireAt,
+				Type:         EventTick,
+				NodeID:       lp.id,
+				SeqNum:       lp.nextSeq(),
+				Origin:       lp.id,
+				RestartCount: lp.node.RestartCount(),
 			})
 			lp.log.timerSet(lp.clock, lp.id, fireAt)
 		}

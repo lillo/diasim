@@ -53,7 +53,7 @@ func (s *Simulator) runParallel() int {
 			}
 		}
 
-		lps[id] = newLogicalProcess(
+		lp := newLogicalProcess(
 			id,
 			s.nodes[id],
 			s.cfg.Algorithm,
@@ -62,6 +62,16 @@ func (s *Simulator) runParallel() int {
 			s.log,
 			lpLA,
 		)
+		lp.checkPayloads = s.cfg.CheckPayloadIsolation
+		// Byzantine adversary: each LP gets its own RNG (not goroutine-safe
+		// to share), derived from the seed and the LP index with an offset
+		// distinct from the delay streams. To be replaced by the
+		// per-component streams of roadmap item C2.
+		if s.cfg.Byzantine != nil && s.cfg.Byzantine.Adversary != nil {
+			lp.adversary = s.cfg.Byzantine.Adversary
+			lp.rng = rand.New(rand.NewSource(s.cfg.Seed + int64(numNodes) + int64(i) + 1))
+		}
+		lps[id] = lp
 	}
 
 	// ── Create inter-LP inboxes (one per directed edge) ──────────────────
@@ -99,12 +109,15 @@ func (s *Simulator) runParallel() int {
 	reportCh := make(chan lpReport, numNodes)
 	doneCh := make(chan struct{}, numNodes)
 	lbtsChs := make(map[NodeID]chan int64, numNodes)
+	startChs := make(map[NodeID]chan struct{}, numNodes)
 	for _, id := range s.cfg.Nodes {
 		lbtsChs[id] = make(chan int64, 1)
+		startChs[id] = make(chan struct{}, 1)
 	}
 
 	// Wire barrier channels into each LP.
 	for id, lp := range lps {
+		lp.startCh = startChs[id]
 		lp.reportCh = reportCh
 		lp.lbtsCh = lbtsChs[id]
 		lp.doneCh = doneCh
@@ -120,6 +133,12 @@ func (s *Simulator) runParallel() int {
 	// ── Coordinator barrier loop ──────────────────────────────────────────
 	var totalSteps atomic.Int64
 	for {
+		// Start the cycle: every LP has completed the previous one, so all
+		// messages of that cycle are already in the inboxes.
+		for _, ch := range startChs {
+			ch <- struct{}{}
+		}
+
 		// Collect LBTS reports from all LPs.
 		minLBTS := int64(math.MaxInt64)
 		allFinished := true

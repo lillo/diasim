@@ -122,6 +122,20 @@ func (l *Logger) timerFire(t int64, id NodeID) {
 	l.log(LogEntry{t, LevelInfo, "TIMER_FIRE", id, ""})
 }
 
+// payloadMutated records a violation of payload immutability, detected when
+// SimConfig.CheckPayloadIsolation is enabled.
+func (l *Logger) payloadMutated(t int64, from, to NodeID, reason string) {
+	l.log(LogEntry{t, LevelWarn, "PAYLOAD_MUTATED", to,
+		fmt.Sprintf("from=%s reason=%s", from, reason)})
+}
+
+// timerDiscarded records a timer that did not fire: the node is crashed, or
+// the timer was set before the node's last crash and restart.
+func (l *Logger) timerDiscarded(t int64, id NodeID, reason string) {
+	l.log(LogEntry{t, LevelDebug, "TIMER_DISCARD", id,
+		fmt.Sprintf("reason=%s", reason)})
+}
+
 func (l *Logger) linkFail(t int64, from, to NodeID) {
 	l.log(LogEntry{t, LevelWarn, "LINK_FAIL", "",
 		fmt.Sprintf("link=%s->%s failed", from, to)})

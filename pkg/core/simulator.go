@@ -47,6 +47,14 @@ type SimConfig struct {
 	// Used to prevent non-terminating simulations (e.g. flooding ACK
 	// retrying forever under Byzantine failures).
 	MaxSteps int
+	// CheckPayloadIsolation enables a debug check of the rule that message
+	// payloads are immutable once sent: a payload changed after the send (by
+	// the sender, or by another receiver of the same object) or changed by
+	// the receiver's handler is reported as a PAYLOAD_MUTATED log entry.
+	// Shared slices and maps between nodes would otherwise be a hidden
+	// channel outside the message-passing model. It formats every payload
+	// twice per delivery, so it is meant for tests and debugging.
+	CheckPayloadIsolation bool
 }
 
 type runtimeBuffer struct{ actions []Action }
@@ -84,6 +92,9 @@ type computeResult struct {
 	actions    []Action
 	sideEffect *sideEffect
 	msg        *Message
+	// discarded is set when the event reached its node but no handler ran:
+	// the node is crashed, or a timer was set before the node's last restart.
+	discarded string
 }
 
 type Simulator struct {
@@ -142,15 +153,27 @@ func New(cfg SimConfig) *Simulator {
 		s.markByzantineNodes(cfg.Byzantine)
 	}
 
-	for id, crashAt := range cfg.ScheduledCrashes {
-		s.pushEvent(&Event{Time: crashAt, Type: EventCrash, NodeID: id})
+	// Scheduled crashes and recoveries are queued in node-ID order: iterating
+	// the maps directly would make the sequence numbers of simultaneous
+	// events depend on Go's randomized map iteration.
+	for _, id := range sortedNodeIDs(cfg.ScheduledCrashes) {
+		s.pushEvent(&Event{Time: cfg.ScheduledCrashes[id], Type: EventCrash, NodeID: id})
 	}
 
-	for id, recoverAt := range cfg.ScheduledRecoveries {
-		s.pushEvent(&Event{Time: recoverAt, Type: EventNodeRecover, NodeID: id})
+	for _, id := range sortedNodeIDs(cfg.ScheduledRecoveries) {
+		s.pushEvent(&Event{Time: cfg.ScheduledRecoveries[id], Type: EventNodeRecover, NodeID: id})
 	}
 
 	return s
+}
+
+func sortedNodeIDs(m map[NodeID]int64) []NodeID {
+	ids := make([]NodeID, 0, len(m))
+	for id := range m {
+		ids = append(ids, id)
+	}
+	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	return ids
 }
 
 func (s *Simulator) Logger() *Logger { return s.log }
@@ -313,12 +336,15 @@ func (s *Simulator) compute(ev *Event) computeResult {
 
 	case EventNodeRecover:
 		n := s.nodes[ev.NodeID]
-		if n == nil {
+		// Recovering a node that is not crashed is a no-op.
+		if n == nil || n.Status() != StatusCrashed {
 			return computeResult{}
 		}
 		buf := &runtimeBuffer{}
 		n.runtime = buf
-		n.ResetState()
+		// Clean restart: empty state, restart count incremented. Timers set
+		// before the crash will be discarded when they come due.
+		n.restart()
 		s.cfg.Algorithm.OnStart(n)
 		return computeResult{
 			kind:     eventKindStart,
@@ -348,10 +374,15 @@ func (s *Simulator) compute(ev *Event) computeResult {
 			},
 		}
 
+	// A crashed node runs no algorithm code: the event reaches commit only to
+	// be logged as discarded (state must not change after a crash).
 	case EventStart:
 		n := s.nodes[ev.NodeID]
 		if n == nil {
 			return computeResult{}
+		}
+		if n.Status() == StatusCrashed {
+			return computeResult{kind: eventKindStart, fromNode: ev.NodeID, discarded: "node crashed"}
 		}
 		buf := &runtimeBuffer{}
 		n.runtime = buf
@@ -367,9 +398,16 @@ func (s *Simulator) compute(ev *Event) computeResult {
 		if n == nil {
 			return computeResult{}
 		}
+		if n.Status() == StatusCrashed {
+			return computeResult{kind: eventKindMessage, fromNode: ev.NodeID, msg: ev.Msg, discarded: "node crashed"}
+		}
 		buf := &runtimeBuffer{}
 		n.runtime = buf
-		s.cfg.Algorithm.OnMessage(n, *ev.Msg)
+		if s.cfg.CheckPayloadIsolation {
+			s.checkedOnMessage(ev.Time, n, ev.Msg)
+		} else {
+			s.cfg.Algorithm.OnMessage(n, *ev.Msg)
+		}
 		return computeResult{
 			kind:     eventKindMessage,
 			fromNode: ev.NodeID,
@@ -381,6 +419,12 @@ func (s *Simulator) compute(ev *Event) computeResult {
 		n := s.nodes[ev.NodeID]
 		if n == nil {
 			return computeResult{}
+		}
+		if n.Status() == StatusCrashed {
+			return computeResult{kind: eventKindTick, fromNode: ev.NodeID, discarded: "node crashed"}
+		}
+		if ev.RestartCount != n.RestartCount() {
+			return computeResult{kind: eventKindTick, fromNode: ev.NodeID, discarded: "set before restart"}
 		}
 		buf := &runtimeBuffer{}
 		n.runtime = buf
@@ -422,9 +466,19 @@ func (s *Simulator) commit(result computeResult) {
 	from := result.fromNode
 	if from != "" {
 		n := s.nodes[from]
-		if n == nil || n.Status() == StatusCrashed {
-			if result.kind == eventKindMessage && result.msg != nil {
-				s.log.msgDropped(t, result.msg.From, result.msg.To, "node crashed")
+		// A node may also crash between compute and commit within the same
+		// batch: its actions are dropped as well.
+		if result.discarded == "" && (n == nil || n.Status() == StatusCrashed) {
+			result.discarded = "node crashed"
+		}
+		if result.discarded != "" {
+			switch result.kind {
+			case eventKindMessage:
+				if result.msg != nil {
+					s.log.msgDropped(t, result.msg.From, result.msg.To, result.discarded)
+				}
+			case eventKindTick:
+				s.log.timerDiscarded(t, from, result.discarded)
 			}
 			s.time = t
 			return
@@ -483,15 +537,34 @@ func (s *Simulator) commit(result computeResult) {
 			}
 			deliverAt := t + delay
 			msg := &Message{From: from, To: to, Payload: a.Payload}
+			if s.cfg.CheckPayloadIsolation {
+				msg.fingerprint = payloadFingerprint(a.Payload)
+			}
 			s.pushEvent(&Event{Time: deliverAt, Type: EventMessage, NodeID: to, Msg: msg})
 			s.log.msgScheduled(t, from, to, deliverAt, a.Payload)
 
 		case ActionSetTimer:
 			fireAt := t + a.Delay
-			s.pushEvent(&Event{Time: fireAt, Type: EventTick, NodeID: from})
+			s.pushEvent(&Event{Time: fireAt, Type: EventTick, NodeID: from,
+				RestartCount: s.nodes[from].RestartCount()})
 			s.log.timerSet(t, from, fireAt)
 		}
 	}
 
 	s.time = t
+}
+
+// checkedOnMessage runs OnMessage and verifies that the payload is the one
+// that was sent and that the handler leaves it unchanged.
+func (s *Simulator) checkedOnMessage(t int64, n *Node, msg *Message) {
+	checkPayload(s.log, t, msg, "modified after send")
+	s.cfg.Algorithm.OnMessage(n, *msg)
+	checkPayload(s.log, t, msg, "modified by receiver")
+}
+
+func checkPayload(log *Logger, t int64, msg *Message, reason string) {
+	if fp := payloadFingerprint(msg.Payload); fp != msg.fingerprint {
+		log.payloadMutated(t, msg.From, msg.To, reason)
+		msg.fingerprint = fp // report each change once
+	}
 }

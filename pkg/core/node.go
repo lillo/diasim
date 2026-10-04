@@ -12,9 +12,14 @@ type Node struct {
 	id        NodeID
 	status    NodeStatus
 	byzantine bool // true if this node is Byzantine (persists through crashes/recovers)
-	state     map[string]any
-	topology  TopologyReader
-	runtime   ActionBuffer
+	// restartCount counts the recoveries of this node. A timer remembers the
+	// restart count of the node when it was set, and is discarded if the
+	// node has restarted since (in the crash-recovery literature this counter
+	// is called the incarnation, epoch or generation number).
+	restartCount uint64
+	state        map[string]any
+	topology     TopologyReader
+	runtime      ActionBuffer
 }
 
 func NewNode(id NodeID, topo TopologyReader, buf ActionBuffer) *Node {
@@ -33,6 +38,17 @@ func (n *Node) Status() NodeStatus { return n.status }
 
 func (n *Node) SetStatus(s NodeStatus) { n.status = s }
 
+// RestartCount returns how many times the node has recovered from a crash.
+func (n *Node) RestartCount() uint64 { return n.restartCount }
+
+// restart is a clean restart after a crash: the node is alive again, its
+// state is cleared, and the timers it set before the crash become stale.
+func (n *Node) restart() {
+	n.status = StatusAlive
+	n.restartCount++
+	n.ResetState()
+}
+
 func (n *Node) IsByzantine() bool { return n.byzantine }
 
 func (n *Node) SetByzantine(b bool) { n.byzantine = b }
@@ -50,6 +66,11 @@ func (n *Node) Set(key string, value any) { n.state[key] = value }
 
 func (n *Node) ResetState() { n.state = make(map[string]any) }
 
+// Send records the intention to send payload to a neighbor. The payload must
+// be treated as immutable from now on, by the sender and by the receivers:
+// slices and maps inside it must not be modified in place (copy them before
+// sending, or build a new value). SimConfig.CheckPayloadIsolation detects
+// violations.
 func (n *Node) Send(to NodeID, payload any) {
 	n.runtime.AddAction(Action{
 		Type:    ActionSend,
