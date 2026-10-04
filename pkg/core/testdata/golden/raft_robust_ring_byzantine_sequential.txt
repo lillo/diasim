@@ -1,0 +1,1439 @@
+steps=508
+node N0 status=ALIVE byzantine=false restarts=0
+  raft_ackedLength = map[N0:3 N1:3 N6:3]
+  raft_allNodes = [N0 N1 N6]
+  raft_commitLength = 3
+  raft_currentLeader = N0
+  raft_currentRole = follower
+  raft_currentTerm = 2
+  raft_delivered = [v1 v2 v3]
+  raft_lastHeartbeat = 5
+  raft_lastKnownLeader = N0
+  raft_leaderLeaseTick = -15
+  raft_log = [{1 v1} {1 v2} {1 v3}]
+  raft_nodeIndex = 0
+  raft_sentLength = map[N1:3 N6:2]
+  raft_tickCount = 5
+  raft_votedFor = 
+  raft_votesReceived = map[N0:true N6:true]
+node N1 status=ALIVE byzantine=false restarts=0
+  raft_ackedLength = map[]
+  raft_allNodes = [N1 N0 N2]
+  raft_commitLength = 3
+  raft_currentLeader = N0
+  raft_currentRole = follower
+  raft_currentTerm = 14
+  raft_delivered = [v1 v2 v3]
+  raft_lastHeartbeat = 6
+  raft_lastKnownLeader = 
+  raft_leaderLeaseTick = 6
+  raft_log = [{1 v1} {1 v2} {1 v3}]
+  raft_nodeIndex = 1
+  raft_sentLength = map[]
+  raft_tickCount = 6
+  raft_votedFor = 
+  raft_votesReceived = map[]
+node N2 status=ALIVE byzantine=false restarts=0
+  raft_ackedLength = map[]
+  raft_allNodes = [N2 N1 N3]
+  raft_commitLength = 0
+  raft_currentLeader = 
+  raft_currentRole = candidate
+  raft_currentTerm = 15
+  raft_delivered = []
+  raft_lastHeartbeat = 60
+  raft_lastKnownLeader = 
+  raft_leaderLeaseTick = -15
+  raft_log = []
+  raft_nodeIndex = 1
+  raft_sentLength = map[]
+  raft_tickCount = 60
+  raft_votedFor = N2
+  raft_votesReceived = map[N2:true]
+node N3 status=ALIVE byzantine=false restarts=0
+  raft_ackedLength = map[]
+  raft_allNodes = [N3 N2 N4]
+  raft_commitLength = 0
+  raft_currentLeader = 
+  raft_currentRole = candidate
+  raft_currentTerm = 15
+  raft_delivered = []
+  raft_lastHeartbeat = 60
+  raft_lastKnownLeader = 
+  raft_leaderLeaseTick = -15
+  raft_log = []
+  raft_nodeIndex = 1
+  raft_sentLength = map[]
+  raft_tickCount = 60
+  raft_votedFor = N3
+  raft_votesReceived = map[N3:true]
+node N4 status=ALIVE byzantine=false restarts=0
+  raft_ackedLength = map[]
+  raft_allNodes = [N4 N3 N5]
+  raft_commitLength = 0
+  raft_currentLeader = 
+  raft_currentRole = candidate
+  raft_currentTerm = 15
+  raft_delivered = []
+  raft_lastHeartbeat = 60
+  raft_lastKnownLeader = 
+  raft_leaderLeaseTick = -15
+  raft_log = []
+  raft_nodeIndex = 1
+  raft_sentLength = map[]
+  raft_tickCount = 60
+  raft_votedFor = N4
+  raft_votesReceived = map[N4:true]
+node N5 status=ALIVE byzantine=true restarts=0
+  raft_ackedLength = map[]
+  raft_allNodes = [N5 N4 N6]
+  raft_commitLength = 0
+  raft_currentLeader = 
+  raft_currentRole = candidate
+  raft_currentTerm = 15
+  raft_delivered = []
+  raft_lastHeartbeat = 60
+  raft_lastKnownLeader = 
+  raft_leaderLeaseTick = -15
+  raft_log = []
+  raft_nodeIndex = 1
+  raft_sentLength = map[]
+  raft_tickCount = 60
+  raft_votedFor = N5
+  raft_votesReceived = map[N5:true]
+node N6 status=ALIVE byzantine=false restarts=0
+  raft_ackedLength = map[]
+  raft_allNodes = [N6 N5 N0]
+  raft_commitLength = 3
+  raft_currentLeader = N0
+  raft_currentRole = follower
+  raft_currentTerm = 14
+  raft_delivered = [v1 v2 v3]
+  raft_lastHeartbeat = 5
+  raft_lastKnownLeader = 
+  raft_leaderLeaseTick = 5
+  raft_log = [{1 v1} {1 v2} {1 v3}]
+  raft_nodeIndex = 2
+  raft_sentLength = map[]
+  raft_tickCount = 5
+  raft_votedFor = 
+  raft_votesReceived = map[]
+--- trace
+t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine
+t=0    INFO  SIM_START      SIMULATOR  nodes=7
+t=0    INFO  NODE_START     N0         node initialised
+t=0    DEBUG TIMER_SET      N0         fireAt=5
+t=0    INFO  NODE_START     N1         node initialised
+t=0    DEBUG TIMER_SET      N1         fireAt=5
+t=0    INFO  NODE_START     N2         node initialised
+t=0    DEBUG TIMER_SET      N2         fireAt=5
+t=0    INFO  NODE_START     N3         node initialised
+t=0    DEBUG TIMER_SET      N3         fireAt=5
+t=0    INFO  NODE_START     N4         node initialised
+t=0    DEBUG TIMER_SET      N4         fireAt=5
+t=0    INFO  NODE_START     N5         node initialised
+t=0    DEBUG TIMER_SET      N5         fireAt=5
+t=0    INFO  NODE_START     N6         node initialised
+t=0    DEBUG TIMER_SET      N6         fireAt=5
+t=5    INFO  TIMER_FIRE     N0         
+t=5    DEBUG TIMER_SET      N0         fireAt=10
+t=5    INFO  TIMER_FIRE     N1         
+t=5    DEBUG TIMER_SET      N1         fireAt=10
+t=5    INFO  TIMER_FIRE     N2         
+t=5    DEBUG TIMER_SET      N2         fireAt=10
+t=5    INFO  TIMER_FIRE     N3         
+t=5    DEBUG TIMER_SET      N3         fireAt=10
+t=5    INFO  TIMER_FIRE     N4         
+t=5    DEBUG TIMER_SET      N4         fireAt=10
+t=5    INFO  TIMER_FIRE     N5         
+t=5    DEBUG TIMER_SET      N5         fireAt=10
+t=5    INFO  TIMER_FIRE     N6         
+t=5    DEBUG TIMER_SET      N6         fireAt=10
+t=10   INFO  TIMER_FIRE     N0         
+t=10   DEBUG TIMER_SET      N0         fireAt=15
+t=10   INFO  TIMER_FIRE     N1         
+t=10   DEBUG TIMER_SET      N1         fireAt=15
+t=10   INFO  TIMER_FIRE     N2         
+t=10   DEBUG TIMER_SET      N2         fireAt=15
+t=10   INFO  TIMER_FIRE     N3         
+t=10   DEBUG TIMER_SET      N3         fireAt=15
+t=10   INFO  TIMER_FIRE     N4         
+t=10   DEBUG TIMER_SET      N4         fireAt=15
+t=10   INFO  TIMER_FIRE     N5         
+t=10   DEBUG TIMER_SET      N5         fireAt=15
+t=10   INFO  TIMER_FIRE     N6         
+t=10   DEBUG TIMER_SET      N6         fireAt=15
+t=15   INFO  TIMER_FIRE     N0         
+t=15   DEBUG MSG_SEND       N0         to=N1 payload=VoteReq(cand=N0,term=1)
+t=15   DEBUG MSG_SCHED      N0         to=N1 deliverAt=17 payload=VoteReq(cand=N0,term=1)
+t=15   DEBUG MSG_SEND       N0         to=N6 payload=VoteReq(cand=N0,term=1)
+t=15   DEBUG MSG_SCHED      N0         to=N6 deliverAt=20 payload=VoteReq(cand=N0,term=1)
+t=15   DEBUG TIMER_SET      N0         fireAt=20
+t=15   INFO  TIMER_FIRE     N1         
+t=15   DEBUG TIMER_SET      N1         fireAt=20
+t=15   INFO  TIMER_FIRE     N2         
+t=15   DEBUG TIMER_SET      N2         fireAt=20
+t=15   INFO  TIMER_FIRE     N3         
+t=15   DEBUG TIMER_SET      N3         fireAt=20
+t=15   INFO  TIMER_FIRE     N4         
+t=15   DEBUG TIMER_SET      N4         fireAt=20
+t=15   INFO  TIMER_FIRE     N5         
+t=15   DEBUG TIMER_SET      N5         fireAt=20
+t=15   INFO  TIMER_FIRE     N6         
+t=15   DEBUG TIMER_SET      N6         fireAt=20
+t=17   INFO  MSG_DELIVER    N1         from=N0 payload=VoteReq(cand=N0,term=1)
+t=17   DEBUG MSG_SEND       N1         to=N0 payload=VoteResp(voter=N1,term=1,ok=true)
+t=17   DEBUG MSG_SCHED      N1         to=N0 deliverAt=27 payload=VoteResp(voter=N1,term=1,ok=true)
+t=20   INFO  MSG_DELIVER    N6         from=N0 payload=VoteReq(cand=N0,term=1)
+t=20   DEBUG MSG_SEND       N6         to=N0 payload=VoteResp(voter=N6,term=1,ok=true)
+t=20   DEBUG MSG_SCHED      N6         to=N0 deliverAt=22 payload=VoteResp(voter=N6,term=1,ok=true)
+t=20   INFO  TIMER_FIRE     N0         
+t=20   DEBUG TIMER_SET      N0         fireAt=25
+t=20   INFO  TIMER_FIRE     N1         
+t=20   DEBUG TIMER_SET      N1         fireAt=25
+t=20   INFO  TIMER_FIRE     N2         
+t=20   DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=1)
+t=20   DEBUG MSG_SCHED      N2         to=N1 deliverAt=24 payload=VoteReq(cand=N2,term=1)
+t=20   DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=1)
+t=20   DEBUG MSG_SCHED      N2         to=N3 deliverAt=24 payload=VoteReq(cand=N2,term=1)
+t=20   DEBUG TIMER_SET      N2         fireAt=25
+t=20   INFO  TIMER_FIRE     N3         
+t=20   DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=1)
+t=20   DEBUG MSG_SCHED      N3         to=N2 deliverAt=23 payload=VoteReq(cand=N3,term=1)
+t=20   DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=1)
+t=20   DEBUG MSG_SCHED      N3         to=N4 deliverAt=25 payload=VoteReq(cand=N3,term=1)
+t=20   DEBUG TIMER_SET      N3         fireAt=25
+t=20   INFO  TIMER_FIRE     N4         
+t=20   DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=1)
+t=20   DEBUG MSG_SCHED      N4         to=N3 deliverAt=23 payload=VoteReq(cand=N4,term=1)
+t=20   DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=1)
+t=20   DEBUG MSG_SCHED      N4         to=N5 deliverAt=22 payload=VoteReq(cand=N4,term=1)
+t=20   DEBUG TIMER_SET      N4         fireAt=25
+t=20   INFO  TIMER_FIRE     N5         
+t=20   WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=20   WARN  BYZ_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=1) (adversary-controlled)
+t=20   DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=20   DEBUG MSG_SCHED      N5         to=N4 deliverAt=21 payload=evil
+t=20   DEBUG MSG_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=1)
+t=20   DEBUG MSG_SCHED      N5         to=N6 deliverAt=30 payload=VoteReq(cand=N5,term=1)
+t=20   DEBUG TIMER_SET      N5         fireAt=25
+t=20   INFO  TIMER_FIRE     N6         
+t=20   DEBUG TIMER_SET      N6         fireAt=25
+t=21   INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=22   INFO  MSG_DELIVER    N0         from=N6 payload=VoteResp(voter=N6,term=1,ok=true)
+t=22   DEBUG MSG_SEND       N0         to=N1 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
+t=22   DEBUG MSG_SCHED      N0         to=N1 deliverAt=24 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
+t=22   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
+t=22   DEBUG MSG_SCHED      N0         to=N6 deliverAt=28 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
+t=22   DEBUG MSG_SEND       N0         to=N1 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=22   DEBUG MSG_SCHED      N0         to=N1 deliverAt=24 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=22   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=22   DEBUG MSG_SCHED      N0         to=N6 deliverAt=24 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=22   DEBUG MSG_SEND       N0         to=N1 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   DEBUG MSG_SCHED      N0         to=N1 deliverAt=24 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   DEBUG MSG_SCHED      N0         to=N6 deliverAt=29 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   DEBUG MSG_SEND       N0         to=N1 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   DEBUG MSG_SCHED      N0         to=N1 deliverAt=31 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   DEBUG MSG_SCHED      N0         to=N6 deliverAt=23 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=22   INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=1)
+t=22   WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=1,ok=false) (adversary-controlled)
+t=22   DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=1,ok=false)
+t=22   DEBUG MSG_SCHED      N5         to=N4 deliverAt=31 payload=VoteResp(voter=N5,term=1,ok=false)
+t=23   INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=1)
+t=23   DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=1,ok=false)
+t=23   DEBUG MSG_SCHED      N2         to=N3 deliverAt=24 payload=VoteResp(voter=N2,term=1,ok=false)
+t=23   INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=1)
+t=23   DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=1,ok=false)
+t=23   DEBUG MSG_SCHED      N3         to=N4 deliverAt=24 payload=VoteResp(voter=N3,term=1,ok=false)
+t=23   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=23   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=23   DEBUG MSG_SCHED      N6         to=N0 deliverAt=25 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=24   INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=1)
+t=24   DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=1,ok=false)
+t=24   DEBUG MSG_SCHED      N1         to=N2 deliverAt=30 payload=VoteResp(voter=N1,term=1,ok=false)
+t=24   INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=1)
+t=24   DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=1,ok=false)
+t=24   DEBUG MSG_SCHED      N3         to=N2 deliverAt=29 payload=VoteResp(voter=N3,term=1,ok=false)
+t=24   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
+t=24   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=1,ok=true)
+t=24   DEBUG MSG_SCHED      N1         to=N0 deliverAt=26 payload=LogResp(follower=N1,term=1,ack=1,ok=true)
+t=24   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=24   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=2,ok=true)
+t=24   DEBUG MSG_SCHED      N1         to=N0 deliverAt=28 payload=LogResp(follower=N1,term=1,ack=2,ok=true)
+t=24   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=24   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=2,ok=true)
+t=24   DEBUG MSG_SCHED      N6         to=N0 deliverAt=28 payload=LogResp(follower=N6,term=1,ack=2,ok=true)
+t=24   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=24   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=24   DEBUG MSG_SCHED      N1         to=N0 deliverAt=28 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=24   INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=1,ok=false)
+t=24   INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=1,ok=false)
+t=25   INFO  TIMER_FIRE     N0         
+t=25   DEBUG MSG_SEND       N0         to=N1 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=25   DEBUG MSG_SCHED      N0         to=N1 deliverAt=32 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=25   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=25   DEBUG MSG_SCHED      N0         to=N6 deliverAt=27 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=25   DEBUG TIMER_SET      N0         fireAt=30
+t=25   INFO  TIMER_FIRE     N1         
+t=25   DEBUG TIMER_SET      N1         fireAt=30
+t=25   INFO  TIMER_FIRE     N2         
+t=25   DEBUG TIMER_SET      N2         fireAt=30
+t=25   INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=1)
+t=25   DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=1,ok=false)
+t=25   DEBUG MSG_SCHED      N4         to=N3 deliverAt=35 payload=VoteResp(voter=N4,term=1,ok=false)
+t=25   INFO  TIMER_FIRE     N3         
+t=25   DEBUG TIMER_SET      N3         fireAt=30
+t=25   INFO  TIMER_FIRE     N4         
+t=25   DEBUG TIMER_SET      N4         fireAt=30
+t=25   INFO  TIMER_FIRE     N5         
+t=25   DEBUG TIMER_SET      N5         fireAt=30
+t=25   INFO  TIMER_FIRE     N6         
+t=25   DEBUG TIMER_SET      N6         fireAt=30
+t=25   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=25   DEBUG MSG_SEND       N0         to=N1 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=25   DEBUG MSG_SCHED      N0         to=N1 deliverAt=31 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=25   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=3,sfx=0)
+t=25   DEBUG MSG_SCHED      N0         to=N6 deliverAt=27 payload=LogReq(leader=N0,term=1,pfx=3,sfx=0)
+t=26   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=1,ok=true)
+t=27   INFO  MSG_DELIVER    N0         from=N1 payload=VoteResp(voter=N1,term=1,ok=true)
+t=27   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=27   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=27   DEBUG MSG_SCHED      N6         to=N0 deliverAt=33 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=27   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=3,sfx=0)
+t=27   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=27   DEBUG MSG_SCHED      N6         to=N0 deliverAt=29 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=28   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
+t=28   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=1,ok=true)
+t=28   DEBUG MSG_SCHED      N6         to=N0 deliverAt=38 payload=LogResp(follower=N6,term=1,ack=1,ok=true)
+t=28   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=2,ok=true)
+t=28   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=2,ok=true)
+t=28   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=2,sfx=1)
+t=28   DEBUG MSG_SCHED      N0         to=N6 deliverAt=35 payload=LogReq(leader=N0,term=1,pfx=2,sfx=1)
+t=28   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=29   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=29   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=29   DEBUG MSG_SCHED      N6         to=N0 deliverAt=32 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=29   INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=1,ok=false)
+t=29   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=30   INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=1)
+t=30   DEBUG MSG_SEND       N6         to=N5 payload=VoteResp(voter=N6,term=1,ok=false)
+t=30   DEBUG MSG_SCHED      N6         to=N5 deliverAt=36 payload=VoteResp(voter=N6,term=1,ok=false)
+t=30   INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=1,ok=false)
+t=30   INFO  TIMER_FIRE     N0         
+t=30   INFO  TIMER_FIRE     N1         
+t=30   DEBUG TIMER_SET      N1         fireAt=35
+t=30   INFO  TIMER_FIRE     N2         
+t=30   DEBUG TIMER_SET      N2         fireAt=35
+t=30   INFO  TIMER_FIRE     N3         
+t=30   DEBUG TIMER_SET      N3         fireAt=35
+t=30   INFO  TIMER_FIRE     N4         
+t=30   DEBUG TIMER_SET      N4         fireAt=35
+t=30   INFO  TIMER_FIRE     N5         
+t=30   DEBUG TIMER_SET      N5         fireAt=35
+t=30   INFO  TIMER_FIRE     N6         
+t=31   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=31   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=31   DEBUG MSG_SCHED      N1         to=N0 deliverAt=34 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=31   INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=1,ok=false)
+t=31   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=31   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=31   DEBUG MSG_SCHED      N1         to=N0 deliverAt=39 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=32   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=32   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=32   DEBUG MSG_SCHED      N1         to=N0 deliverAt=41 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=32   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=33   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=34   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=35   INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=1,ok=false)
+t=35   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=2,sfx=1)
+t=35   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=35   DEBUG MSG_SCHED      N6         to=N0 deliverAt=37 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=35   INFO  TIMER_FIRE     N1         
+t=35   INFO  TIMER_FIRE     N2         
+t=35   DEBUG TIMER_SET      N2         fireAt=40
+t=35   INFO  TIMER_FIRE     N3         
+t=35   DEBUG TIMER_SET      N3         fireAt=40
+t=35   INFO  TIMER_FIRE     N4         
+t=35   DEBUG TIMER_SET      N4         fireAt=40
+t=35   INFO  TIMER_FIRE     N5         
+t=35   DEBUG TIMER_SET      N5         fireAt=40
+t=36   INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=1,ok=false)
+t=37   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
+t=38   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=1,ok=true)
+t=38   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx=2,sfx=1)
+t=38   DEBUG MSG_SCHED      N0         to=N6 deliverAt=46 payload=LogReq(leader=N0,term=1,pfx=2,sfx=1)
+t=39   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=40   INFO  TIMER_FIRE     N2         
+t=40   DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=2)
+t=40   DEBUG MSG_SCHED      N2         to=N1 deliverAt=50 payload=VoteReq(cand=N2,term=2)
+t=40   DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=2)
+t=40   DEBUG MSG_SCHED      N2         to=N3 deliverAt=49 payload=VoteReq(cand=N2,term=2)
+t=40   DEBUG TIMER_SET      N2         fireAt=45
+t=40   INFO  TIMER_FIRE     N3         
+t=40   DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=2)
+t=40   DEBUG MSG_SCHED      N3         to=N2 deliverAt=44 payload=VoteReq(cand=N3,term=2)
+t=40   DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=2)
+t=40   DEBUG MSG_SCHED      N3         to=N4 deliverAt=42 payload=VoteReq(cand=N3,term=2)
+t=40   DEBUG TIMER_SET      N3         fireAt=45
+t=40   INFO  TIMER_FIRE     N4         
+t=40   DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=2)
+t=40   DEBUG MSG_SCHED      N4         to=N3 deliverAt=41 payload=VoteReq(cand=N4,term=2)
+t=40   DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=2)
+t=40   DEBUG MSG_SCHED      N4         to=N5 deliverAt=46 payload=VoteReq(cand=N4,term=2)
+t=40   DEBUG TIMER_SET      N4         fireAt=45
+t=40   INFO  TIMER_FIRE     N5         
+t=40   WARN  BYZ_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=2) (adversary-controlled)
+t=40   WARN  BYZ_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=2) (adversary-controlled)
+t=40   DEBUG MSG_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=2)
+t=40   DEBUG MSG_SCHED      N5         to=N4 deliverAt=46 payload=VoteReq(cand=N5,term=2)
+t=40   DEBUG MSG_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=2)
+t=40   DEBUG MSG_SCHED      N5         to=N6 deliverAt=42 payload=VoteReq(cand=N5,term=2)
+t=40   DEBUG TIMER_SET      N5         fireAt=45
+t=41   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
+t=41   INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=2)
+t=41   DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=2,ok=false)
+t=41   DEBUG MSG_SCHED      N3         to=N4 deliverAt=45 payload=VoteResp(voter=N3,term=2,ok=false)
+t=42   INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=2)
+t=42   DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=2,ok=false)
+t=42   DEBUG MSG_SCHED      N4         to=N3 deliverAt=51 payload=VoteResp(voter=N4,term=2,ok=false)
+t=42   INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=2)
+t=42   DEBUG MSG_SEND       N6         to=N5 payload=VoteResp(voter=N6,term=2,ok=false)
+t=42   DEBUG MSG_SCHED      N6         to=N5 deliverAt=44 payload=VoteResp(voter=N6,term=2,ok=false)
+t=44   INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=2)
+t=44   DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=2,ok=false)
+t=44   DEBUG MSG_SCHED      N2         to=N3 deliverAt=52 payload=VoteResp(voter=N2,term=2,ok=false)
+t=44   INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=2,ok=false)
+t=45   INFO  TIMER_FIRE     N2         
+t=45   DEBUG TIMER_SET      N2         fireAt=50
+t=45   INFO  TIMER_FIRE     N3         
+t=45   DEBUG TIMER_SET      N3         fireAt=50
+t=45   INFO  TIMER_FIRE     N4         
+t=45   DEBUG TIMER_SET      N4         fireAt=50
+t=45   INFO  TIMER_FIRE     N5         
+t=45   DEBUG TIMER_SET      N5         fireAt=50
+t=45   INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=2,ok=false)
+t=46   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=2,sfx=1)
+t=46   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=2,ack=0,ok=false)
+t=46   DEBUG MSG_SCHED      N6         to=N0 deliverAt=48 payload=LogResp(follower=N6,term=2,ack=0,ok=false)
+t=46   INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=2)
+t=46   WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=2,ok=false) (adversary-controlled)
+t=46   DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=2,ok=false)
+t=46   DEBUG MSG_SCHED      N5         to=N4 deliverAt=56 payload=VoteResp(voter=N5,term=2,ok=false)
+t=46   INFO  MSG_DELIVER    N4         from=N5 payload=VoteReq(cand=N5,term=2)
+t=46   DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=2,ok=false)
+t=46   DEBUG MSG_SCHED      N4         to=N5 deliverAt=51 payload=VoteResp(voter=N4,term=2,ok=false)
+t=48   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=2,ack=0,ok=false)
+t=49   INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=2)
+t=49   DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=2,ok=false)
+t=49   DEBUG MSG_SCHED      N3         to=N2 deliverAt=53 payload=VoteResp(voter=N3,term=2,ok=false)
+t=50   INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=2)
+t=50   DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=2,ok=false)
+t=50   DEBUG MSG_SCHED      N1         to=N2 deliverAt=54 payload=VoteResp(voter=N1,term=2,ok=false)
+t=50   INFO  TIMER_FIRE     N2         
+t=50   DEBUG TIMER_SET      N2         fireAt=55
+t=50   INFO  TIMER_FIRE     N3         
+t=50   DEBUG TIMER_SET      N3         fireAt=55
+t=50   INFO  TIMER_FIRE     N4         
+t=50   DEBUG TIMER_SET      N4         fireAt=55
+t=50   INFO  TIMER_FIRE     N5         
+t=50   DEBUG TIMER_SET      N5         fireAt=55
+t=51   INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=2,ok=false)
+t=51   INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=2,ok=false)
+t=52   INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=2,ok=false)
+t=53   INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=2,ok=false)
+t=54   INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=2,ok=false)
+t=55   INFO  TIMER_FIRE     N2         
+t=55   DEBUG TIMER_SET      N2         fireAt=60
+t=55   INFO  TIMER_FIRE     N3         
+t=55   DEBUG TIMER_SET      N3         fireAt=60
+t=55   INFO  TIMER_FIRE     N4         
+t=55   DEBUG TIMER_SET      N4         fireAt=60
+t=55   INFO  TIMER_FIRE     N5         
+t=55   DEBUG TIMER_SET      N5         fireAt=60
+t=56   INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=2,ok=false)
+t=60   INFO  TIMER_FIRE     N2         
+t=60   DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=3)
+t=60   DEBUG MSG_SCHED      N2         to=N1 deliverAt=66 payload=VoteReq(cand=N2,term=3)
+t=60   DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=3)
+t=60   DEBUG MSG_SCHED      N2         to=N3 deliverAt=62 payload=VoteReq(cand=N2,term=3)
+t=60   DEBUG TIMER_SET      N2         fireAt=65
+t=60   INFO  TIMER_FIRE     N3         
+t=60   DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=3)
+t=60   DEBUG MSG_SCHED      N3         to=N2 deliverAt=65 payload=VoteReq(cand=N3,term=3)
+t=60   DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=3)
+t=60   DEBUG MSG_SCHED      N3         to=N4 deliverAt=70 payload=VoteReq(cand=N3,term=3)
+t=60   DEBUG TIMER_SET      N3         fireAt=65
+t=60   INFO  TIMER_FIRE     N4         
+t=60   DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=3)
+t=60   DEBUG MSG_SCHED      N4         to=N3 deliverAt=67 payload=VoteReq(cand=N4,term=3)
+t=60   DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=3)
+t=60   DEBUG MSG_SCHED      N4         to=N5 deliverAt=70 payload=VoteReq(cand=N4,term=3)
+t=60   DEBUG TIMER_SET      N4         fireAt=65
+t=60   INFO  TIMER_FIRE     N5         
+t=60   WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=60   WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=60   DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=60   DEBUG MSG_SCHED      N5         to=N4 deliverAt=68 payload=evil
+t=60   DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=60   DEBUG MSG_SCHED      N5         to=N6 deliverAt=62 payload=evil
+t=60   DEBUG TIMER_SET      N5         fireAt=65
+t=62   INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=3)
+t=62   DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=3,ok=false)
+t=62   DEBUG MSG_SCHED      N3         to=N2 deliverAt=70 payload=VoteResp(voter=N3,term=3,ok=false)
+t=62   INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=65   INFO  TIMER_FIRE     N2         
+t=65   DEBUG TIMER_SET      N2         fireAt=70
+t=65   INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=3)
+t=65   DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=3,ok=false)
+t=65   DEBUG MSG_SCHED      N2         to=N3 deliverAt=71 payload=VoteResp(voter=N2,term=3,ok=false)
+t=65   INFO  TIMER_FIRE     N3         
+t=65   DEBUG TIMER_SET      N3         fireAt=70
+t=65   INFO  TIMER_FIRE     N4         
+t=65   DEBUG TIMER_SET      N4         fireAt=70
+t=65   INFO  TIMER_FIRE     N5         
+t=65   DEBUG TIMER_SET      N5         fireAt=70
+t=66   INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=3)
+t=66   DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=3,ok=false)
+t=66   DEBUG MSG_SCHED      N1         to=N2 deliverAt=71 payload=VoteResp(voter=N1,term=3,ok=false)
+t=67   INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=3)
+t=67   DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=3,ok=false)
+t=67   DEBUG MSG_SCHED      N3         to=N4 deliverAt=74 payload=VoteResp(voter=N3,term=3,ok=false)
+t=68   INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=70   INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=3)
+t=70   DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=3,ok=false)
+t=70   DEBUG MSG_SCHED      N4         to=N3 deliverAt=78 payload=VoteResp(voter=N4,term=3,ok=false)
+t=70   INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=3)
+t=70   WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=3,ok=false) (adversary-controlled)
+t=70   DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=3,ok=false)
+t=70   DEBUG MSG_SCHED      N5         to=N4 deliverAt=75 payload=VoteResp(voter=N5,term=3,ok=false)
+t=70   INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=3,ok=false)
+t=70   INFO  TIMER_FIRE     N2         
+t=70   DEBUG TIMER_SET      N2         fireAt=75
+t=70   INFO  TIMER_FIRE     N3         
+t=70   DEBUG TIMER_SET      N3         fireAt=75
+t=70   INFO  TIMER_FIRE     N4         
+t=70   DEBUG TIMER_SET      N4         fireAt=75
+t=70   INFO  TIMER_FIRE     N5         
+t=70   DEBUG TIMER_SET      N5         fireAt=75
+t=71   INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=3,ok=false)
+t=71   INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=3,ok=false)
+t=74   INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=3,ok=false)
+t=75   INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=3,ok=false)
+t=75   INFO  TIMER_FIRE     N2         
+t=75   DEBUG TIMER_SET      N2         fireAt=80
+t=75   INFO  TIMER_FIRE     N3         
+t=75   DEBUG TIMER_SET      N3         fireAt=80
+t=75   INFO  TIMER_FIRE     N4         
+t=75   DEBUG TIMER_SET      N4         fireAt=80
+t=75   INFO  TIMER_FIRE     N5         
+t=75   DEBUG TIMER_SET      N5         fireAt=80
+t=78   INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=3,ok=false)
+t=80   INFO  TIMER_FIRE     N2         
+t=80   DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=4)
+t=80   DEBUG MSG_SCHED      N2         to=N1 deliverAt=89 payload=VoteReq(cand=N2,term=4)
+t=80   DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=4)
+t=80   DEBUG MSG_SCHED      N2         to=N3 deliverAt=87 payload=VoteReq(cand=N2,term=4)
+t=80   DEBUG TIMER_SET      N2         fireAt=85
+t=80   INFO  TIMER_FIRE     N3         
+t=80   DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=4)
+t=80   DEBUG MSG_SCHED      N3         to=N2 deliverAt=84 payload=VoteReq(cand=N3,term=4)
+t=80   DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=4)
+t=80   DEBUG MSG_SCHED      N3         to=N4 deliverAt=82 payload=VoteReq(cand=N3,term=4)
+t=80   DEBUG TIMER_SET      N3         fireAt=85
+t=80   INFO  TIMER_FIRE     N4         
+t=80   DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=4)
+t=80   DEBUG MSG_SCHED      N4         to=N3 deliverAt=87 payload=VoteReq(cand=N4,term=4)
+t=80   DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=4)
+t=80   DEBUG MSG_SCHED      N4         to=N5 deliverAt=82 payload=VoteReq(cand=N4,term=4)
+t=80   DEBUG TIMER_SET      N4         fireAt=85
+t=80   INFO  TIMER_FIRE     N5         
+t=80   WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=80   WARN  BYZ_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=4) (adversary-controlled)
+t=80   DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=80   DEBUG MSG_SCHED      N5         to=N4 deliverAt=83 payload=evil
+t=80   DEBUG MSG_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=4)
+t=80   DEBUG MSG_SCHED      N5         to=N6 deliverAt=90 payload=VoteReq(cand=N5,term=4)
+t=80   DEBUG TIMER_SET      N5         fireAt=85
+t=82   INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=4)
+t=82   DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=4,ok=false)
+t=82   DEBUG MSG_SCHED      N4         to=N3 deliverAt=84 payload=VoteResp(voter=N4,term=4,ok=false)
+t=82   INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=4)
+t=82   WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=82   DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=82   DEBUG MSG_SCHED      N5         to=N4 deliverAt=85 payload=evil
+t=83   INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=84   INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=4)
+t=84   DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=4,ok=false)
+t=84   DEBUG MSG_SCHED      N2         to=N3 deliverAt=85 payload=VoteResp(voter=N2,term=4,ok=false)
+t=84   INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=4,ok=false)
+t=85   INFO  TIMER_FIRE     N2         
+t=85   DEBUG TIMER_SET      N2         fireAt=90
+t=85   INFO  TIMER_FIRE     N3         
+t=85   DEBUG TIMER_SET      N3         fireAt=90
+t=85   INFO  TIMER_FIRE     N4         
+t=85   DEBUG TIMER_SET      N4         fireAt=90
+t=85   INFO  TIMER_FIRE     N5         
+t=85   DEBUG TIMER_SET      N5         fireAt=90
+t=85   INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=85   INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=4,ok=false)
+t=87   INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=4)
+t=87   DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=4,ok=false)
+t=87   DEBUG MSG_SCHED      N3         to=N2 deliverAt=89 payload=VoteResp(voter=N3,term=4,ok=false)
+t=87   INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=4)
+t=87   DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=4,ok=false)
+t=87   DEBUG MSG_SCHED      N3         to=N4 deliverAt=91 payload=VoteResp(voter=N3,term=4,ok=false)
+t=89   INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=4)
+t=89   DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=4,ok=false)
+t=89   DEBUG MSG_SCHED      N1         to=N2 deliverAt=96 payload=VoteResp(voter=N1,term=4,ok=false)
+t=89   INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=4,ok=false)
+t=90   INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=4)
+t=90   DEBUG MSG_SEND       N6         to=N5 payload=VoteResp(voter=N6,term=4,ok=false)
+t=90   DEBUG MSG_SCHED      N6         to=N5 deliverAt=98 payload=VoteResp(voter=N6,term=4,ok=false)
+t=90   INFO  TIMER_FIRE     N2         
+t=90   DEBUG TIMER_SET      N2         fireAt=95
+t=90   INFO  TIMER_FIRE     N3         
+t=90   DEBUG TIMER_SET      N3         fireAt=95
+t=90   INFO  TIMER_FIRE     N4         
+t=90   DEBUG TIMER_SET      N4         fireAt=95
+t=90   INFO  TIMER_FIRE     N5         
+t=90   DEBUG TIMER_SET      N5         fireAt=95
+t=91   INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=4,ok=false)
+t=95   INFO  TIMER_FIRE     N2         
+t=95   DEBUG TIMER_SET      N2         fireAt=100
+t=95   INFO  TIMER_FIRE     N3         
+t=95   DEBUG TIMER_SET      N3         fireAt=100
+t=95   INFO  TIMER_FIRE     N4         
+t=95   DEBUG TIMER_SET      N4         fireAt=100
+t=95   INFO  TIMER_FIRE     N5         
+t=95   DEBUG TIMER_SET      N5         fireAt=100
+t=96   INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=4,ok=false)
+t=98   INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=4,ok=false)
+t=100  INFO  TIMER_FIRE     N2         
+t=100  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=5)
+t=100  DEBUG MSG_SCHED      N2         to=N1 deliverAt=108 payload=VoteReq(cand=N2,term=5)
+t=100  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=5)
+t=100  DEBUG MSG_SCHED      N2         to=N3 deliverAt=106 payload=VoteReq(cand=N2,term=5)
+t=100  DEBUG TIMER_SET      N2         fireAt=105
+t=100  INFO  TIMER_FIRE     N3         
+t=100  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=5)
+t=100  DEBUG MSG_SCHED      N3         to=N2 deliverAt=103 payload=VoteReq(cand=N3,term=5)
+t=100  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=5)
+t=100  DEBUG MSG_SCHED      N3         to=N4 deliverAt=105 payload=VoteReq(cand=N3,term=5)
+t=100  DEBUG TIMER_SET      N3         fireAt=105
+t=100  INFO  TIMER_FIRE     N4         
+t=100  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=5)
+t=100  DEBUG MSG_SCHED      N4         to=N3 deliverAt=108 payload=VoteReq(cand=N4,term=5)
+t=100  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=5)
+t=100  DEBUG MSG_SCHED      N4         to=N5 deliverAt=103 payload=VoteReq(cand=N4,term=5)
+t=100  DEBUG TIMER_SET      N4         fireAt=105
+t=100  INFO  TIMER_FIRE     N5         
+t=100  WARN  BYZ_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=5) (adversary-controlled)
+t=100  WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=100  DEBUG MSG_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=5)
+t=100  DEBUG MSG_SCHED      N5         to=N4 deliverAt=102 payload=VoteReq(cand=N5,term=5)
+t=100  DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=100  DEBUG MSG_SCHED      N5         to=N6 deliverAt=105 payload=evil
+t=100  DEBUG TIMER_SET      N5         fireAt=105
+t=102  INFO  MSG_DELIVER    N4         from=N5 payload=VoteReq(cand=N5,term=5)
+t=102  DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=5,ok=false)
+t=102  DEBUG MSG_SCHED      N4         to=N5 deliverAt=111 payload=VoteResp(voter=N4,term=5,ok=false)
+t=103  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=5)
+t=103  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=5,ok=false)
+t=103  DEBUG MSG_SCHED      N2         to=N3 deliverAt=113 payload=VoteResp(voter=N2,term=5,ok=false)
+t=103  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=5)
+t=103  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=103  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=103  DEBUG MSG_SCHED      N5         to=N4 deliverAt=107 payload=evil
+t=105  INFO  TIMER_FIRE     N2         
+t=105  DEBUG TIMER_SET      N2         fireAt=110
+t=105  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=5)
+t=105  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=5,ok=false)
+t=105  DEBUG MSG_SCHED      N4         to=N3 deliverAt=110 payload=VoteResp(voter=N4,term=5,ok=false)
+t=105  INFO  TIMER_FIRE     N3         
+t=105  DEBUG TIMER_SET      N3         fireAt=110
+t=105  INFO  TIMER_FIRE     N4         
+t=105  DEBUG TIMER_SET      N4         fireAt=110
+t=105  INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=105  INFO  TIMER_FIRE     N5         
+t=105  DEBUG TIMER_SET      N5         fireAt=110
+t=106  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=5)
+t=106  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=5,ok=false)
+t=106  DEBUG MSG_SCHED      N3         to=N2 deliverAt=110 payload=VoteResp(voter=N3,term=5,ok=false)
+t=107  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=108  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=5)
+t=108  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=5,ok=false)
+t=108  DEBUG MSG_SCHED      N1         to=N2 deliverAt=110 payload=VoteResp(voter=N1,term=5,ok=false)
+t=108  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=5)
+t=108  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=5,ok=false)
+t=108  DEBUG MSG_SCHED      N3         to=N4 deliverAt=118 payload=VoteResp(voter=N3,term=5,ok=false)
+t=110  INFO  TIMER_FIRE     N2         
+t=110  DEBUG TIMER_SET      N2         fireAt=115
+t=110  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=5,ok=false)
+t=110  INFO  TIMER_FIRE     N3         
+t=110  DEBUG TIMER_SET      N3         fireAt=115
+t=110  INFO  TIMER_FIRE     N4         
+t=110  DEBUG TIMER_SET      N4         fireAt=115
+t=110  INFO  TIMER_FIRE     N5         
+t=110  DEBUG TIMER_SET      N5         fireAt=115
+t=110  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=5,ok=false)
+t=110  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=5,ok=false)
+t=111  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=5,ok=false)
+t=113  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=5,ok=false)
+t=115  INFO  TIMER_FIRE     N2         
+t=115  DEBUG TIMER_SET      N2         fireAt=120
+t=115  INFO  TIMER_FIRE     N3         
+t=115  DEBUG TIMER_SET      N3         fireAt=120
+t=115  INFO  TIMER_FIRE     N4         
+t=115  DEBUG TIMER_SET      N4         fireAt=120
+t=115  INFO  TIMER_FIRE     N5         
+t=115  DEBUG TIMER_SET      N5         fireAt=120
+t=118  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=5,ok=false)
+t=120  INFO  TIMER_FIRE     N2         
+t=120  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=6)
+t=120  DEBUG MSG_SCHED      N2         to=N1 deliverAt=128 payload=VoteReq(cand=N2,term=6)
+t=120  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=6)
+t=120  DEBUG MSG_SCHED      N2         to=N3 deliverAt=128 payload=VoteReq(cand=N2,term=6)
+t=120  DEBUG TIMER_SET      N2         fireAt=125
+t=120  INFO  TIMER_FIRE     N3         
+t=120  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=6)
+t=120  DEBUG MSG_SCHED      N3         to=N2 deliverAt=130 payload=VoteReq(cand=N3,term=6)
+t=120  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=6)
+t=120  DEBUG MSG_SCHED      N3         to=N4 deliverAt=125 payload=VoteReq(cand=N3,term=6)
+t=120  DEBUG TIMER_SET      N3         fireAt=125
+t=120  INFO  TIMER_FIRE     N4         
+t=120  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=6)
+t=120  DEBUG MSG_SCHED      N4         to=N3 deliverAt=126 payload=VoteReq(cand=N4,term=6)
+t=120  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=6)
+t=120  DEBUG MSG_SCHED      N4         to=N5 deliverAt=127 payload=VoteReq(cand=N4,term=6)
+t=120  DEBUG TIMER_SET      N4         fireAt=125
+t=120  INFO  TIMER_FIRE     N5         
+t=120  WARN  BYZ_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=6) (adversary-controlled)
+t=120  WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=120  DEBUG MSG_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=6)
+t=120  DEBUG MSG_SCHED      N5         to=N4 deliverAt=126 payload=VoteReq(cand=N5,term=6)
+t=120  DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=120  DEBUG MSG_SCHED      N5         to=N6 deliverAt=123 payload=evil
+t=120  DEBUG TIMER_SET      N5         fireAt=125
+t=123  INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=125  INFO  TIMER_FIRE     N2         
+t=125  DEBUG TIMER_SET      N2         fireAt=130
+t=125  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=6)
+t=125  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=6,ok=false)
+t=125  DEBUG MSG_SCHED      N4         to=N3 deliverAt=135 payload=VoteResp(voter=N4,term=6,ok=false)
+t=125  INFO  TIMER_FIRE     N3         
+t=125  DEBUG TIMER_SET      N3         fireAt=130
+t=125  INFO  TIMER_FIRE     N4         
+t=125  DEBUG TIMER_SET      N4         fireAt=130
+t=125  INFO  TIMER_FIRE     N5         
+t=125  DEBUG TIMER_SET      N5         fireAt=130
+t=126  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=6)
+t=126  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=6,ok=false)
+t=126  DEBUG MSG_SCHED      N3         to=N4 deliverAt=136 payload=VoteResp(voter=N3,term=6,ok=false)
+t=126  INFO  MSG_DELIVER    N4         from=N5 payload=VoteReq(cand=N5,term=6)
+t=126  DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=6,ok=false)
+t=126  DEBUG MSG_SCHED      N4         to=N5 deliverAt=132 payload=VoteResp(voter=N4,term=6,ok=false)
+t=127  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=6)
+t=127  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=127  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=127  DEBUG MSG_SCHED      N5         to=N4 deliverAt=128 payload=evil
+t=128  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=6)
+t=128  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=6,ok=false)
+t=128  DEBUG MSG_SCHED      N1         to=N2 deliverAt=131 payload=VoteResp(voter=N1,term=6,ok=false)
+t=128  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=6)
+t=128  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=6,ok=false)
+t=128  DEBUG MSG_SCHED      N3         to=N2 deliverAt=134 payload=VoteResp(voter=N3,term=6,ok=false)
+t=128  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=130  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=6)
+t=130  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=6,ok=false)
+t=130  DEBUG MSG_SCHED      N2         to=N3 deliverAt=134 payload=VoteResp(voter=N2,term=6,ok=false)
+t=130  INFO  TIMER_FIRE     N2         
+t=130  DEBUG TIMER_SET      N2         fireAt=135
+t=130  INFO  TIMER_FIRE     N3         
+t=130  DEBUG TIMER_SET      N3         fireAt=135
+t=130  INFO  TIMER_FIRE     N4         
+t=130  DEBUG TIMER_SET      N4         fireAt=135
+t=130  INFO  TIMER_FIRE     N5         
+t=130  DEBUG TIMER_SET      N5         fireAt=135
+t=131  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=6,ok=false)
+t=132  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=6,ok=false)
+t=134  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=6,ok=false)
+t=134  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=6,ok=false)
+t=135  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=6,ok=false)
+t=135  INFO  TIMER_FIRE     N2         
+t=135  DEBUG TIMER_SET      N2         fireAt=140
+t=135  INFO  TIMER_FIRE     N3         
+t=135  DEBUG TIMER_SET      N3         fireAt=140
+t=135  INFO  TIMER_FIRE     N4         
+t=135  DEBUG TIMER_SET      N4         fireAt=140
+t=135  INFO  TIMER_FIRE     N5         
+t=135  DEBUG TIMER_SET      N5         fireAt=140
+t=136  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=6,ok=false)
+t=140  INFO  TIMER_FIRE     N2         
+t=140  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=7)
+t=140  DEBUG MSG_SCHED      N2         to=N1 deliverAt=149 payload=VoteReq(cand=N2,term=7)
+t=140  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=7)
+t=140  DEBUG MSG_SCHED      N2         to=N3 deliverAt=143 payload=VoteReq(cand=N2,term=7)
+t=140  DEBUG TIMER_SET      N2         fireAt=145
+t=140  INFO  TIMER_FIRE     N3         
+t=140  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=7)
+t=140  DEBUG MSG_SCHED      N3         to=N2 deliverAt=143 payload=VoteReq(cand=N3,term=7)
+t=140  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=7)
+t=140  DEBUG MSG_SCHED      N3         to=N4 deliverAt=147 payload=VoteReq(cand=N3,term=7)
+t=140  DEBUG TIMER_SET      N3         fireAt=145
+t=140  INFO  TIMER_FIRE     N4         
+t=140  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=7)
+t=140  DEBUG MSG_SCHED      N4         to=N3 deliverAt=148 payload=VoteReq(cand=N4,term=7)
+t=140  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=7)
+t=140  DEBUG MSG_SCHED      N4         to=N5 deliverAt=150 payload=VoteReq(cand=N4,term=7)
+t=140  DEBUG TIMER_SET      N4         fireAt=145
+t=140  INFO  TIMER_FIRE     N5         
+t=140  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=140  WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=140  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=140  DEBUG MSG_SCHED      N5         to=N4 deliverAt=145 payload=evil
+t=140  DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=140  DEBUG MSG_SCHED      N5         to=N6 deliverAt=143 payload=evil
+t=140  DEBUG TIMER_SET      N5         fireAt=145
+t=143  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=7)
+t=143  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=7,ok=false)
+t=143  DEBUG MSG_SCHED      N3         to=N2 deliverAt=153 payload=VoteResp(voter=N3,term=7,ok=false)
+t=143  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=7)
+t=143  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=7,ok=false)
+t=143  DEBUG MSG_SCHED      N2         to=N3 deliverAt=144 payload=VoteResp(voter=N2,term=7,ok=false)
+t=143  INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=144  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=7,ok=false)
+t=145  INFO  TIMER_FIRE     N2         
+t=145  DEBUG TIMER_SET      N2         fireAt=150
+t=145  INFO  TIMER_FIRE     N3         
+t=145  DEBUG TIMER_SET      N3         fireAt=150
+t=145  INFO  TIMER_FIRE     N4         
+t=145  DEBUG TIMER_SET      N4         fireAt=150
+t=145  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=145  INFO  TIMER_FIRE     N5         
+t=145  DEBUG TIMER_SET      N5         fireAt=150
+t=147  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=7)
+t=147  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=7,ok=false)
+t=147  DEBUG MSG_SCHED      N4         to=N3 deliverAt=157 payload=VoteResp(voter=N4,term=7,ok=false)
+t=148  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=7)
+t=148  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=7,ok=false)
+t=148  DEBUG MSG_SCHED      N3         to=N4 deliverAt=155 payload=VoteResp(voter=N3,term=7,ok=false)
+t=149  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=7)
+t=149  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=7,ok=false)
+t=149  DEBUG MSG_SCHED      N1         to=N2 deliverAt=157 payload=VoteResp(voter=N1,term=7,ok=false)
+t=150  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=7)
+t=150  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=150  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=150  DEBUG MSG_SCHED      N5         to=N4 deliverAt=154 payload=evil
+t=150  INFO  TIMER_FIRE     N2         
+t=150  DEBUG TIMER_SET      N2         fireAt=155
+t=150  INFO  TIMER_FIRE     N3         
+t=150  DEBUG TIMER_SET      N3         fireAt=155
+t=150  INFO  TIMER_FIRE     N4         
+t=150  DEBUG TIMER_SET      N4         fireAt=155
+t=150  INFO  TIMER_FIRE     N5         
+t=150  DEBUG TIMER_SET      N5         fireAt=155
+t=153  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=7,ok=false)
+t=154  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=155  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=7,ok=false)
+t=155  INFO  TIMER_FIRE     N2         
+t=155  DEBUG TIMER_SET      N2         fireAt=160
+t=155  INFO  TIMER_FIRE     N3         
+t=155  DEBUG TIMER_SET      N3         fireAt=160
+t=155  INFO  TIMER_FIRE     N4         
+t=155  DEBUG TIMER_SET      N4         fireAt=160
+t=155  INFO  TIMER_FIRE     N5         
+t=155  DEBUG TIMER_SET      N5         fireAt=160
+t=157  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=7,ok=false)
+t=157  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=7,ok=false)
+t=160  INFO  TIMER_FIRE     N2         
+t=160  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=8)
+t=160  DEBUG MSG_SCHED      N2         to=N1 deliverAt=161 payload=VoteReq(cand=N2,term=8)
+t=160  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=8)
+t=160  DEBUG MSG_SCHED      N2         to=N3 deliverAt=164 payload=VoteReq(cand=N2,term=8)
+t=160  DEBUG TIMER_SET      N2         fireAt=165
+t=160  INFO  TIMER_FIRE     N3         
+t=160  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=8)
+t=160  DEBUG MSG_SCHED      N3         to=N2 deliverAt=169 payload=VoteReq(cand=N3,term=8)
+t=160  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=8)
+t=160  DEBUG MSG_SCHED      N3         to=N4 deliverAt=161 payload=VoteReq(cand=N3,term=8)
+t=160  DEBUG TIMER_SET      N3         fireAt=165
+t=160  INFO  TIMER_FIRE     N4         
+t=160  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=8)
+t=160  DEBUG MSG_SCHED      N4         to=N3 deliverAt=161 payload=VoteReq(cand=N4,term=8)
+t=160  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=8)
+t=160  DEBUG MSG_SCHED      N4         to=N5 deliverAt=169 payload=VoteReq(cand=N4,term=8)
+t=160  DEBUG TIMER_SET      N4         fireAt=165
+t=160  INFO  TIMER_FIRE     N5         
+t=160  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=160  WARN  BYZ_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=8) (adversary-controlled)
+t=160  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=160  DEBUG MSG_SCHED      N5         to=N4 deliverAt=164 payload=evil
+t=160  DEBUG MSG_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=8)
+t=160  DEBUG MSG_SCHED      N5         to=N6 deliverAt=161 payload=VoteReq(cand=N5,term=8)
+t=160  DEBUG TIMER_SET      N5         fireAt=165
+t=161  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=8)
+t=161  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=8,ok=false)
+t=161  DEBUG MSG_SCHED      N1         to=N2 deliverAt=171 payload=VoteResp(voter=N1,term=8,ok=false)
+t=161  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=8)
+t=161  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=8,ok=false)
+t=161  DEBUG MSG_SCHED      N4         to=N3 deliverAt=163 payload=VoteResp(voter=N4,term=8,ok=false)
+t=161  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=8)
+t=161  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=8,ok=false)
+t=161  DEBUG MSG_SCHED      N3         to=N4 deliverAt=164 payload=VoteResp(voter=N3,term=8,ok=false)
+t=161  INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=8)
+t=161  DEBUG MSG_SEND       N6         to=N5 payload=VoteResp(voter=N6,term=8,ok=false)
+t=161  DEBUG MSG_SCHED      N6         to=N5 deliverAt=163 payload=VoteResp(voter=N6,term=8,ok=false)
+t=163  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=8,ok=false)
+t=163  INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=8,ok=false)
+t=164  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=8)
+t=164  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=8,ok=false)
+t=164  DEBUG MSG_SCHED      N3         to=N2 deliverAt=170 payload=VoteResp(voter=N3,term=8,ok=false)
+t=164  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=164  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=8,ok=false)
+t=165  INFO  TIMER_FIRE     N2         
+t=165  DEBUG TIMER_SET      N2         fireAt=170
+t=165  INFO  TIMER_FIRE     N3         
+t=165  DEBUG TIMER_SET      N3         fireAt=170
+t=165  INFO  TIMER_FIRE     N4         
+t=165  DEBUG TIMER_SET      N4         fireAt=170
+t=165  INFO  TIMER_FIRE     N5         
+t=165  DEBUG TIMER_SET      N5         fireAt=170
+t=169  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=8)
+t=169  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=8,ok=false)
+t=169  DEBUG MSG_SCHED      N2         to=N3 deliverAt=178 payload=VoteResp(voter=N2,term=8,ok=false)
+t=169  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=8)
+t=169  WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=8,ok=false) (adversary-controlled)
+t=169  DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=8,ok=false)
+t=169  DEBUG MSG_SCHED      N5         to=N4 deliverAt=173 payload=VoteResp(voter=N5,term=8,ok=false)
+t=170  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=8,ok=false)
+t=170  INFO  TIMER_FIRE     N2         
+t=170  DEBUG TIMER_SET      N2         fireAt=175
+t=170  INFO  TIMER_FIRE     N3         
+t=170  DEBUG TIMER_SET      N3         fireAt=175
+t=170  INFO  TIMER_FIRE     N4         
+t=170  DEBUG TIMER_SET      N4         fireAt=175
+t=170  INFO  TIMER_FIRE     N5         
+t=170  DEBUG TIMER_SET      N5         fireAt=175
+t=171  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=8,ok=false)
+t=173  INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=8,ok=false)
+t=175  INFO  TIMER_FIRE     N2         
+t=175  DEBUG TIMER_SET      N2         fireAt=180
+t=175  INFO  TIMER_FIRE     N3         
+t=175  DEBUG TIMER_SET      N3         fireAt=180
+t=175  INFO  TIMER_FIRE     N4         
+t=175  DEBUG TIMER_SET      N4         fireAt=180
+t=175  INFO  TIMER_FIRE     N5         
+t=175  DEBUG TIMER_SET      N5         fireAt=180
+t=178  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=8,ok=false)
+t=180  INFO  TIMER_FIRE     N2         
+t=180  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=9)
+t=180  DEBUG MSG_SCHED      N2         to=N1 deliverAt=184 payload=VoteReq(cand=N2,term=9)
+t=180  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=9)
+t=180  DEBUG MSG_SCHED      N2         to=N3 deliverAt=182 payload=VoteReq(cand=N2,term=9)
+t=180  DEBUG TIMER_SET      N2         fireAt=185
+t=180  INFO  TIMER_FIRE     N3         
+t=180  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=9)
+t=180  DEBUG MSG_SCHED      N3         to=N2 deliverAt=186 payload=VoteReq(cand=N3,term=9)
+t=180  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=9)
+t=180  DEBUG MSG_SCHED      N3         to=N4 deliverAt=188 payload=VoteReq(cand=N3,term=9)
+t=180  DEBUG TIMER_SET      N3         fireAt=185
+t=180  INFO  TIMER_FIRE     N4         
+t=180  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=9)
+t=180  DEBUG MSG_SCHED      N4         to=N3 deliverAt=190 payload=VoteReq(cand=N4,term=9)
+t=180  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=9)
+t=180  DEBUG MSG_SCHED      N4         to=N5 deliverAt=184 payload=VoteReq(cand=N4,term=9)
+t=180  DEBUG TIMER_SET      N4         fireAt=185
+t=180  INFO  TIMER_FIRE     N5         
+t=180  WARN  BYZ_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=9) (adversary-controlled)
+t=180  WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=180  DEBUG MSG_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=9)
+t=180  DEBUG MSG_SCHED      N5         to=N4 deliverAt=190 payload=VoteReq(cand=N5,term=9)
+t=180  DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=180  DEBUG MSG_SCHED      N5         to=N6 deliverAt=183 payload=evil
+t=180  DEBUG TIMER_SET      N5         fireAt=185
+t=182  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=9)
+t=182  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=9,ok=false)
+t=182  DEBUG MSG_SCHED      N3         to=N2 deliverAt=189 payload=VoteResp(voter=N3,term=9,ok=false)
+t=183  INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=184  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=9)
+t=184  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=9,ok=false)
+t=184  DEBUG MSG_SCHED      N1         to=N2 deliverAt=185 payload=VoteResp(voter=N1,term=9,ok=false)
+t=184  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=9)
+t=184  WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=9,ok=false) (adversary-controlled)
+t=184  DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=9,ok=false)
+t=184  DEBUG MSG_SCHED      N5         to=N4 deliverAt=185 payload=VoteResp(voter=N5,term=9,ok=false)
+t=185  INFO  TIMER_FIRE     N2         
+t=185  DEBUG TIMER_SET      N2         fireAt=190
+t=185  INFO  TIMER_FIRE     N3         
+t=185  DEBUG TIMER_SET      N3         fireAt=190
+t=185  INFO  TIMER_FIRE     N4         
+t=185  DEBUG TIMER_SET      N4         fireAt=190
+t=185  INFO  TIMER_FIRE     N5         
+t=185  DEBUG TIMER_SET      N5         fireAt=190
+t=185  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=9,ok=false)
+t=185  INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=9,ok=false)
+t=186  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=9)
+t=186  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=9,ok=false)
+t=186  DEBUG MSG_SCHED      N2         to=N3 deliverAt=188 payload=VoteResp(voter=N2,term=9,ok=false)
+t=188  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=9)
+t=188  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=9,ok=false)
+t=188  DEBUG MSG_SCHED      N4         to=N3 deliverAt=197 payload=VoteResp(voter=N4,term=9,ok=false)
+t=188  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=9,ok=false)
+t=189  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=9,ok=false)
+t=190  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=9)
+t=190  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=9,ok=false)
+t=190  DEBUG MSG_SCHED      N3         to=N4 deliverAt=193 payload=VoteResp(voter=N3,term=9,ok=false)
+t=190  INFO  MSG_DELIVER    N4         from=N5 payload=VoteReq(cand=N5,term=9)
+t=190  DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=9,ok=false)
+t=190  DEBUG MSG_SCHED      N4         to=N5 deliverAt=198 payload=VoteResp(voter=N4,term=9,ok=false)
+t=190  INFO  TIMER_FIRE     N2         
+t=190  DEBUG TIMER_SET      N2         fireAt=195
+t=190  INFO  TIMER_FIRE     N3         
+t=190  DEBUG TIMER_SET      N3         fireAt=195
+t=190  INFO  TIMER_FIRE     N4         
+t=190  DEBUG TIMER_SET      N4         fireAt=195
+t=190  INFO  TIMER_FIRE     N5         
+t=190  DEBUG TIMER_SET      N5         fireAt=195
+t=193  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=9,ok=false)
+t=195  INFO  TIMER_FIRE     N2         
+t=195  DEBUG TIMER_SET      N2         fireAt=200
+t=195  INFO  TIMER_FIRE     N3         
+t=195  DEBUG TIMER_SET      N3         fireAt=200
+t=195  INFO  TIMER_FIRE     N4         
+t=195  DEBUG TIMER_SET      N4         fireAt=200
+t=195  INFO  TIMER_FIRE     N5         
+t=195  DEBUG TIMER_SET      N5         fireAt=200
+t=197  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=9,ok=false)
+t=198  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=9,ok=false)
+t=200  INFO  TIMER_FIRE     N2         
+t=200  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=10)
+t=200  DEBUG MSG_SCHED      N2         to=N1 deliverAt=209 payload=VoteReq(cand=N2,term=10)
+t=200  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=10)
+t=200  DEBUG MSG_SCHED      N2         to=N3 deliverAt=204 payload=VoteReq(cand=N2,term=10)
+t=200  DEBUG TIMER_SET      N2         fireAt=205
+t=200  INFO  TIMER_FIRE     N3         
+t=200  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=10)
+t=200  DEBUG MSG_SCHED      N3         to=N2 deliverAt=207 payload=VoteReq(cand=N3,term=10)
+t=200  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=10)
+t=200  DEBUG MSG_SCHED      N3         to=N4 deliverAt=207 payload=VoteReq(cand=N3,term=10)
+t=200  DEBUG TIMER_SET      N3         fireAt=205
+t=200  INFO  TIMER_FIRE     N4         
+t=200  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=10)
+t=200  DEBUG MSG_SCHED      N4         to=N3 deliverAt=208 payload=VoteReq(cand=N4,term=10)
+t=200  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=10)
+t=200  DEBUG MSG_SCHED      N4         to=N5 deliverAt=202 payload=VoteReq(cand=N4,term=10)
+t=200  DEBUG TIMER_SET      N4         fireAt=205
+t=200  INFO  TIMER_FIRE     N5         
+t=200  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=200  WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=200  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=200  DEBUG MSG_SCHED      N5         to=N4 deliverAt=210 payload=evil
+t=200  DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=200  DEBUG MSG_SCHED      N5         to=N6 deliverAt=202 payload=evil
+t=200  DEBUG TIMER_SET      N5         fireAt=205
+t=202  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=10)
+t=202  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=202  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=202  DEBUG MSG_SCHED      N5         to=N4 deliverAt=204 payload=evil
+t=202  INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=204  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=10)
+t=204  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=10,ok=false)
+t=204  DEBUG MSG_SCHED      N3         to=N2 deliverAt=210 payload=VoteResp(voter=N3,term=10,ok=false)
+t=204  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=205  INFO  TIMER_FIRE     N2         
+t=205  DEBUG TIMER_SET      N2         fireAt=210
+t=205  INFO  TIMER_FIRE     N3         
+t=205  DEBUG TIMER_SET      N3         fireAt=210
+t=205  INFO  TIMER_FIRE     N4         
+t=205  DEBUG TIMER_SET      N4         fireAt=210
+t=205  INFO  TIMER_FIRE     N5         
+t=205  DEBUG TIMER_SET      N5         fireAt=210
+t=207  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=10)
+t=207  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=10,ok=false)
+t=207  DEBUG MSG_SCHED      N2         to=N3 deliverAt=215 payload=VoteResp(voter=N2,term=10,ok=false)
+t=207  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=10)
+t=207  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=10,ok=false)
+t=207  DEBUG MSG_SCHED      N4         to=N3 deliverAt=209 payload=VoteResp(voter=N4,term=10,ok=false)
+t=208  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=10)
+t=208  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=10,ok=false)
+t=208  DEBUG MSG_SCHED      N3         to=N4 deliverAt=214 payload=VoteResp(voter=N3,term=10,ok=false)
+t=209  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=10)
+t=209  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=10,ok=false)
+t=209  DEBUG MSG_SCHED      N1         to=N2 deliverAt=218 payload=VoteResp(voter=N1,term=10,ok=false)
+t=209  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=10,ok=false)
+t=210  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=210  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=10,ok=false)
+t=210  INFO  TIMER_FIRE     N2         
+t=210  DEBUG TIMER_SET      N2         fireAt=215
+t=210  INFO  TIMER_FIRE     N3         
+t=210  DEBUG TIMER_SET      N3         fireAt=215
+t=210  INFO  TIMER_FIRE     N4         
+t=210  DEBUG TIMER_SET      N4         fireAt=215
+t=210  INFO  TIMER_FIRE     N5         
+t=210  DEBUG TIMER_SET      N5         fireAt=215
+t=214  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=10,ok=false)
+t=215  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=10,ok=false)
+t=215  INFO  TIMER_FIRE     N2         
+t=215  DEBUG TIMER_SET      N2         fireAt=220
+t=215  INFO  TIMER_FIRE     N3         
+t=215  DEBUG TIMER_SET      N3         fireAt=220
+t=215  INFO  TIMER_FIRE     N4         
+t=215  DEBUG TIMER_SET      N4         fireAt=220
+t=215  INFO  TIMER_FIRE     N5         
+t=215  DEBUG TIMER_SET      N5         fireAt=220
+t=218  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=10,ok=false)
+t=220  INFO  TIMER_FIRE     N2         
+t=220  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=11)
+t=220  DEBUG MSG_SCHED      N2         to=N1 deliverAt=222 payload=VoteReq(cand=N2,term=11)
+t=220  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=11)
+t=220  DEBUG MSG_SCHED      N2         to=N3 deliverAt=222 payload=VoteReq(cand=N2,term=11)
+t=220  DEBUG TIMER_SET      N2         fireAt=225
+t=220  INFO  TIMER_FIRE     N3         
+t=220  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=11)
+t=220  DEBUG MSG_SCHED      N3         to=N2 deliverAt=226 payload=VoteReq(cand=N3,term=11)
+t=220  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=11)
+t=220  DEBUG MSG_SCHED      N3         to=N4 deliverAt=226 payload=VoteReq(cand=N3,term=11)
+t=220  DEBUG TIMER_SET      N3         fireAt=225
+t=220  INFO  TIMER_FIRE     N4         
+t=220  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=11)
+t=220  DEBUG MSG_SCHED      N4         to=N3 deliverAt=223 payload=VoteReq(cand=N4,term=11)
+t=220  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=11)
+t=220  DEBUG MSG_SCHED      N4         to=N5 deliverAt=224 payload=VoteReq(cand=N4,term=11)
+t=220  DEBUG TIMER_SET      N4         fireAt=225
+t=220  INFO  TIMER_FIRE     N5         
+t=220  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=220  WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=220  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=220  DEBUG MSG_SCHED      N5         to=N4 deliverAt=230 payload=evil
+t=220  DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=220  DEBUG MSG_SCHED      N5         to=N6 deliverAt=227 payload=evil
+t=220  DEBUG TIMER_SET      N5         fireAt=225
+t=222  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=11)
+t=222  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=11,ok=false)
+t=222  DEBUG MSG_SCHED      N1         to=N2 deliverAt=228 payload=VoteResp(voter=N1,term=11,ok=false)
+t=222  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=11)
+t=222  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=11,ok=false)
+t=222  DEBUG MSG_SCHED      N3         to=N2 deliverAt=225 payload=VoteResp(voter=N3,term=11,ok=false)
+t=223  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=11)
+t=223  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=11,ok=false)
+t=223  DEBUG MSG_SCHED      N3         to=N4 deliverAt=232 payload=VoteResp(voter=N3,term=11,ok=false)
+t=224  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=11)
+t=224  WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=11,ok=false) (adversary-controlled)
+t=224  DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=11,ok=false)
+t=224  DEBUG MSG_SCHED      N5         to=N4 deliverAt=231 payload=VoteResp(voter=N5,term=11,ok=false)
+t=225  INFO  TIMER_FIRE     N2         
+t=225  DEBUG TIMER_SET      N2         fireAt=230
+t=225  INFO  TIMER_FIRE     N3         
+t=225  DEBUG TIMER_SET      N3         fireAt=230
+t=225  INFO  TIMER_FIRE     N4         
+t=225  DEBUG TIMER_SET      N4         fireAt=230
+t=225  INFO  TIMER_FIRE     N5         
+t=225  DEBUG TIMER_SET      N5         fireAt=230
+t=225  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=11,ok=false)
+t=226  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=11)
+t=226  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=11,ok=false)
+t=226  DEBUG MSG_SCHED      N2         to=N3 deliverAt=231 payload=VoteResp(voter=N2,term=11,ok=false)
+t=226  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=11)
+t=226  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=11,ok=false)
+t=226  DEBUG MSG_SCHED      N4         to=N3 deliverAt=235 payload=VoteResp(voter=N4,term=11,ok=false)
+t=227  INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=228  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=11,ok=false)
+t=230  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=230  INFO  TIMER_FIRE     N2         
+t=230  DEBUG TIMER_SET      N2         fireAt=235
+t=230  INFO  TIMER_FIRE     N3         
+t=230  DEBUG TIMER_SET      N3         fireAt=235
+t=230  INFO  TIMER_FIRE     N4         
+t=230  DEBUG TIMER_SET      N4         fireAt=235
+t=230  INFO  TIMER_FIRE     N5         
+t=230  DEBUG TIMER_SET      N5         fireAt=235
+t=231  INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=11,ok=false)
+t=231  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=11,ok=false)
+t=232  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=11,ok=false)
+t=235  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=11,ok=false)
+t=235  INFO  TIMER_FIRE     N2         
+t=235  DEBUG TIMER_SET      N2         fireAt=240
+t=235  INFO  TIMER_FIRE     N3         
+t=235  DEBUG TIMER_SET      N3         fireAt=240
+t=235  INFO  TIMER_FIRE     N4         
+t=235  DEBUG TIMER_SET      N4         fireAt=240
+t=235  INFO  TIMER_FIRE     N5         
+t=235  DEBUG TIMER_SET      N5         fireAt=240
+t=240  INFO  TIMER_FIRE     N2         
+t=240  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=12)
+t=240  DEBUG MSG_SCHED      N2         to=N1 deliverAt=243 payload=VoteReq(cand=N2,term=12)
+t=240  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=12)
+t=240  DEBUG MSG_SCHED      N2         to=N3 deliverAt=243 payload=VoteReq(cand=N2,term=12)
+t=240  DEBUG TIMER_SET      N2         fireAt=245
+t=240  INFO  TIMER_FIRE     N3         
+t=240  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=12)
+t=240  DEBUG MSG_SCHED      N3         to=N2 deliverAt=241 payload=VoteReq(cand=N3,term=12)
+t=240  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=12)
+t=240  DEBUG MSG_SCHED      N3         to=N4 deliverAt=245 payload=VoteReq(cand=N3,term=12)
+t=240  DEBUG TIMER_SET      N3         fireAt=245
+t=240  INFO  TIMER_FIRE     N4         
+t=240  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=12)
+t=240  DEBUG MSG_SCHED      N4         to=N3 deliverAt=249 payload=VoteReq(cand=N4,term=12)
+t=240  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=12)
+t=240  DEBUG MSG_SCHED      N4         to=N5 deliverAt=249 payload=VoteReq(cand=N4,term=12)
+t=240  DEBUG TIMER_SET      N4         fireAt=245
+t=240  INFO  TIMER_FIRE     N5         
+t=240  WARN  BYZ_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=12) (adversary-controlled)
+t=240  WARN  BYZ_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=12) (adversary-controlled)
+t=240  DEBUG MSG_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=12)
+t=240  DEBUG MSG_SCHED      N5         to=N4 deliverAt=245 payload=VoteReq(cand=N5,term=12)
+t=240  DEBUG MSG_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=12)
+t=240  DEBUG MSG_SCHED      N5         to=N6 deliverAt=242 payload=VoteReq(cand=N5,term=12)
+t=240  DEBUG TIMER_SET      N5         fireAt=245
+t=241  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=12)
+t=241  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=12,ok=false)
+t=241  DEBUG MSG_SCHED      N2         to=N3 deliverAt=250 payload=VoteResp(voter=N2,term=12,ok=false)
+t=242  INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=12)
+t=242  DEBUG MSG_SEND       N6         to=N5 payload=VoteResp(voter=N6,term=12,ok=false)
+t=242  DEBUG MSG_SCHED      N6         to=N5 deliverAt=243 payload=VoteResp(voter=N6,term=12,ok=false)
+t=243  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=12)
+t=243  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=12,ok=false)
+t=243  DEBUG MSG_SCHED      N1         to=N2 deliverAt=253 payload=VoteResp(voter=N1,term=12,ok=false)
+t=243  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=12)
+t=243  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=12,ok=false)
+t=243  DEBUG MSG_SCHED      N3         to=N2 deliverAt=250 payload=VoteResp(voter=N3,term=12,ok=false)
+t=243  INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=12,ok=false)
+t=245  INFO  TIMER_FIRE     N2         
+t=245  DEBUG TIMER_SET      N2         fireAt=250
+t=245  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=12)
+t=245  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=12,ok=false)
+t=245  DEBUG MSG_SCHED      N4         to=N3 deliverAt=248 payload=VoteResp(voter=N4,term=12,ok=false)
+t=245  INFO  TIMER_FIRE     N3         
+t=245  DEBUG TIMER_SET      N3         fireAt=250
+t=245  INFO  TIMER_FIRE     N4         
+t=245  DEBUG TIMER_SET      N4         fireAt=250
+t=245  INFO  MSG_DELIVER    N4         from=N5 payload=VoteReq(cand=N5,term=12)
+t=245  DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=12,ok=false)
+t=245  DEBUG MSG_SCHED      N4         to=N5 deliverAt=248 payload=VoteResp(voter=N4,term=12,ok=false)
+t=245  INFO  TIMER_FIRE     N5         
+t=245  DEBUG TIMER_SET      N5         fireAt=250
+t=248  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=12,ok=false)
+t=248  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=12,ok=false)
+t=249  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=12)
+t=249  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=12,ok=false)
+t=249  DEBUG MSG_SCHED      N3         to=N4 deliverAt=255 payload=VoteResp(voter=N3,term=12,ok=false)
+t=249  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=12)
+t=249  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=249  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=249  DEBUG MSG_SCHED      N5         to=N4 deliverAt=255 payload=evil
+t=250  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=12,ok=false)
+t=250  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=12,ok=false)
+t=250  INFO  TIMER_FIRE     N2         
+t=250  DEBUG TIMER_SET      N2         fireAt=255
+t=250  INFO  TIMER_FIRE     N3         
+t=250  DEBUG TIMER_SET      N3         fireAt=255
+t=250  INFO  TIMER_FIRE     N4         
+t=250  DEBUG TIMER_SET      N4         fireAt=255
+t=250  INFO  TIMER_FIRE     N5         
+t=250  DEBUG TIMER_SET      N5         fireAt=255
+t=253  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=12,ok=false)
+t=255  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=12,ok=false)
+t=255  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=255  INFO  TIMER_FIRE     N2         
+t=255  DEBUG TIMER_SET      N2         fireAt=260
+t=255  INFO  TIMER_FIRE     N3         
+t=255  DEBUG TIMER_SET      N3         fireAt=260
+t=255  INFO  TIMER_FIRE     N4         
+t=255  DEBUG TIMER_SET      N4         fireAt=260
+t=255  INFO  TIMER_FIRE     N5         
+t=255  DEBUG TIMER_SET      N5         fireAt=260
+t=260  INFO  TIMER_FIRE     N2         
+t=260  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=13)
+t=260  DEBUG MSG_SCHED      N2         to=N1 deliverAt=266 payload=VoteReq(cand=N2,term=13)
+t=260  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=13)
+t=260  DEBUG MSG_SCHED      N2         to=N3 deliverAt=261 payload=VoteReq(cand=N2,term=13)
+t=260  DEBUG TIMER_SET      N2         fireAt=265
+t=260  INFO  TIMER_FIRE     N3         
+t=260  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=13)
+t=260  DEBUG MSG_SCHED      N3         to=N2 deliverAt=270 payload=VoteReq(cand=N3,term=13)
+t=260  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=13)
+t=260  DEBUG MSG_SCHED      N3         to=N4 deliverAt=262 payload=VoteReq(cand=N3,term=13)
+t=260  DEBUG TIMER_SET      N3         fireAt=265
+t=260  INFO  TIMER_FIRE     N4         
+t=260  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=13)
+t=260  DEBUG MSG_SCHED      N4         to=N3 deliverAt=265 payload=VoteReq(cand=N4,term=13)
+t=260  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=13)
+t=260  DEBUG MSG_SCHED      N4         to=N5 deliverAt=263 payload=VoteReq(cand=N4,term=13)
+t=260  DEBUG TIMER_SET      N4         fireAt=265
+t=260  INFO  TIMER_FIRE     N5         
+t=260  WARN  BYZ_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=13) (adversary-controlled)
+t=260  WARN  BYZ_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=13) (adversary-controlled)
+t=260  DEBUG MSG_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=13)
+t=260  DEBUG MSG_SCHED      N5         to=N4 deliverAt=270 payload=VoteReq(cand=N5,term=13)
+t=260  DEBUG MSG_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=13)
+t=260  DEBUG MSG_SCHED      N5         to=N6 deliverAt=269 payload=VoteReq(cand=N5,term=13)
+t=260  DEBUG TIMER_SET      N5         fireAt=265
+t=261  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=13)
+t=261  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=13,ok=false)
+t=261  DEBUG MSG_SCHED      N3         to=N2 deliverAt=270 payload=VoteResp(voter=N3,term=13,ok=false)
+t=262  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=13)
+t=262  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=13,ok=false)
+t=262  DEBUG MSG_SCHED      N4         to=N3 deliverAt=272 payload=VoteResp(voter=N4,term=13,ok=false)
+t=263  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=13)
+t=263  WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=13,ok=false) (adversary-controlled)
+t=263  DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=13,ok=false)
+t=263  DEBUG MSG_SCHED      N5         to=N4 deliverAt=270 payload=VoteResp(voter=N5,term=13,ok=false)
+t=265  INFO  TIMER_FIRE     N2         
+t=265  DEBUG TIMER_SET      N2         fireAt=270
+t=265  INFO  TIMER_FIRE     N3         
+t=265  DEBUG TIMER_SET      N3         fireAt=270
+t=265  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=13)
+t=265  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=13,ok=false)
+t=265  DEBUG MSG_SCHED      N3         to=N4 deliverAt=275 payload=VoteResp(voter=N3,term=13,ok=false)
+t=265  INFO  TIMER_FIRE     N4         
+t=265  DEBUG TIMER_SET      N4         fireAt=270
+t=265  INFO  TIMER_FIRE     N5         
+t=265  DEBUG TIMER_SET      N5         fireAt=270
+t=266  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=13)
+t=266  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=13,ok=false)
+t=266  DEBUG MSG_SCHED      N1         to=N2 deliverAt=273 payload=VoteResp(voter=N1,term=13,ok=false)
+t=269  INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=13)
+t=269  DEBUG MSG_SEND       N6         to=N5 payload=VoteResp(voter=N6,term=13,ok=false)
+t=269  DEBUG MSG_SCHED      N6         to=N5 deliverAt=275 payload=VoteResp(voter=N6,term=13,ok=false)
+t=270  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=13)
+t=270  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=13,ok=false)
+t=270  DEBUG MSG_SCHED      N2         to=N3 deliverAt=277 payload=VoteResp(voter=N2,term=13,ok=false)
+t=270  INFO  MSG_DELIVER    N4         from=N5 payload=VoteReq(cand=N5,term=13)
+t=270  DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=13,ok=false)
+t=270  DEBUG MSG_SCHED      N4         to=N5 deliverAt=276 payload=VoteResp(voter=N4,term=13,ok=false)
+t=270  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=13,ok=false)
+t=270  INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=13,ok=false)
+t=270  INFO  TIMER_FIRE     N2         
+t=270  DEBUG TIMER_SET      N2         fireAt=275
+t=270  INFO  TIMER_FIRE     N3         
+t=270  DEBUG TIMER_SET      N3         fireAt=275
+t=270  INFO  TIMER_FIRE     N4         
+t=270  DEBUG TIMER_SET      N4         fireAt=275
+t=270  INFO  TIMER_FIRE     N5         
+t=270  DEBUG TIMER_SET      N5         fireAt=275
+t=272  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=13,ok=false)
+t=273  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=13,ok=false)
+t=275  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=13,ok=false)
+t=275  INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=13,ok=false)
+t=275  INFO  TIMER_FIRE     N2         
+t=275  DEBUG TIMER_SET      N2         fireAt=280
+t=275  INFO  TIMER_FIRE     N3         
+t=275  DEBUG TIMER_SET      N3         fireAt=280
+t=275  INFO  TIMER_FIRE     N4         
+t=275  DEBUG TIMER_SET      N4         fireAt=280
+t=275  INFO  TIMER_FIRE     N5         
+t=275  DEBUG TIMER_SET      N5         fireAt=280
+t=276  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=13,ok=false)
+t=277  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=13,ok=false)
+t=280  INFO  TIMER_FIRE     N2         
+t=280  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=14)
+t=280  DEBUG MSG_SCHED      N2         to=N1 deliverAt=288 payload=VoteReq(cand=N2,term=14)
+t=280  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=14)
+t=280  DEBUG MSG_SCHED      N2         to=N3 deliverAt=284 payload=VoteReq(cand=N2,term=14)
+t=280  DEBUG TIMER_SET      N2         fireAt=285
+t=280  INFO  TIMER_FIRE     N3         
+t=280  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=14)
+t=280  DEBUG MSG_SCHED      N3         to=N2 deliverAt=289 payload=VoteReq(cand=N3,term=14)
+t=280  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=14)
+t=280  DEBUG MSG_SCHED      N3         to=N4 deliverAt=283 payload=VoteReq(cand=N3,term=14)
+t=280  DEBUG TIMER_SET      N3         fireAt=285
+t=280  INFO  TIMER_FIRE     N4         
+t=280  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=14)
+t=280  DEBUG MSG_SCHED      N4         to=N3 deliverAt=288 payload=VoteReq(cand=N4,term=14)
+t=280  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=14)
+t=280  DEBUG MSG_SCHED      N4         to=N5 deliverAt=282 payload=VoteReq(cand=N4,term=14)
+t=280  DEBUG TIMER_SET      N4         fireAt=285
+t=280  INFO  TIMER_FIRE     N5         
+t=280  WARN  BYZ_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=14) (adversary-controlled)
+t=280  WARN  BYZ_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=14) (adversary-controlled)
+t=280  DEBUG MSG_SEND       N5         to=N4 payload=VoteReq(cand=N5,term=14)
+t=280  DEBUG MSG_SCHED      N5         to=N4 deliverAt=282 payload=VoteReq(cand=N5,term=14)
+t=280  DEBUG MSG_SEND       N5         to=N6 payload=VoteReq(cand=N5,term=14)
+t=280  DEBUG MSG_SCHED      N5         to=N6 deliverAt=281 payload=VoteReq(cand=N5,term=14)
+t=280  DEBUG TIMER_SET      N5         fireAt=285
+t=281  INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=14)
+t=281  DEBUG MSG_SEND       N6         to=N5 payload=VoteResp(voter=N6,term=14,ok=false)
+t=281  DEBUG MSG_SCHED      N6         to=N5 deliverAt=287 payload=VoteResp(voter=N6,term=14,ok=false)
+t=282  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=14)
+t=282  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=282  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=282  DEBUG MSG_SCHED      N5         to=N4 deliverAt=286 payload=evil
+t=282  INFO  MSG_DELIVER    N4         from=N5 payload=VoteReq(cand=N5,term=14)
+t=282  DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=14,ok=false)
+t=282  DEBUG MSG_SCHED      N4         to=N5 deliverAt=291 payload=VoteResp(voter=N4,term=14,ok=false)
+t=283  INFO  MSG_DELIVER    N4         from=N3 payload=VoteReq(cand=N3,term=14)
+t=283  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=14,ok=false)
+t=283  DEBUG MSG_SCHED      N4         to=N3 deliverAt=292 payload=VoteResp(voter=N4,term=14,ok=false)
+t=284  INFO  MSG_DELIVER    N3         from=N2 payload=VoteReq(cand=N2,term=14)
+t=284  DEBUG MSG_SEND       N3         to=N2 payload=VoteResp(voter=N3,term=14,ok=false)
+t=284  DEBUG MSG_SCHED      N3         to=N2 deliverAt=289 payload=VoteResp(voter=N3,term=14,ok=false)
+t=285  INFO  TIMER_FIRE     N2         
+t=285  DEBUG TIMER_SET      N2         fireAt=290
+t=285  INFO  TIMER_FIRE     N3         
+t=285  DEBUG TIMER_SET      N3         fireAt=290
+t=285  INFO  TIMER_FIRE     N4         
+t=285  DEBUG TIMER_SET      N4         fireAt=290
+t=285  INFO  TIMER_FIRE     N5         
+t=285  DEBUG TIMER_SET      N5         fireAt=290
+t=286  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=287  INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=14,ok=false)
+t=288  INFO  MSG_DELIVER    N1         from=N2 payload=VoteReq(cand=N2,term=14)
+t=288  DEBUG MSG_SEND       N1         to=N2 payload=VoteResp(voter=N1,term=14,ok=false)
+t=288  DEBUG MSG_SCHED      N1         to=N2 deliverAt=296 payload=VoteResp(voter=N1,term=14,ok=false)
+t=288  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=14)
+t=288  DEBUG MSG_SEND       N3         to=N4 payload=VoteResp(voter=N3,term=14,ok=false)
+t=288  DEBUG MSG_SCHED      N3         to=N4 deliverAt=297 payload=VoteResp(voter=N3,term=14,ok=false)
+t=289  INFO  MSG_DELIVER    N2         from=N3 payload=VoteReq(cand=N3,term=14)
+t=289  DEBUG MSG_SEND       N2         to=N3 payload=VoteResp(voter=N2,term=14,ok=false)
+t=289  DEBUG MSG_SCHED      N2         to=N3 deliverAt=298 payload=VoteResp(voter=N2,term=14,ok=false)
+t=289  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=14,ok=false)
+t=290  INFO  TIMER_FIRE     N2         
+t=290  DEBUG TIMER_SET      N2         fireAt=295
+t=290  INFO  TIMER_FIRE     N3         
+t=290  DEBUG TIMER_SET      N3         fireAt=295
+t=290  INFO  TIMER_FIRE     N4         
+t=290  DEBUG TIMER_SET      N4         fireAt=295
+t=290  INFO  TIMER_FIRE     N5         
+t=290  DEBUG TIMER_SET      N5         fireAt=295
+t=291  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=14,ok=false)
+t=292  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=14,ok=false)
+t=295  INFO  TIMER_FIRE     N2         
+t=295  DEBUG TIMER_SET      N2         fireAt=300
+t=295  INFO  TIMER_FIRE     N3         
+t=295  DEBUG TIMER_SET      N3         fireAt=300
+t=295  INFO  TIMER_FIRE     N4         
+t=295  DEBUG TIMER_SET      N4         fireAt=300
+t=295  INFO  TIMER_FIRE     N5         
+t=295  DEBUG TIMER_SET      N5         fireAt=300
+t=296  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=14,ok=false)
+t=297  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=14,ok=false)
+t=298  INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=14,ok=false)
+t=300  INFO  TIMER_FIRE     N2         
+t=300  DEBUG MSG_SEND       N2         to=N1 payload=VoteReq(cand=N2,term=15)
+t=300  DEBUG MSG_SCHED      N2         to=N1 deliverAt=304 payload=VoteReq(cand=N2,term=15)
+t=300  DEBUG MSG_SEND       N2         to=N3 payload=VoteReq(cand=N2,term=15)
+t=300  DEBUG MSG_SCHED      N2         to=N3 deliverAt=305 payload=VoteReq(cand=N2,term=15)
+t=300  DEBUG TIMER_SET      N2         fireAt=305
+t=300  INFO  TIMER_FIRE     N3         
+t=300  DEBUG MSG_SEND       N3         to=N2 payload=VoteReq(cand=N3,term=15)
+t=300  DEBUG MSG_SCHED      N3         to=N2 deliverAt=301 payload=VoteReq(cand=N3,term=15)
+t=300  DEBUG MSG_SEND       N3         to=N4 payload=VoteReq(cand=N3,term=15)
+t=300  DEBUG MSG_SCHED      N3         to=N4 deliverAt=306 payload=VoteReq(cand=N3,term=15)
+t=300  DEBUG TIMER_SET      N3         fireAt=305
+t=300  INFO  TIMER_FIRE     N4         
+t=300  DEBUG MSG_SEND       N4         to=N3 payload=VoteReq(cand=N4,term=15)
+t=300  DEBUG MSG_SCHED      N4         to=N3 deliverAt=304 payload=VoteReq(cand=N4,term=15)
+t=300  DEBUG MSG_SEND       N4         to=N5 payload=VoteReq(cand=N4,term=15)
+t=300  DEBUG MSG_SCHED      N4         to=N5 deliverAt=307 payload=VoteReq(cand=N4,term=15)
+t=300  DEBUG TIMER_SET      N4         fireAt=305
+t=300  INFO  TIMER_FIRE     N5         
+t=300  WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=300  WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=300  DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=300  DEBUG MSG_SCHED      N5         to=N4 deliverAt=301 payload=evil
+t=300  DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=300  DEBUG MSG_SCHED      N5         to=N6 deliverAt=303 payload=evil
+t=300  DEBUG TIMER_SET      N5         fireAt=305
+t=300  INFO  SIM_END        SIMULATOR  steps=508

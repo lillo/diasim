@@ -1,0 +1,94 @@
+steps=15
+node N0 status=ALIVE byzantine=false restarts=0
+  bracha_delivered = false
+  bracha_echoCount = map[x:map[N0:true N6:true]]
+  bracha_echoSent = true
+  bracha_f = 2
+  bracha_n = 3
+  bracha_readyCount = map[]
+  bracha_readySent = false
+  bracha_sendReceived = true
+node N1 status=CRASHED byzantine=false restarts=0
+  bracha_delivered = false
+  bracha_echoCount = map[]
+  bracha_echoSent = false
+  bracha_f = 2
+  bracha_n = 3
+  bracha_readyCount = map[]
+  bracha_readySent = false
+  bracha_sendReceived = false
+node N2 status=CRASHED byzantine=false restarts=0
+  bracha_delivered = false
+  bracha_echoCount = map[]
+  bracha_echoSent = false
+  bracha_f = 2
+  bracha_n = 3
+  bracha_readyCount = map[]
+  bracha_readySent = false
+  bracha_sendReceived = false
+node N3 status=ALIVE byzantine=false restarts=0
+  bracha_delivered = false
+  bracha_echoCount = map[]
+  bracha_echoSent = false
+  bracha_f = 2
+  bracha_n = 3
+  bracha_readyCount = map[]
+  bracha_readySent = false
+  bracha_sendReceived = false
+node N4 status=ALIVE byzantine=false restarts=0
+  bracha_delivered = false
+  bracha_echoCount = map[]
+  bracha_echoSent = false
+  bracha_f = 2
+  bracha_n = 3
+  bracha_readyCount = map[]
+  bracha_readySent = false
+  bracha_sendReceived = false
+node N5 status=ALIVE byzantine=false restarts=0
+  bracha_delivered = false
+  bracha_echoCount = map[x:map[N6:true]]
+  bracha_echoSent = false
+  bracha_f = 2
+  bracha_n = 3
+  bracha_readyCount = map[]
+  bracha_readySent = false
+  bracha_sendReceived = false
+node N6 status=ALIVE byzantine=false restarts=0
+  bracha_delivered = false
+  bracha_echoCount = map[x:map[N0:true N6:true]]
+  bracha_echoSent = true
+  bracha_f = 2
+  bracha_n = 3
+  bracha_readyCount = map[]
+  bracha_readySent = false
+  bracha_sendReceived = true
+--- trace
+t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=5 payload=BRACHA_SEND(x)
+t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=8 payload=BRACHA_ECHO(x)
+t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=5 payload=BRACHA_ECHO(x)
+t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=9 payload=BRACHA_SEND(x)
+t=0    DEBUG MSG_SEND       N0         to=N1 payload=BRACHA_ECHO(x)
+t=0    DEBUG MSG_SEND       N0         to=N1 payload=BRACHA_SEND(x)
+t=0    DEBUG MSG_SEND       N0         to=N6 payload=BRACHA_ECHO(x)
+t=0    DEBUG MSG_SEND       N0         to=N6 payload=BRACHA_SEND(x)
+t=0    INFO  NODE_START     N0         node initialised
+t=0    INFO  NODE_START     N1         node initialised
+t=0    INFO  NODE_START     N2         node initialised
+t=0    INFO  NODE_START     N3         node initialised
+t=0    INFO  NODE_START     N4         node initialised
+t=0    INFO  NODE_START     N5         node initialised
+t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  SIM_END        SIMULATOR  steps=15
+t=0    INFO  SIM_START      SIMULATOR  nodes=7
+t=14   INFO  MSG_DELIVER    N0         from=N6 payload=BRACHA_ECHO(x)
+t=15   INFO  MSG_DELIVER    N5         from=N6 payload=BRACHA_ECHO(x)
+t=3    WARN  NODE_CRASH     N1         node crashed
+t=3    WARN  NODE_CRASH     N2         node crashed
+t=5    INFO  MSG_DELIVER    N6         from=N0 payload=BRACHA_ECHO(x)
+t=5    WARN  MSG_DROP       N1         from=N0 reason=node crashed
+t=8    WARN  MSG_DROP       N1         from=N0 reason=node crashed
+t=9    DEBUG MSG_SCHED      N6         to=N0 deliverAt=14 payload=BRACHA_ECHO(x)
+t=9    DEBUG MSG_SCHED      N6         to=N5 deliverAt=15 payload=BRACHA_ECHO(x)
+t=9    DEBUG MSG_SEND       N6         to=N0 payload=BRACHA_ECHO(x)
+t=9    DEBUG MSG_SEND       N6         to=N5 payload=BRACHA_ECHO(x)
+t=9    INFO  MSG_DELIVER    N6         from=N0 payload=BRACHA_SEND(x)
