@@ -25,7 +25,7 @@ func TestExamplesRespectPayloadIsolation(t *testing.T) {
 		"flooding_naive": &flooding_naive.Algorithm{Initiator: ids[0], Value: "x"},
 		"flooding":       &flooding.Algorithm{Initiator: ids[0], Value: "x"},
 		"bracha":         &bracha.Algorithm{Broadcaster: ids[0], Value: "x", F: 2},
-		"bully":          &bully.Algorithm{Initiator: ids[0], Values: values},
+		"bully":          &bully.Algorithm{Cluster: ids},
 		"raft":           &raft.Algorithm{Initiator: ids[0], Values: values},
 		"raft_pvcq":      &raft.Algorithm{Initiator: ids[0], Values: values, PreVote: true, CheckQuorum: true},
 	}

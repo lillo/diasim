@@ -1,277 +1,214 @@
-// Package bracha implements Bracha's Reliable Broadcast algorithm for the
-// DIASIM simulator.
+// Package bracha implements Bracha's reliable broadcast (G. Bracha,
+// "Asynchronous Byzantine Agreement Protocols", Information and Computation
+// 75(2), 1987; see also Cachin, Guerraoui and Rodrigues, "Introduction to
+// Reliable and Secure Distributed Programming", 2011).
 //
-// Bracha's algorithm guarantees reliable broadcast in the presence of up to
-// f < n/3 Byzantine nodes. It operates in three phases:
+// One process, the broadcaster, broadcasts a value to n processes, up to F
+// of which may be Byzantine, with n > 3F:
 //
-//  1. SEND: The broadcaster sends the value to all nodes.
-//  2. ECHO: Upon receiving SEND from the broadcaster, each node echoes
-//     the value to all nodes.
-//  3. READY: When a node receives enough ECHOs (quorum threshold), it sends
-//     READY to all nodes. Also triggered by receiving f+1 READY messages.
-//  4. DELIVER: When a node receives 2f+1 READY messages, it delivers the value.
+//  1. SEND: the broadcaster sends (SEND, v) to all.
+//  2. ECHO: on the first (SEND, v) from the broadcaster, a process sends
+//     (ECHO, v) to all.
+//  3. READY: on ECHO(v) from more than (n+F)/2 distinct processes, or on
+//     READY(v) from F+1 distinct processes, a process that has not sent
+//     READY yet sends (READY, v) to all.
+//  4. DELIVER: on READY(v) from 2F+1 distinct processes, a process delivers
+//     v (once).
 //
-// The algorithm ensures:
-//   - Validity: if the broadcaster is correct, all correct nodes deliver the value.
-//   - Agreement: if any correct node delivers v, all correct nodes deliver v.
-//   - Integrity: each correct node delivers at most one value.
+// Guarantees, if at most F processes are Byzantine:
+//   - validity: if the broadcaster is correct, every correct process
+//     delivers its value;
+//   - no duplication: a correct process delivers at most once;
+//   - integrity (no creation): if the broadcaster is correct, a correct
+//     process delivers only its value;
+//   - consistency: no two correct processes deliver different values;
+//   - totality: if a correct process delivers, every correct process does.
 //
-// The parameter f (max Byzantine faults) is provided in the configuration.
-// The algorithm requires n > 3f to guarantee correctness.
+// Assumptions: a full mesh (every process sends to every other; the cluster
+// is Algorithm.Cluster, or the process and its neighbours); authenticated
+// channels (a message's sender is genuine); values that are comparable
+// (messages with values that are not, e.g. slices, are ignored).
+//
+// Crash-recovery: what a process has sent and delivered is on stable
+// storage, so a process that restarts never echoes or readies a second
+// value and never delivers twice. The vote counts are not: a process that
+// was down while the votes went by may never deliver, since Bracha's
+// algorithm does not retransmit. Such a process counts as faulty with
+// respect to totality.
+//
+// Output: outputs.Deliver with the delivered value.
 package bracha
 
 import (
 	"fmt"
+	"reflect"
 
 	"diasim/pkg/core"
 	"diasim/pkg/outputs"
 )
 
-// ── Message types ────────────────────────────────────────────────────────────
+// ── Messages ─────────────────────────────────────────────────────────────────
 
-type msgKind string
+// Kind is the kind of a message.
+type Kind string
 
+// The kinds of messages.
 const (
-	kindSend  msgKind = "SEND"
-	kindEcho  msgKind = "ECHO"
-	kindReady msgKind = "READY"
+	Send  Kind = "SEND"
+	Echo  Kind = "ECHO"
+	Ready Kind = "READY"
 )
 
+// Msg is a message of the protocol.
 type Msg struct {
-	Kind  msgKind
+	Kind  Kind
 	Value any
 }
 
-func (m Msg) String() string {
-	return fmt.Sprintf("BRACHA_%s(%v)", m.Kind, m.Value)
-}
+func (m Msg) String() string { return fmt.Sprintf("BRACHA_%s(%v)", m.Kind, m.Value) }
 
-// ── State keys ───────────────────────────────────────────────────────────────
+// ── State ────────────────────────────────────────────────────────────────────
 
-// votes records, for each value (as valueKey), the nodes that sent it. The
-// values are keyed by string because any is not comparable for map keys in
-// all cases.
-type votes = map[string]map[core.NodeID]bool
+// votes are, per value, the processes that sent it.
+type votes = map[any]map[core.NodeID]bool
 
 func newVotes() votes { return votes{} }
 
 var (
-	stateSendReceived = core.NewKey[bool]("bracha_sendReceived")       // received SEND from broadcaster
-	stateEchoSent     = core.NewKey[bool]("bracha_echoSent")           // sent ECHO
-	stateReadySent    = core.NewKey[bool]("bracha_readySent")          // sent READY
-	stateDelivered    = core.NewKey[bool]("bracha_delivered")          // delivered the value
-	stateValue        = core.NewKey[any]("bracha_value")               // the delivered value
-	stateEchoCount    = core.NewKeyWith("bracha_echoCount", newVotes)  // echo counts per value
-	stateReadyCount   = core.NewKeyWith("bracha_readyCount", newVotes) // ready counts per value
-	stateF            = core.NewKey[int]("bracha_f")                   // max Byzantine faults
-	stateN            = core.NewKey[int]("bracha_n")                   // total number of nodes
+	// On stable storage: what the process has done.
+	stateSendReceived = core.NewStableKey[bool]("bracha_sendReceived") // processed the broadcaster's SEND
+	stateReadySent    = core.NewStableKey[bool]("bracha_readySent")    // sent READY
+	stateDelivered    = core.NewStableKey[bool]("bracha_delivered")    // delivered
+	stateValue        = core.NewStableKey[any]("bracha_value")         // the delivered value
+
+	// Volatile: the votes received.
+	stateEchos   = core.NewKeyWith("bracha_echos", newVotes)
+	stateReadies = core.NewKeyWith("bracha_readies", newVotes)
 )
 
 // ── Algorithm ────────────────────────────────────────────────────────────────
 
-// Algorithm implements Bracha's Reliable Broadcast.
+// Algorithm is Bracha's reliable broadcast.
 type Algorithm struct {
-	// Broadcaster is the node that initiates the broadcast.
+	// Cluster lists every process; empty means the process and its
+	// neighbours (correct only on a full mesh).
+	Cluster []core.NodeID
+	// Broadcaster is the process that broadcasts Value.
 	Broadcaster core.NodeID
-
-	// Value is the value to broadcast.
-	Value any
-
-	// F is the maximum number of Byzantine faults tolerated.
-	// The algorithm requires n > 3*F to guarantee correctness.
+	Value       any
+	// F is the number of Byzantine processes tolerated; it must satisfy
+	// n > 3F.
 	F int
 }
 
+func (a *Algorithm) size(n *core.Node) int {
+	if len(a.Cluster) > 0 {
+		return len(a.Cluster)
+	}
+	return len(n.Neighbors()) + 1
+}
+
 func (a *Algorithm) OnStart(n *core.Node) {
-	allNodes := append([]core.NodeID{n.ID()}, n.Neighbors()...)
-	nTotal := len(allNodes)
-
-	stateSendReceived.Set(n, false)
-	stateEchoSent.Set(n, false)
-	stateReadySent.Set(n, false)
-	stateDelivered.Set(n, false)
-	stateF.Set(n, a.F)
-	stateN.Set(n, nTotal)
-
-	// Broadcaster sends SEND to all neighbors and immediately echoes
-	// (as if it received its own SEND).
-	if n.ID() == a.Broadcaster {
-		stateSendReceived.Set(n, true)
-		stateEchoSent.Set(n, true)
-		for _, nb := range n.Neighbors() {
-			n.Send(nb, Msg{Kind: kindSend, Value: a.Value})
-			n.Send(nb, Msg{Kind: kindEcho, Value: a.Value})
+	if size := a.size(n); size <= 3*a.F {
+		panic(fmt.Sprintf("bracha: n = %d processes cannot tolerate F = %d (n > 3F is required)", size, a.F))
+	}
+	if n.ID() == a.Broadcaster && !stateSendReceived.Get(n) {
+		if !comparable(a.Value) {
+			panic(fmt.Sprintf("bracha: the value %v (%T) is not comparable", a.Value, a.Value))
 		}
-		// Count own echo.
-		vKey := valueKey(a.Value)
-		echoCount := stateEchoCount.Get(n)
-		if echoCount[vKey] == nil {
-			echoCount[vKey] = make(map[core.NodeID]bool)
-		}
-		echoCount[vKey][n.ID()] = true
+		n.Broadcast(Msg{Kind: Send, Value: a.Value})
+		a.echo(n, a.Value) // the broadcaster acts on its own SEND
 	}
 }
 
 func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
-	payload, ok := msg.Payload.(Msg)
-	if !ok {
+	m, ok := msg.Payload.(Msg)
+	if !ok || !comparable(m.Value) {
 		return
 	}
-
-	switch payload.Kind {
-	case kindSend:
-		a.handleSend(n, msg.From, payload.Value)
-	case kindEcho:
-		a.handleEcho(n, msg.From, payload.Value)
-	case kindReady:
-		a.handleReady(n, msg.From, payload.Value)
+	switch m.Kind {
+	case Send:
+		if msg.From == a.Broadcaster && !stateSendReceived.Get(n) {
+			a.echo(n, m.Value)
+		}
+	case Echo:
+		vote(stateEchos.Get(n), m.Value, msg.From)
+		a.check(n, m.Value)
+	case Ready:
+		vote(stateReadies.Get(n), m.Value, msg.From)
+		a.check(n, m.Value)
 	}
 }
 
-func (a *Algorithm) OnTick(n *core.Node) {
-	// No timers used.
-}
+func (a *Algorithm) OnTick(*core.Node) {}
 
-// ── Phase handlers ───────────────────────────────────────────────────────────
-
-func (a *Algorithm) handleSend(n *core.Node, from core.NodeID, value any) {
-	// Only accept SEND from the designated broadcaster.
-	if from != a.Broadcaster {
-		return
-	}
-
-	if stateSendReceived.Get(n) {
-		return // already processed SEND
-	}
-
+// echo sends ECHO(v) to all, once, and counts the process's own echo.
+func (a *Algorithm) echo(n *core.Node, v any) {
 	stateSendReceived.Set(n, true)
-
-	// Send ECHO to all neighbors and count own echo.
-	if !stateEchoSent.Get(n) {
-		stateEchoSent.Set(n, true)
-		n.Broadcast(Msg{Kind: kindEcho, Value: value})
-		// Count own echo.
-		vKey := valueKey(value)
-		echoCount := stateEchoCount.Get(n)
-		if echoCount[vKey] == nil {
-			echoCount[vKey] = make(map[core.NodeID]bool)
-		}
-		echoCount[vKey][n.ID()] = true
-		a.checkThresholds(n, value)
-	}
+	n.Broadcast(Msg{Kind: Echo, Value: v})
+	vote(stateEchos.Get(n), v, n.ID())
+	a.check(n, v)
 }
 
-func (a *Algorithm) handleEcho(n *core.Node, from core.NodeID, value any) {
-	vKey := valueKey(value)
-	echoCount := stateEchoCount.Get(n)
-
-	if echoCount[vKey] == nil {
-		echoCount[vKey] = make(map[core.NodeID]bool)
-	}
-	echoCount[vKey][from] = true
-
-	a.checkThresholds(n, value)
-}
-
-func (a *Algorithm) handleReady(n *core.Node, from core.NodeID, value any) {
-	vKey := valueKey(value)
-	readyCount := stateReadyCount.Get(n)
-
-	if readyCount[vKey] == nil {
-		readyCount[vKey] = make(map[core.NodeID]bool)
-	}
-	readyCount[vKey][from] = true
-
-	a.checkThresholds(n, value)
-}
-
-// checkThresholds checks if ECHO or READY quorum thresholds are met
-// and triggers the appropriate transitions.
-func (a *Algorithm) checkThresholds(n *core.Node, value any) {
-	vKey := valueKey(value)
-	f := stateF.Get(n)
-	nTotal := stateN.Get(n)
-
-	echoCount := stateEchoCount.Get(n)
-	readyCount := stateReadyCount.Get(n)
-
-	echos := len(echoCount[vKey])
-	readies := len(readyCount[vKey])
-
-	// Threshold for ECHO → READY: more than (n + f) / 2
-	echoThreshold := (nTotal + f) / 2
-
-	// If we have enough ECHOs and haven't sent READY yet, send READY.
-	if !stateReadySent.Get(n) && echos > echoThreshold {
+// check applies the READY and DELIVER rules for value v.
+func (a *Algorithm) check(n *core.Node, v any) {
+	echos := len(stateEchos.Get(n)[v])
+	readies := len(stateReadies.Get(n)[v])
+	if !stateReadySent.Get(n) && (2*echos > a.size(n)+a.F || readies >= a.F+1) {
 		stateReadySent.Set(n, true)
-		n.Broadcast(Msg{Kind: kindReady, Value: value})
-		// Count own READY.
-		if readyCount[vKey] == nil {
-			readyCount[vKey] = make(map[core.NodeID]bool)
-		}
-		readyCount[vKey][n.ID()] = true
-		readies = len(readyCount[vKey])
+		n.Broadcast(Msg{Kind: Ready, Value: v})
+		vote(stateReadies.Get(n), v, n.ID())
+		readies = len(stateReadies.Get(n)[v])
 	}
-
-	// If we received f+1 READYs and haven't sent READY yet, amplify.
-	if !stateReadySent.Get(n) && readies >= f+1 {
-		stateReadySent.Set(n, true)
-		n.Broadcast(Msg{Kind: kindReady, Value: value})
-		// Count own READY.
-		if readyCount[vKey] == nil {
-			readyCount[vKey] = make(map[core.NodeID]bool)
-		}
-		readyCount[vKey][n.ID()] = true
-		readies = len(readyCount[vKey])
-	}
-
-	// If we have 2f+1 READYs, deliver.
-	if !stateDelivered.Get(n) && readies >= 2*f+1 {
+	if !stateDelivered.Get(n) && readies >= 2*a.F+1 {
 		stateDelivered.Set(n, true)
-		stateValue.Set(n, value)
-		outputs.Deliver.Emit(n, value)
+		stateValue.Set(n, v)
+		outputs.Deliver.Emit(n, v)
 	}
 }
 
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-// valueKey converts a value to a string key for map indexing.
-func valueKey(v any) string {
-	return fmt.Sprintf("%v", v)
+func vote(vs votes, v any, from core.NodeID) {
+	if vs[v] == nil {
+		vs[v] = map[core.NodeID]bool{}
+	}
+	vs[v][from] = true
 }
 
-// ── Verification helpers ─────────────────────────────────────────────────────
+// comparable reports whether v can be used as a map key (and compared with
+// ==): values are identified by equality, not by how they print.
+func comparable(v any) bool { return v == nil || reflect.TypeOf(v).Comparable() }
 
-// Delivered returns true if the node delivered a value.
+// ── Oracles ──────────────────────────────────────────────────────────────────
+
+// Delivered reports whether process id delivered.
 func Delivered(sim *core.Simulator, id core.NodeID) bool {
 	return stateDelivered.Get(sim.Inspect(id))
 }
 
-// DeliveredValue returns the value delivered by the node, if any.
+// DeliveredValue returns the value process id delivered, if any.
 func DeliveredValue(sim *core.Simulator, id core.NodeID) (any, bool) {
 	view := sim.Inspect(id)
-	return stateValue.Get(view), stateValue.Has(view)
+	return stateValue.Get(view), stateDelivered.Get(view)
 }
 
-// CountCorrectDeliveries returns how many non-crashed, non-Byzantine nodes
-// delivered the correct value.
-func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expectedValue any) (delivered, total int) {
+// CountCorrectDeliveries returns how many correct processes delivered the
+// expected value, out of the correct processes.
+func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expected any) (delivered, total int) {
 	for _, id := range ids {
-		view := sim.Inspect(id)
-		if !view.Exists() || !sim.IsCorrect(id) {
+		if !sim.IsCorrect(id) {
 			continue
 		}
 		total++
-		if stateValue.Has(view) && stateValue.Get(view) == expectedValue {
+		if v, ok := DeliveredValue(sim, id); ok && comparable(v) && v == expected {
 			delivered++
 		}
 	}
 	return
 }
 
-// AllCorrectDelivered returns true if all non-crashed, non-Byzantine nodes
-// delivered the correct value.
-func AllCorrectDelivered(sim *core.Simulator, ids []core.NodeID, expectedValue any) bool {
-	d, t := CountCorrectDeliveries(sim, ids, expectedValue)
+// AllCorrectDelivered reports whether every correct process delivered the
+// expected value.
+func AllCorrectDelivered(sim *core.Simulator, ids []core.NodeID, expected any) bool {
+	d, t := CountCorrectDeliveries(sim, ids, expected)
 	return t > 0 && d == t
 }

@@ -78,7 +78,7 @@ func goldenAlgorithms(ids []core.NodeID) map[string]core.Algorithm {
 		"flooding_naive": &flooding_naive.Algorithm{Initiator: ids[0], Value: "x"},
 		"flooding":       &flooding.Algorithm{Initiator: ids[0], Value: "x"},
 		"bracha":         &bracha.Algorithm{Broadcaster: ids[0], Value: "x", F: 2},
-		"bully":          &bully.Algorithm{Initiator: ids[0], Values: values},
+		"bully":          &bully.Algorithm{Cluster: ids},
 		"raft":           &raft.Algorithm{Initiator: ids[0], Values: values},
 		"raft_pvcq":      &raft.Algorithm{Initiator: ids[0], Values: values, PreVote: true, CheckQuorum: true},
 	}
@@ -271,7 +271,9 @@ func TestOutputsMatchState(t *testing.T) {
 								state, ok = bracha.DeliveredValue(sim, id)
 							}
 						case "bully":
-							checkSeq(t, id, commits, bully.Committed(sim, id))
+							if l := bully.Leader(sim, id); l != "" && leaders[id] != l {
+								t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
+							}
 						case "raft", "raft_pvcq":
 							checkSeq(t, id, commits, raft.Committed(sim, id))
 							if l := raft.CurrentLeader(sim, id); l != "" && leaders[id] != l {

@@ -176,7 +176,8 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 	}
 	switch algo {
 	case "bully":
-		cfg.Algorithm = &bully.Algorithm{Initiator: ids[0], Values: Values}
+		cfg.Algorithm = &bully.Algorithm{Cluster: ids, MaxDelay: 10}
+		cfg.StopWhen = bully.Done(ids) // the leader never stops sending heartbeats
 	case "raft":
 		cfg.Algorithm = &raft.Algorithm{Cluster: ids, Initiator: ids[0], Values: Values}
 		cfg.StopWhen = raft.Done(ids, Values) // the leader never stops sending heartbeats
@@ -198,7 +199,7 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 			var forged any
 			switch algo {
 			case "bully":
-				forged = bully.Msg{Kind: "REPLICATE", From: "FAKE", Values: []any{"FORGED"}}
+				forged = bully.Coordinator{}
 			case "raft", "raft_pvcq":
 				forged = raft.AppendEntries{Term: 999, Leader: "FAKE"}
 			}
@@ -214,7 +215,7 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 			var corrupt any
 			switch algo {
 			case "bully":
-				corrupt = bully.Msg{Kind: "REPLICATE", From: ids[n-1], Values: []any{"FAKE1", "FAKE2", "FAKE3"}}
+				corrupt = bully.Coordinator{}
 			case "raft", "raft_pvcq":
 				corrupt = raft.AppendEntries{Term: 1, Leader: ids[n-1], Entries: []raft.Entry{{Term: 1, Value: "FAKE"}}}
 			}

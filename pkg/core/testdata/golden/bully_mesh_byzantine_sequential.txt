@@ -1,935 +1,1326 @@
-steps=324
+steps=499
 node N0 status=ALIVE byzantine=false restarts=0
-  bully_allNodes = [N0 N1 N2 N3 N4 N5 N6]
-  bully_commitIndex = 0
-  bully_delivered = [v3 v1 v2]
   bully_electing = false
-  bully_gotAnswer = true
-  bully_isLeader = false
-  bully_leaderID = N6
-  bully_leaderPri = 6
-  bully_localLog = [v3 v1 v2]
-  bully_priority = 0
-  bully_valuesInjected = true
+  bully_leader = N6
 node N1 status=ALIVE byzantine=false restarts=0
-  bully_allNodes = [N1 N0 N2 N3 N4 N5 N6]
-  bully_commitIndex = 0
-  bully_delivered = [v3 v1 v2]
   bully_electing = false
-  bully_gotAnswer = true
-  bully_isLeader = false
-  bully_leaderID = N6
-  bully_leaderPri = 6
-  bully_localLog = [v3 v1 v2]
-  bully_priority = 1
-  bully_valuesInjected = false
+  bully_leader = N6
 node N2 status=ALIVE byzantine=false restarts=0
-  bully_allNodes = [N2 N0 N1 N3 N4 N5 N6]
-  bully_commitIndex = 0
-  bully_delivered = [v3 v1 v2]
   bully_electing = false
-  bully_gotAnswer = true
-  bully_isLeader = false
-  bully_leaderID = N6
-  bully_leaderPri = 6
-  bully_localLog = [v3 v1 v2]
-  bully_priority = 2
-  bully_valuesInjected = false
+  bully_leader = N6
 node N3 status=ALIVE byzantine=false restarts=0
-  bully_allNodes = [N3 N0 N1 N2 N4 N5 N6]
-  bully_commitIndex = 0
-  bully_delivered = [v3 v1 v2]
   bully_electing = false
-  bully_gotAnswer = true
-  bully_isLeader = false
-  bully_leaderID = N6
-  bully_leaderPri = 6
-  bully_localLog = [v3 v1 v2]
-  bully_priority = 3
-  bully_valuesInjected = false
+  bully_leader = N6
 node N4 status=ALIVE byzantine=false restarts=0
-  bully_allNodes = [N4 N0 N1 N2 N3 N5 N6]
-  bully_commitIndex = 0
-  bully_delivered = [v3 v1 v2]
   bully_electing = false
-  bully_gotAnswer = true
-  bully_isLeader = false
-  bully_leaderID = N6
-  bully_leaderPri = 6
-  bully_localLog = [v3 v1 v2]
-  bully_priority = 4
-  bully_valuesInjected = false
+  bully_leader = N6
 node N5 status=ALIVE byzantine=true restarts=0
-  bully_allNodes = [N5 N0 N1 N2 N3 N4 N6]
-  bully_commitIndex = 0
-  bully_delivered = [v3 v1 v2]
   bully_electing = false
-  bully_gotAnswer = false
-  bully_isLeader = false
-  bully_leaderID = N6
-  bully_leaderPri = 6
-  bully_localLog = [v3 v1 v2]
-  bully_priority = 5
-  bully_valuesInjected = false
+  bully_leader = N6
 node N6 status=ALIVE byzantine=false restarts=0
-  bully_ackCounts = map[0:map[N0:true N1:true N2:true N3:true N4:true] 1:map[N0:true N1:true N2:true N3:true N4:true] 2:map[N0:true N1:true N2:true N3:true N4:true]]
-  bully_allNodes = [N6 N0 N1 N2 N3 N4 N5]
-  bully_commitIndex = 3
-  bully_delivered = [v3 v1 v2]
   bully_electing = false
-  bully_gotAnswer = false
-  bully_isLeader = true
-  bully_leaderID = N6
-  bully_leaderPri = 6
-  bully_pendingValues = [v3 v1 v2]
-  bully_priority = 6
-  bully_replicatedVals = [v3 v1 v2]
-  bully_valuesInjected = false
+  bully_leader = N6
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    INFO  NODE_START     N0         node initialised
-t=0    DEBUG TIMER_SET      N0         fireAt=33 timer=electionWait
-t=0    DEBUG MSG_SEND       N0         to=N1 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=2 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SEND       N0         to=N2 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SCHED      N0         to=N2 deliverAt=1 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SEND       N0         to=N3 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SCHED      N0         to=N3 deliverAt=10 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SEND       N0         to=N4 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SCHED      N0         to=N4 deliverAt=3 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SEND       N0         to=N5 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SCHED      N0         to=N5 deliverAt=10 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SEND       N0         to=N6 payload=ELECTION(from=N0,pri=0)
-t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=6 payload=ELECTION(from=N0,pri=0)
+t=0    DEBUG MSG_SEND       N0         to=N1 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=2 payload=ELECTION
+t=0    DEBUG MSG_SEND       N0         to=N2 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N0         to=N2 deliverAt=1 payload=ELECTION
+t=0    DEBUG MSG_SEND       N0         to=N3 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N0         to=N3 deliverAt=10 payload=ELECTION
+t=0    DEBUG MSG_SEND       N0         to=N4 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N0         to=N4 deliverAt=3 payload=ELECTION
+t=0    DEBUG MSG_SEND       N0         to=N5 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N0         to=N5 deliverAt=10 payload=ELECTION
+t=0    DEBUG MSG_SEND       N0         to=N6 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=6 payload=ELECTION
+t=0    DEBUG TIMER_SET      N0         fireAt=21 timer=answerWait
 t=0    INFO  NODE_START     N1         node initialised
-t=0    DEBUG TIMER_SET      N1         fireAt=33 timer=electionWait
-t=0    DEBUG MSG_SEND       N1         to=N2 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SCHED      N1         to=N2 deliverAt=8 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SEND       N1         to=N3 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SCHED      N1         to=N3 deliverAt=10 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SEND       N1         to=N4 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SCHED      N1         to=N4 deliverAt=4 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SEND       N1         to=N5 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SCHED      N1         to=N5 deliverAt=1 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SEND       N1         to=N6 payload=ELECTION(from=N1,pri=1)
-t=0    DEBUG MSG_SCHED      N1         to=N6 deliverAt=3 payload=ELECTION(from=N1,pri=1)
+t=0    DEBUG MSG_SEND       N1         to=N2 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N1         to=N2 deliverAt=8 payload=ELECTION
+t=0    DEBUG MSG_SEND       N1         to=N3 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N1         to=N3 deliverAt=10 payload=ELECTION
+t=0    DEBUG MSG_SEND       N1         to=N4 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N1         to=N4 deliverAt=4 payload=ELECTION
+t=0    DEBUG MSG_SEND       N1         to=N5 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N1         to=N5 deliverAt=1 payload=ELECTION
+t=0    DEBUG MSG_SEND       N1         to=N6 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N1         to=N6 deliverAt=3 payload=ELECTION
+t=0    DEBUG TIMER_SET      N1         fireAt=21 timer=answerWait
 t=0    INFO  NODE_START     N2         node initialised
-t=0    DEBUG TIMER_SET      N2         fireAt=33 timer=electionWait
-t=0    DEBUG MSG_SEND       N2         to=N3 payload=ELECTION(from=N2,pri=2)
-t=0    DEBUG MSG_SCHED      N2         to=N3 deliverAt=4 payload=ELECTION(from=N2,pri=2)
-t=0    DEBUG MSG_SEND       N2         to=N4 payload=ELECTION(from=N2,pri=2)
-t=0    DEBUG MSG_SCHED      N2         to=N4 deliverAt=10 payload=ELECTION(from=N2,pri=2)
-t=0    DEBUG MSG_SEND       N2         to=N5 payload=ELECTION(from=N2,pri=2)
-t=0    DEBUG MSG_SCHED      N2         to=N5 deliverAt=1 payload=ELECTION(from=N2,pri=2)
-t=0    DEBUG MSG_SEND       N2         to=N6 payload=ELECTION(from=N2,pri=2)
-t=0    DEBUG MSG_SCHED      N2         to=N6 deliverAt=10 payload=ELECTION(from=N2,pri=2)
+t=0    DEBUG MSG_SEND       N2         to=N3 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N2         to=N3 deliverAt=4 payload=ELECTION
+t=0    DEBUG MSG_SEND       N2         to=N4 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N2         to=N4 deliverAt=10 payload=ELECTION
+t=0    DEBUG MSG_SEND       N2         to=N5 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N2         to=N5 deliverAt=1 payload=ELECTION
+t=0    DEBUG MSG_SEND       N2         to=N6 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N2         to=N6 deliverAt=10 payload=ELECTION
+t=0    DEBUG TIMER_SET      N2         fireAt=21 timer=answerWait
 t=0    INFO  NODE_START     N3         node initialised
-t=0    DEBUG TIMER_SET      N3         fireAt=33 timer=electionWait
-t=0    DEBUG MSG_SEND       N3         to=N4 payload=ELECTION(from=N3,pri=3)
-t=0    DEBUG MSG_SCHED      N3         to=N4 deliverAt=4 payload=ELECTION(from=N3,pri=3)
-t=0    DEBUG MSG_SEND       N3         to=N5 payload=ELECTION(from=N3,pri=3)
-t=0    DEBUG MSG_SCHED      N3         to=N5 deliverAt=6 payload=ELECTION(from=N3,pri=3)
-t=0    DEBUG MSG_SEND       N3         to=N6 payload=ELECTION(from=N3,pri=3)
-t=0    DEBUG MSG_SCHED      N3         to=N6 deliverAt=3 payload=ELECTION(from=N3,pri=3)
+t=0    DEBUG MSG_SEND       N3         to=N4 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N3         to=N4 deliverAt=4 payload=ELECTION
+t=0    DEBUG MSG_SEND       N3         to=N5 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N3         to=N5 deliverAt=6 payload=ELECTION
+t=0    DEBUG MSG_SEND       N3         to=N6 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N3         to=N6 deliverAt=3 payload=ELECTION
+t=0    DEBUG TIMER_SET      N3         fireAt=21 timer=answerWait
 t=0    INFO  NODE_START     N4         node initialised
-t=0    DEBUG TIMER_SET      N4         fireAt=33 timer=electionWait
-t=0    DEBUG MSG_SEND       N4         to=N5 payload=ELECTION(from=N4,pri=4)
-t=0    DEBUG MSG_SCHED      N4         to=N5 deliverAt=4 payload=ELECTION(from=N4,pri=4)
-t=0    DEBUG MSG_SEND       N4         to=N6 payload=ELECTION(from=N4,pri=4)
-t=0    DEBUG MSG_SCHED      N4         to=N6 deliverAt=2 payload=ELECTION(from=N4,pri=4)
+t=0    DEBUG MSG_SEND       N4         to=N5 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N4         to=N5 deliverAt=4 payload=ELECTION
+t=0    DEBUG MSG_SEND       N4         to=N6 payload=ELECTION
+t=0    DEBUG MSG_SCHED      N4         to=N6 deliverAt=2 payload=ELECTION
+t=0    DEBUG TIMER_SET      N4         fireAt=21 timer=answerWait
 t=0    INFO  NODE_START     N5         node initialised
 t=0    WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
-t=0    DEBUG TIMER_SET      N5         fireAt=33 timer=electionWait
 t=0    DEBUG MSG_SEND       N5         to=N6 payload=evil
 t=0    DEBUG MSG_SCHED      N5         to=N6 deliverAt=2 payload=evil
+t=0    DEBUG TIMER_SET      N5         fireAt=21 timer=answerWait
 t=0    INFO  NODE_START     N6         node initialised
-t=0    DEBUG TIMER_SET      N6         fireAt=33 timer=electionWait
-t=0    DEBUG TIMER_SET      N6         fireAt=3 timer=heartbeat
 t=0    INFO  OUTPUT         N6         leader=N6
-t=0    DEBUG MSG_SEND       N6         to=N0 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SCHED      N6         to=N0 deliverAt=8 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SEND       N6         to=N1 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SCHED      N6         to=N1 deliverAt=5 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SEND       N6         to=N2 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SCHED      N6         to=N2 deliverAt=5 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SEND       N6         to=N3 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SCHED      N6         to=N3 deliverAt=8 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SEND       N6         to=N4 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SCHED      N6         to=N4 deliverAt=4 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SEND       N6         to=N5 payload=COORDINATOR(from=N6,pri=6)
-t=0    DEBUG MSG_SCHED      N6         to=N5 deliverAt=5 payload=COORDINATOR(from=N6,pri=6)
-t=1    INFO  MSG_DELIVER    N2         from=N0 payload=ELECTION(from=N0,pri=0)
-t=1    DEBUG MSG_SEND       N2         to=N0 payload=ANSWER(from=N2,pri=2)
-t=1    DEBUG MSG_SCHED      N2         to=N0 deliverAt=3 payload=ANSWER(from=N2,pri=2)
-t=1    INFO  MSG_DELIVER    N5         from=N1 payload=ELECTION(from=N1,pri=1)
-t=1    WARN  BYZ_SEND       N5         to=N1 payload=ANSWER(from=N5,pri=5) (adversary-controlled)
-t=1    DEBUG MSG_SEND       N5         to=N1 payload=ANSWER(from=N5,pri=5)
-t=1    DEBUG MSG_SCHED      N5         to=N1 deliverAt=7 payload=ANSWER(from=N5,pri=5)
-t=1    INFO  MSG_DELIVER    N5         from=N2 payload=ELECTION(from=N2,pri=2)
-t=1    WARN  BYZ_SEND       N5         to=N2 payload=ANSWER(from=N5,pri=5) (adversary-controlled)
-t=1    DEBUG MSG_SEND       N5         to=N2 payload=ANSWER(from=N5,pri=5)
-t=1    DEBUG MSG_SCHED      N5         to=N2 deliverAt=4 payload=ANSWER(from=N5,pri=5)
-t=2    INFO  MSG_DELIVER    N1         from=N0 payload=ELECTION(from=N0,pri=0)
-t=2    DEBUG MSG_SEND       N1         to=N0 payload=ANSWER(from=N1,pri=1)
-t=2    DEBUG MSG_SCHED      N1         to=N0 deliverAt=4 payload=ANSWER(from=N1,pri=1)
-t=2    INFO  MSG_DELIVER    N6         from=N4 payload=ELECTION(from=N4,pri=4)
-t=2    DEBUG MSG_SEND       N6         to=N4 payload=ANSWER(from=N6,pri=6)
-t=2    DEBUG MSG_SCHED      N6         to=N4 deliverAt=7 payload=ANSWER(from=N6,pri=6)
+t=0    DEBUG MSG_SEND       N6         to=N0 payload=COORDINATOR
+t=0    DEBUG MSG_SCHED      N6         to=N0 deliverAt=8 payload=COORDINATOR
+t=0    DEBUG MSG_SEND       N6         to=N1 payload=COORDINATOR
+t=0    DEBUG MSG_SCHED      N6         to=N1 deliverAt=5 payload=COORDINATOR
+t=0    DEBUG MSG_SEND       N6         to=N2 payload=COORDINATOR
+t=0    DEBUG MSG_SCHED      N6         to=N2 deliverAt=5 payload=COORDINATOR
+t=0    DEBUG MSG_SEND       N6         to=N3 payload=COORDINATOR
+t=0    DEBUG MSG_SCHED      N6         to=N3 deliverAt=8 payload=COORDINATOR
+t=0    DEBUG MSG_SEND       N6         to=N4 payload=COORDINATOR
+t=0    DEBUG MSG_SCHED      N6         to=N4 deliverAt=4 payload=COORDINATOR
+t=0    DEBUG MSG_SEND       N6         to=N5 payload=COORDINATOR
+t=0    DEBUG MSG_SCHED      N6         to=N5 deliverAt=5 payload=COORDINATOR
+t=0    DEBUG TIMER_SET      N6         fireAt=10 timer=heartbeat
+t=1    INFO  MSG_DELIVER    N2         from=N0 payload=ELECTION
+t=1    DEBUG MSG_SEND       N2         to=N0 payload=ANSWER
+t=1    DEBUG MSG_SCHED      N2         to=N0 deliverAt=3 payload=ANSWER
+t=1    INFO  MSG_DELIVER    N5         from=N1 payload=ELECTION
+t=1    WARN  BYZ_SEND       N5         to=N1 payload=ANSWER (adversary-controlled)
+t=1    DEBUG MSG_SEND       N5         to=N1 payload=ANSWER
+t=1    DEBUG MSG_SCHED      N5         to=N1 deliverAt=7 payload=ANSWER
+t=1    INFO  MSG_DELIVER    N5         from=N2 payload=ELECTION
+t=1    WARN  BYZ_SEND       N5         to=N2 payload=ANSWER (adversary-controlled)
+t=1    DEBUG MSG_SEND       N5         to=N2 payload=ANSWER
+t=1    DEBUG MSG_SCHED      N5         to=N2 deliverAt=4 payload=ANSWER
+t=2    INFO  MSG_DELIVER    N1         from=N0 payload=ELECTION
+t=2    DEBUG MSG_SEND       N1         to=N0 payload=ANSWER
+t=2    DEBUG MSG_SCHED      N1         to=N0 deliverAt=4 payload=ANSWER
+t=2    INFO  MSG_DELIVER    N6         from=N4 payload=ELECTION
+t=2    DEBUG MSG_SEND       N6         to=N4 payload=ANSWER
+t=2    DEBUG MSG_SCHED      N6         to=N4 deliverAt=7 payload=ANSWER
+t=2    DEBUG MSG_SEND       N6         to=N4 payload=COORDINATOR
+t=2    DEBUG MSG_SCHED      N6         to=N4 deliverAt=8 payload=COORDINATOR
 t=2    INFO  MSG_DELIVER    N6         from=N5 payload=evil
-t=3    INFO  MSG_DELIVER    N4         from=N0 payload=ELECTION(from=N0,pri=0)
-t=3    DEBUG MSG_SEND       N4         to=N0 payload=ANSWER(from=N4,pri=4)
-t=3    DEBUG MSG_SCHED      N4         to=N0 deliverAt=4 payload=ANSWER(from=N4,pri=4)
-t=3    INFO  MSG_DELIVER    N6         from=N1 payload=ELECTION(from=N1,pri=1)
-t=3    DEBUG MSG_SEND       N6         to=N1 payload=ANSWER(from=N6,pri=6)
-t=3    DEBUG MSG_SCHED      N6         to=N1 deliverAt=9 payload=ANSWER(from=N6,pri=6)
-t=3    INFO  MSG_DELIVER    N6         from=N3 payload=ELECTION(from=N3,pri=3)
-t=3    DEBUG MSG_SEND       N6         to=N3 payload=ANSWER(from=N6,pri=6)
-t=3    DEBUG MSG_SCHED      N6         to=N3 deliverAt=9 payload=ANSWER(from=N6,pri=6)
-t=3    INFO  TIMER_FIRE     N6         timer=heartbeat
-t=3    DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SCHED      N6         to=N0 deliverAt=13 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SCHED      N6         to=N1 deliverAt=4 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SCHED      N6         to=N2 deliverAt=10 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SCHED      N6         to=N3 deliverAt=9 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SCHED      N6         to=N4 deliverAt=5 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG MSG_SCHED      N6         to=N5 deliverAt=13 payload=HEARTBEAT(leader=N6)
-t=3    DEBUG TIMER_SET      N6         fireAt=6 timer=heartbeat
-t=3    INFO  MSG_DELIVER    N0         from=N2 payload=ANSWER(from=N2,pri=2)
-t=4    INFO  MSG_DELIVER    N4         from=N1 payload=ELECTION(from=N1,pri=1)
-t=4    DEBUG MSG_SEND       N4         to=N1 payload=ANSWER(from=N4,pri=4)
-t=4    DEBUG MSG_SCHED      N4         to=N1 deliverAt=11 payload=ANSWER(from=N4,pri=4)
-t=4    INFO  MSG_DELIVER    N3         from=N2 payload=ELECTION(from=N2,pri=2)
-t=4    DEBUG MSG_SEND       N3         to=N2 payload=ANSWER(from=N3,pri=3)
-t=4    DEBUG MSG_SCHED      N3         to=N2 deliverAt=7 payload=ANSWER(from=N3,pri=3)
-t=4    INFO  MSG_DELIVER    N4         from=N3 payload=ELECTION(from=N3,pri=3)
-t=4    DEBUG MSG_SEND       N4         to=N3 payload=ANSWER(from=N4,pri=4)
-t=4    DEBUG MSG_SCHED      N4         to=N3 deliverAt=12 payload=ANSWER(from=N4,pri=4)
-t=4    INFO  MSG_DELIVER    N5         from=N4 payload=ELECTION(from=N4,pri=4)
-t=4    WARN  BYZ_SEND       N5         to=N4 payload=ANSWER(from=N5,pri=5) (adversary-controlled)
-t=4    DEBUG MSG_SEND       N5         to=N4 payload=ANSWER(from=N5,pri=5)
-t=4    DEBUG MSG_SCHED      N5         to=N4 deliverAt=14 payload=ANSWER(from=N5,pri=5)
-t=4    INFO  MSG_DELIVER    N4         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=3    INFO  MSG_DELIVER    N4         from=N0 payload=ELECTION
+t=3    DEBUG MSG_SEND       N4         to=N0 payload=ANSWER
+t=3    DEBUG MSG_SCHED      N4         to=N0 deliverAt=4 payload=ANSWER
+t=3    INFO  MSG_DELIVER    N6         from=N1 payload=ELECTION
+t=3    DEBUG MSG_SEND       N6         to=N1 payload=ANSWER
+t=3    DEBUG MSG_SCHED      N6         to=N1 deliverAt=9 payload=ANSWER
+t=3    DEBUG MSG_SEND       N6         to=N1 payload=COORDINATOR
+t=3    DEBUG MSG_SCHED      N6         to=N1 deliverAt=13 payload=COORDINATOR
+t=3    INFO  MSG_DELIVER    N6         from=N3 payload=ELECTION
+t=3    DEBUG MSG_SEND       N6         to=N3 payload=ANSWER
+t=3    DEBUG MSG_SCHED      N6         to=N3 deliverAt=4 payload=ANSWER
+t=3    DEBUG MSG_SEND       N6         to=N3 payload=COORDINATOR
+t=3    DEBUG MSG_SCHED      N6         to=N3 deliverAt=10 payload=COORDINATOR
+t=3    INFO  MSG_DELIVER    N0         from=N2 payload=ANSWER
+t=3    DEBUG TIMER_SET      N0         fireAt=44 timer=coordWait
+t=4    INFO  MSG_DELIVER    N4         from=N1 payload=ELECTION
+t=4    DEBUG MSG_SEND       N4         to=N1 payload=ANSWER
+t=4    DEBUG MSG_SCHED      N4         to=N1 deliverAt=11 payload=ANSWER
+t=4    INFO  MSG_DELIVER    N3         from=N2 payload=ELECTION
+t=4    DEBUG MSG_SEND       N3         to=N2 payload=ANSWER
+t=4    DEBUG MSG_SCHED      N3         to=N2 deliverAt=7 payload=ANSWER
+t=4    INFO  MSG_DELIVER    N4         from=N3 payload=ELECTION
+t=4    DEBUG MSG_SEND       N4         to=N3 payload=ANSWER
+t=4    DEBUG MSG_SCHED      N4         to=N3 deliverAt=12 payload=ANSWER
+t=4    INFO  MSG_DELIVER    N5         from=N4 payload=ELECTION
+t=4    WARN  BYZ_SEND       N5         to=N4 payload=ANSWER (adversary-controlled)
+t=4    DEBUG MSG_SEND       N5         to=N4 payload=ANSWER
+t=4    DEBUG MSG_SCHED      N5         to=N4 deliverAt=14 payload=ANSWER
+t=4    INFO  MSG_DELIVER    N4         from=N6 payload=COORDINATOR
 t=4    INFO  OUTPUT         N4         leader=N6
-t=4    DEBUG TIMER_SET      N4         fireAt=67 timer=leaderTimeout
-t=4    INFO  MSG_DELIVER    N2         from=N5 payload=ANSWER(from=N5,pri=5)
-t=4    INFO  MSG_DELIVER    N0         from=N1 payload=ANSWER(from=N1,pri=1)
-t=4    INFO  MSG_DELIVER    N0         from=N4 payload=ANSWER(from=N4,pri=4)
-t=4    INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=4    INFO  OUTPUT         N1         leader=N6
-t=4    DEBUG TIMER_SET      N1         fireAt=67 timer=leaderTimeout
-t=5    INFO  MSG_DELIVER    N1         from=N6 payload=COORDINATOR(from=N6,pri=6)
-t=5    DEBUG TIMER_SET      N1         fireAt=68 timer=leaderTimeout
-t=5    INFO  MSG_DELIVER    N2         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=4    DEBUG TIMER_SET      N4         fireAt=25 timer=leaderLost
+t=4    INFO  MSG_DELIVER    N2         from=N5 payload=ANSWER
+t=4    DEBUG TIMER_SET      N2         fireAt=45 timer=coordWait
+t=4    INFO  MSG_DELIVER    N0         from=N1 payload=ANSWER
+t=4    DEBUG TIMER_SET      N0         fireAt=45 timer=coordWait
+t=4    INFO  MSG_DELIVER    N0         from=N4 payload=ANSWER
+t=4    DEBUG TIMER_SET      N0         fireAt=45 timer=coordWait
+t=4    INFO  MSG_DELIVER    N3         from=N6 payload=ANSWER
+t=4    DEBUG TIMER_SET      N3         fireAt=45 timer=coordWait
+t=5    INFO  MSG_DELIVER    N1         from=N6 payload=COORDINATOR
+t=5    INFO  OUTPUT         N1         leader=N6
+t=5    DEBUG TIMER_SET      N1         fireAt=26 timer=leaderLost
+t=5    INFO  MSG_DELIVER    N2         from=N6 payload=COORDINATOR
 t=5    INFO  OUTPUT         N2         leader=N6
-t=5    DEBUG TIMER_SET      N2         fireAt=68 timer=leaderTimeout
-t=5    INFO  MSG_DELIVER    N5         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=5    DEBUG TIMER_SET      N2         fireAt=26 timer=leaderLost
+t=5    INFO  MSG_DELIVER    N5         from=N6 payload=COORDINATOR
 t=5    INFO  OUTPUT         N5         leader=N6
-t=5    DEBUG TIMER_SET      N5         fireAt=68 timer=leaderTimeout
-t=5    INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=5    DEBUG TIMER_SET      N4         fireAt=68 timer=leaderTimeout
-t=5    DEBUG TIMER_SET      N4         fireAt=68 timer=leaderTimeout
-t=6    INFO  MSG_DELIVER    N6         from=N0 payload=ELECTION(from=N0,pri=0)
-t=6    DEBUG MSG_SEND       N6         to=N0 payload=ANSWER(from=N6,pri=6)
-t=6    DEBUG MSG_SCHED      N6         to=N0 deliverAt=10 payload=ANSWER(from=N6,pri=6)
-t=6    INFO  MSG_DELIVER    N5         from=N3 payload=ELECTION(from=N3,pri=3)
-t=6    WARN  BYZ_SEND       N5         to=N3 payload=ANSWER(from=N5,pri=5) (adversary-controlled)
-t=6    DEBUG MSG_SEND       N5         to=N3 payload=ANSWER(from=N5,pri=5)
-t=6    DEBUG MSG_SCHED      N5         to=N3 deliverAt=8 payload=ANSWER(from=N5,pri=5)
-t=6    INFO  TIMER_FIRE     N6         timer=heartbeat
-t=6    DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SCHED      N6         to=N0 deliverAt=13 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SCHED      N6         to=N1 deliverAt=11 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SCHED      N6         to=N2 deliverAt=7 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SCHED      N6         to=N3 deliverAt=8 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SCHED      N6         to=N4 deliverAt=10 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG MSG_SCHED      N6         to=N5 deliverAt=12 payload=HEARTBEAT(leader=N6)
-t=6    DEBUG TIMER_SET      N6         fireAt=9 timer=heartbeat
-t=7    INFO  MSG_DELIVER    N1         from=N5 payload=ANSWER(from=N5,pri=5)
-t=7    INFO  MSG_DELIVER    N4         from=N6 payload=ANSWER(from=N6,pri=6)
-t=7    INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
-t=7    INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=7    DEBUG TIMER_SET      N2         fireAt=70 timer=leaderTimeout
-t=7    DEBUG TIMER_SET      N2         fireAt=70 timer=leaderTimeout
-t=8    INFO  MSG_DELIVER    N2         from=N1 payload=ELECTION(from=N1,pri=1)
-t=8    DEBUG MSG_SEND       N2         to=N1 payload=ANSWER(from=N2,pri=2)
-t=8    DEBUG MSG_SCHED      N2         to=N1 deliverAt=10 payload=ANSWER(from=N2,pri=2)
-t=8    INFO  MSG_DELIVER    N0         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=5    DEBUG TIMER_SET      N5         fireAt=26 timer=leaderLost
+t=6    INFO  MSG_DELIVER    N6         from=N0 payload=ELECTION
+t=6    DEBUG MSG_SEND       N6         to=N0 payload=ANSWER
+t=6    DEBUG MSG_SCHED      N6         to=N0 deliverAt=12 payload=ANSWER
+t=6    DEBUG MSG_SEND       N6         to=N0 payload=COORDINATOR
+t=6    DEBUG MSG_SCHED      N6         to=N0 deliverAt=8 payload=COORDINATOR
+t=6    INFO  MSG_DELIVER    N5         from=N3 payload=ELECTION
+t=6    WARN  BYZ_SEND       N5         to=N3 payload=ANSWER (adversary-controlled)
+t=6    WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=6    DEBUG MSG_SEND       N5         to=N3 payload=ANSWER
+t=6    DEBUG MSG_SCHED      N5         to=N3 deliverAt=8 payload=ANSWER
+t=6    DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=6    DEBUG MSG_SCHED      N5         to=N6 deliverAt=16 payload=evil
+t=6    DEBUG TIMER_SET      N5         fireAt=27 timer=answerWait
+t=7    INFO  MSG_DELIVER    N1         from=N5 payload=ANSWER
+t=7    INFO  MSG_DELIVER    N4         from=N6 payload=ANSWER
+t=7    INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER
+t=8    INFO  MSG_DELIVER    N2         from=N1 payload=ELECTION
+t=8    DEBUG MSG_SEND       N2         to=N1 payload=ANSWER
+t=8    DEBUG MSG_SCHED      N2         to=N1 deliverAt=10 payload=ANSWER
+t=8    DEBUG MSG_SEND       N2         to=N3 payload=ELECTION
+t=8    DEBUG MSG_SCHED      N2         to=N3 deliverAt=17 payload=ELECTION
+t=8    DEBUG MSG_SEND       N2         to=N4 payload=ELECTION
+t=8    DEBUG MSG_SCHED      N2         to=N4 deliverAt=17 payload=ELECTION
+t=8    DEBUG MSG_SEND       N2         to=N5 payload=ELECTION
+t=8    DEBUG MSG_SCHED      N2         to=N5 deliverAt=11 payload=ELECTION
+t=8    DEBUG MSG_SEND       N2         to=N6 payload=ELECTION
+t=8    DEBUG MSG_SCHED      N2         to=N6 deliverAt=16 payload=ELECTION
+t=8    DEBUG TIMER_SET      N2         fireAt=29 timer=answerWait
+t=8    INFO  MSG_DELIVER    N0         from=N6 payload=COORDINATOR
 t=8    INFO  OUTPUT         N0         leader=N6
-t=8    DEBUG TIMER_SET      N0         fireAt=71 timer=leaderTimeout
-t=8    DEBUG MSG_SEND       N0         to=N6 payload=FORWARD(val=v1)
-t=8    DEBUG MSG_SCHED      N0         to=N6 deliverAt=16 payload=FORWARD(val=v1)
-t=8    DEBUG MSG_SEND       N0         to=N6 payload=FORWARD(val=v2)
-t=8    DEBUG MSG_SCHED      N0         to=N6 deliverAt=16 payload=FORWARD(val=v2)
-t=8    DEBUG MSG_SEND       N0         to=N6 payload=FORWARD(val=v3)
-t=8    DEBUG MSG_SCHED      N0         to=N6 deliverAt=12 payload=FORWARD(val=v3)
-t=8    INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=8    DEBUG TIMER_SET      N0         fireAt=29 timer=leaderLost
+t=8    INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR
 t=8    INFO  OUTPUT         N3         leader=N6
-t=8    DEBUG TIMER_SET      N3         fireAt=71 timer=leaderTimeout
-t=8    INFO  MSG_DELIVER    N3         from=N5 payload=ANSWER(from=N5,pri=5)
-t=8    INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=8    DEBUG TIMER_SET      N3         fireAt=71 timer=leaderTimeout
-t=8    DEBUG TIMER_SET      N3         fireAt=71 timer=leaderTimeout
-t=9    INFO  MSG_DELIVER    N1         from=N6 payload=ANSWER(from=N6,pri=6)
-t=9    INFO  MSG_DELIVER    N3         from=N6 payload=ANSWER(from=N6,pri=6)
-t=9    INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG TIMER_SET      N3         fireAt=72 timer=leaderTimeout
-t=9    DEBUG TIMER_SET      N3         fireAt=72 timer=leaderTimeout
-t=9    INFO  TIMER_FIRE     N6         timer=heartbeat
-t=9    DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SCHED      N6         to=N0 deliverAt=11 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SCHED      N6         to=N1 deliverAt=18 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SCHED      N6         to=N2 deliverAt=14 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SCHED      N6         to=N3 deliverAt=10 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SCHED      N6         to=N4 deliverAt=10 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG MSG_SCHED      N6         to=N5 deliverAt=15 payload=HEARTBEAT(leader=N6)
-t=9    DEBUG TIMER_SET      N6         fireAt=12 timer=heartbeat
-t=10   INFO  MSG_DELIVER    N3         from=N0 payload=ELECTION(from=N0,pri=0)
-t=10   DEBUG MSG_SEND       N3         to=N0 payload=ANSWER(from=N3,pri=3)
-t=10   DEBUG MSG_SCHED      N3         to=N0 deliverAt=14 payload=ANSWER(from=N3,pri=3)
-t=10   INFO  MSG_DELIVER    N5         from=N0 payload=ELECTION(from=N0,pri=0)
+t=8    DEBUG TIMER_SET      N3         fireAt=29 timer=leaderLost
+t=8    INFO  MSG_DELIVER    N4         from=N6 payload=COORDINATOR
+t=8    DEBUG TIMER_SET      N4         fireAt=29 timer=leaderLost
+t=8    INFO  MSG_DELIVER    N3         from=N5 payload=ANSWER
+t=8    INFO  MSG_DELIVER    N0         from=N6 payload=COORDINATOR
+t=8    DEBUG TIMER_SET      N0         fireAt=29 timer=leaderLost
+t=9    INFO  MSG_DELIVER    N1         from=N6 payload=ANSWER
+t=10   INFO  MSG_DELIVER    N3         from=N0 payload=ELECTION
+t=10   DEBUG MSG_SEND       N3         to=N0 payload=ANSWER
+t=10   DEBUG MSG_SCHED      N3         to=N0 deliverAt=14 payload=ANSWER
+t=10   DEBUG MSG_SEND       N3         to=N4 payload=ELECTION
+t=10   DEBUG MSG_SCHED      N3         to=N4 deliverAt=19 payload=ELECTION
+t=10   DEBUG MSG_SEND       N3         to=N5 payload=ELECTION
+t=10   DEBUG MSG_SCHED      N3         to=N5 deliverAt=17 payload=ELECTION
+t=10   DEBUG MSG_SEND       N3         to=N6 payload=ELECTION
+t=10   DEBUG MSG_SCHED      N3         to=N6 deliverAt=14 payload=ELECTION
+t=10   DEBUG TIMER_SET      N3         fireAt=31 timer=answerWait
+t=10   INFO  MSG_DELIVER    N5         from=N0 payload=ELECTION
 t=10   WARN  BYZ_SEND       N5         to=N0 payload=evil (adversary-controlled)
 t=10   DEBUG MSG_SEND       N5         to=N0 payload=evil
-t=10   DEBUG MSG_SCHED      N5         to=N0 deliverAt=20 payload=evil
-t=10   INFO  MSG_DELIVER    N3         from=N1 payload=ELECTION(from=N1,pri=1)
-t=10   DEBUG MSG_SEND       N3         to=N1 payload=ANSWER(from=N3,pri=3)
-t=10   DEBUG MSG_SCHED      N3         to=N1 deliverAt=19 payload=ANSWER(from=N3,pri=3)
-t=10   INFO  MSG_DELIVER    N4         from=N2 payload=ELECTION(from=N2,pri=2)
-t=10   DEBUG MSG_SEND       N4         to=N2 payload=ANSWER(from=N4,pri=4)
-t=10   DEBUG MSG_SCHED      N4         to=N2 deliverAt=11 payload=ANSWER(from=N4,pri=4)
-t=10   INFO  MSG_DELIVER    N6         from=N2 payload=ELECTION(from=N2,pri=2)
-t=10   DEBUG MSG_SEND       N6         to=N2 payload=ANSWER(from=N6,pri=6)
-t=10   DEBUG MSG_SCHED      N6         to=N2 deliverAt=20 payload=ANSWER(from=N6,pri=6)
-t=10   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=10   DEBUG TIMER_SET      N2         fireAt=73 timer=leaderTimeout
-t=10   DEBUG TIMER_SET      N2         fireAt=73 timer=leaderTimeout
-t=10   INFO  MSG_DELIVER    N0         from=N6 payload=ANSWER(from=N6,pri=6)
-t=10   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=10   DEBUG TIMER_SET      N4         fireAt=73 timer=leaderTimeout
-t=10   DEBUG TIMER_SET      N4         fireAt=73 timer=leaderTimeout
-t=10   INFO  MSG_DELIVER    N1         from=N2 payload=ANSWER(from=N2,pri=2)
-t=10   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=10   DEBUG TIMER_SET      N3         fireAt=73 timer=leaderTimeout
-t=10   DEBUG TIMER_SET      N3         fireAt=73 timer=leaderTimeout
-t=10   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=10   DEBUG TIMER_SET      N4         fireAt=73 timer=leaderTimeout
-t=10   DEBUG TIMER_SET      N4         fireAt=73 timer=leaderTimeout
-t=11   INFO  MSG_DELIVER    N1         from=N4 payload=ANSWER(from=N4,pri=4)
-t=11   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=11   DEBUG TIMER_SET      N1         fireAt=74 timer=leaderTimeout
-t=11   DEBUG TIMER_SET      N1         fireAt=74 timer=leaderTimeout
-t=11   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=11   DEBUG TIMER_SET      N0         fireAt=74 timer=leaderTimeout
-t=11   DEBUG TIMER_SET      N0         fireAt=74 timer=leaderTimeout
-t=11   INFO  MSG_DELIVER    N2         from=N4 payload=ANSWER(from=N4,pri=4)
-t=12   INFO  MSG_DELIVER    N3         from=N4 payload=ANSWER(from=N4,pri=4)
-t=12   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG TIMER_SET      N5         fireAt=75 timer=leaderTimeout
-t=12   DEBUG TIMER_SET      N5         fireAt=75 timer=leaderTimeout
-t=12   INFO  MSG_DELIVER    N6         from=N0 payload=FORWARD(val=v3)
-t=12   INFO  TIMER_FIRE     N6         timer=heartbeat
-t=12   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SCHED      N6         to=N0 deliverAt=14 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SCHED      N6         to=N1 deliverAt=21 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SCHED      N6         to=N2 deliverAt=16 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SCHED      N6         to=N3 deliverAt=20 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SCHED      N6         to=N4 deliverAt=17 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SCHED      N6         to=N5 deliverAt=15 payload=HEARTBEAT(leader=N6)
-t=12   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SCHED      N6         to=N0 deliverAt=19 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SCHED      N6         to=N1 deliverAt=21 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SEND       N6         to=N2 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SCHED      N6         to=N2 deliverAt=15 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SEND       N6         to=N3 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SCHED      N6         to=N3 deliverAt=19 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SEND       N6         to=N4 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SCHED      N6         to=N4 deliverAt=17 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SEND       N6         to=N5 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG MSG_SCHED      N6         to=N5 deliverAt=17 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=12   DEBUG TIMER_SET      N6         fireAt=15 timer=heartbeat
-t=13   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=13   DEBUG TIMER_SET      N0         fireAt=76 timer=leaderTimeout
-t=13   DEBUG TIMER_SET      N0         fireAt=76 timer=leaderTimeout
-t=13   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=13   DEBUG TIMER_SET      N5         fireAt=76 timer=leaderTimeout
-t=13   DEBUG TIMER_SET      N5         fireAt=76 timer=leaderTimeout
-t=13   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=13   DEBUG TIMER_SET      N0         fireAt=76 timer=leaderTimeout
-t=13   DEBUG TIMER_SET      N0         fireAt=76 timer=leaderTimeout
-t=14   INFO  MSG_DELIVER    N4         from=N5 payload=ANSWER(from=N5,pri=5)
-t=14   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=14   DEBUG TIMER_SET      N2         fireAt=77 timer=leaderTimeout
-t=14   DEBUG TIMER_SET      N2         fireAt=77 timer=leaderTimeout
-t=14   INFO  MSG_DELIVER    N0         from=N3 payload=ANSWER(from=N3,pri=3)
-t=14   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=14   DEBUG TIMER_SET      N0         fireAt=77 timer=leaderTimeout
-t=14   DEBUG TIMER_SET      N0         fireAt=77 timer=leaderTimeout
-t=15   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG TIMER_SET      N5         fireAt=78 timer=leaderTimeout
-t=15   DEBUG TIMER_SET      N5         fireAt=78 timer=leaderTimeout
-t=15   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG TIMER_SET      N5         fireAt=78 timer=leaderTimeout
-t=15   DEBUG TIMER_SET      N5         fireAt=78 timer=leaderTimeout
-t=15   INFO  MSG_DELIVER    N2         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG TIMER_SET      N2         fireAt=78 timer=leaderTimeout
-t=15   DEBUG MSG_SEND       N2         to=N6 payload=ACK(from=N2,idx=0)
-t=15   DEBUG MSG_SCHED      N2         to=N6 deliverAt=24 payload=ACK(from=N2,idx=0)
-t=15   INFO  TIMER_FIRE     N6         timer=heartbeat
-t=15   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SCHED      N6         to=N0 deliverAt=23 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SCHED      N6         to=N1 deliverAt=16 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SCHED      N6         to=N2 deliverAt=23 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SCHED      N6         to=N3 deliverAt=21 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SCHED      N6         to=N4 deliverAt=23 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SCHED      N6         to=N5 deliverAt=24 payload=HEARTBEAT(leader=N6)
-t=15   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SCHED      N6         to=N0 deliverAt=16 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SCHED      N6         to=N1 deliverAt=18 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SEND       N6         to=N2 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SCHED      N6         to=N2 deliverAt=22 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SEND       N6         to=N3 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SCHED      N6         to=N3 deliverAt=23 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SEND       N6         to=N4 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SCHED      N6         to=N4 deliverAt=16 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SEND       N6         to=N5 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG MSG_SCHED      N6         to=N5 deliverAt=25 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=15   DEBUG TIMER_SET      N6         fireAt=18 timer=heartbeat
-t=16   INFO  MSG_DELIVER    N6         from=N0 payload=FORWARD(val=v1)
-t=16   INFO  MSG_DELIVER    N6         from=N0 payload=FORWARD(val=v2)
-t=16   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=16   DEBUG TIMER_SET      N2         fireAt=79 timer=leaderTimeout
-t=16   DEBUG TIMER_SET      N2         fireAt=79 timer=leaderTimeout
-t=16   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=16   DEBUG TIMER_SET      N1         fireAt=79 timer=leaderTimeout
-t=16   DEBUG TIMER_SET      N1         fireAt=79 timer=leaderTimeout
-t=16   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=16   DEBUG TIMER_SET      N0         fireAt=79 timer=leaderTimeout
-t=16   DEBUG MSG_SEND       N0         to=N6 payload=ACK(from=N0,idx=0)
-t=16   DEBUG MSG_SCHED      N0         to=N6 deliverAt=24 payload=ACK(from=N0,idx=0)
-t=16   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=16   DEBUG TIMER_SET      N4         fireAt=79 timer=leaderTimeout
-t=16   DEBUG MSG_SEND       N4         to=N6 payload=ACK(from=N4,idx=0)
-t=16   DEBUG MSG_SCHED      N4         to=N6 deliverAt=23 payload=ACK(from=N4,idx=0)
-t=17   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=17   DEBUG TIMER_SET      N4         fireAt=80 timer=leaderTimeout
-t=17   DEBUG TIMER_SET      N4         fireAt=80 timer=leaderTimeout
-t=17   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=17   DEBUG TIMER_SET      N4         fireAt=80 timer=leaderTimeout
-t=17   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
+t=10   DEBUG MSG_SCHED      N5         to=N0 deliverAt=14 payload=evil
+t=10   INFO  MSG_DELIVER    N3         from=N1 payload=ELECTION
+t=10   DEBUG MSG_SEND       N3         to=N1 payload=ANSWER
+t=10   DEBUG MSG_SCHED      N3         to=N1 deliverAt=13 payload=ANSWER
+t=10   INFO  MSG_DELIVER    N4         from=N2 payload=ELECTION
+t=10   DEBUG MSG_SEND       N4         to=N2 payload=ANSWER
+t=10   DEBUG MSG_SCHED      N4         to=N2 deliverAt=11 payload=ANSWER
+t=10   DEBUG MSG_SEND       N4         to=N5 payload=ELECTION
+t=10   DEBUG MSG_SCHED      N4         to=N5 deliverAt=17 payload=ELECTION
+t=10   DEBUG MSG_SEND       N4         to=N6 payload=ELECTION
+t=10   DEBUG MSG_SCHED      N4         to=N6 deliverAt=16 payload=ELECTION
+t=10   DEBUG TIMER_SET      N4         fireAt=31 timer=answerWait
+t=10   INFO  MSG_DELIVER    N6         from=N2 payload=ELECTION
+t=10   DEBUG MSG_SEND       N6         to=N2 payload=ANSWER
+t=10   DEBUG MSG_SCHED      N6         to=N2 deliverAt=20 payload=ANSWER
+t=10   DEBUG MSG_SEND       N6         to=N2 payload=COORDINATOR
+t=10   DEBUG MSG_SCHED      N6         to=N2 deliverAt=14 payload=COORDINATOR
+t=10   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=10   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=10   DEBUG MSG_SCHED      N6         to=N0 deliverAt=17 payload=HEARTBEAT
+t=10   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=10   DEBUG MSG_SCHED      N6         to=N1 deliverAt=15 payload=HEARTBEAT
+t=10   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=10   DEBUG MSG_SCHED      N6         to=N2 deliverAt=11 payload=HEARTBEAT
+t=10   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=10   DEBUG MSG_SCHED      N6         to=N3 deliverAt=12 payload=HEARTBEAT
+t=10   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=10   DEBUG MSG_SCHED      N6         to=N4 deliverAt=14 payload=HEARTBEAT
+t=10   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=10   DEBUG MSG_SCHED      N6         to=N5 deliverAt=16 payload=HEARTBEAT
+t=10   DEBUG TIMER_SET      N6         fireAt=20 timer=heartbeat
+t=10   INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR
+t=10   DEBUG TIMER_SET      N3         fireAt=31 timer=leaderLost
+t=10   INFO  MSG_DELIVER    N1         from=N2 payload=ANSWER
+t=11   INFO  MSG_DELIVER    N1         from=N4 payload=ANSWER
+t=11   INFO  MSG_DELIVER    N5         from=N2 payload=ELECTION
+t=11   WARN  BYZ_SEND       N5         to=N2 payload=evil (adversary-controlled)
+t=11   DEBUG MSG_SEND       N5         to=N2 payload=evil
+t=11   DEBUG MSG_SCHED      N5         to=N2 deliverAt=14 payload=evil
+t=11   INFO  MSG_DELIVER    N2         from=N4 payload=ANSWER
+t=11   DEBUG TIMER_SET      N2         fireAt=52 timer=coordWait
+t=11   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=11   DEBUG TIMER_SET      N2         fireAt=32 timer=leaderLost
+t=12   INFO  MSG_DELIVER    N3         from=N4 payload=ANSWER
+t=12   INFO  MSG_DELIVER    N0         from=N6 payload=ANSWER
+t=12   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=12   DEBUG TIMER_SET      N3         fireAt=33 timer=leaderLost
+t=13   INFO  MSG_DELIVER    N1         from=N6 payload=COORDINATOR
+t=13   DEBUG TIMER_SET      N1         fireAt=34 timer=leaderLost
+t=13   INFO  MSG_DELIVER    N1         from=N3 payload=ANSWER
+t=14   INFO  MSG_DELIVER    N4         from=N5 payload=ANSWER
+t=14   DEBUG TIMER_SET      N4         fireAt=55 timer=coordWait
+t=14   INFO  MSG_DELIVER    N0         from=N3 payload=ANSWER
+t=14   INFO  MSG_DELIVER    N6         from=N3 payload=ELECTION
+t=14   DEBUG MSG_SEND       N6         to=N3 payload=ANSWER
+t=14   DEBUG MSG_SCHED      N6         to=N3 deliverAt=16 payload=ANSWER
+t=14   DEBUG MSG_SEND       N6         to=N3 payload=COORDINATOR
+t=14   DEBUG MSG_SCHED      N6         to=N3 deliverAt=23 payload=COORDINATOR
+t=14   INFO  MSG_DELIVER    N0         from=N5 payload=evil
+t=14   INFO  MSG_DELIVER    N2         from=N6 payload=COORDINATOR
+t=14   DEBUG TIMER_SET      N2         fireAt=35 timer=leaderLost
+t=14   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=14   DEBUG TIMER_SET      N4         fireAt=35 timer=leaderLost
+t=14   INFO  MSG_DELIVER    N2         from=N5 payload=evil
+t=15   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=15   DEBUG TIMER_SET      N1         fireAt=36 timer=leaderLost
+t=16   INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=16   INFO  MSG_DELIVER    N6         from=N2 payload=ELECTION
+t=16   DEBUG MSG_SEND       N6         to=N2 payload=ANSWER
+t=16   DEBUG MSG_SCHED      N6         to=N2 deliverAt=21 payload=ANSWER
+t=16   DEBUG MSG_SEND       N6         to=N2 payload=COORDINATOR
+t=16   DEBUG MSG_SCHED      N6         to=N2 deliverAt=17 payload=COORDINATOR
+t=16   INFO  MSG_DELIVER    N6         from=N4 payload=ELECTION
+t=16   DEBUG MSG_SEND       N6         to=N4 payload=ANSWER
+t=16   DEBUG MSG_SCHED      N6         to=N4 deliverAt=17 payload=ANSWER
+t=16   DEBUG MSG_SEND       N6         to=N4 payload=COORDINATOR
+t=16   DEBUG MSG_SCHED      N6         to=N4 deliverAt=22 payload=COORDINATOR
+t=16   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=16   DEBUG TIMER_SET      N5         fireAt=37 timer=leaderLost
+t=16   INFO  MSG_DELIVER    N3         from=N6 payload=ANSWER
+t=17   INFO  MSG_DELIVER    N3         from=N2 payload=ELECTION
+t=17   DEBUG MSG_SEND       N3         to=N2 payload=ANSWER
+t=17   DEBUG MSG_SCHED      N3         to=N2 deliverAt=24 payload=ANSWER
+t=17   DEBUG MSG_SEND       N3         to=N4 payload=ELECTION
+t=17   DEBUG MSG_SCHED      N3         to=N4 deliverAt=21 payload=ELECTION
+t=17   DEBUG MSG_SEND       N3         to=N5 payload=ELECTION
+t=17   DEBUG MSG_SCHED      N3         to=N5 deliverAt=26 payload=ELECTION
+t=17   DEBUG MSG_SEND       N3         to=N6 payload=ELECTION
+t=17   DEBUG MSG_SCHED      N3         to=N6 deliverAt=18 payload=ELECTION
+t=17   DEBUG TIMER_SET      N3         fireAt=38 timer=answerWait
+t=17   INFO  MSG_DELIVER    N4         from=N2 payload=ELECTION
+t=17   DEBUG MSG_SEND       N4         to=N2 payload=ANSWER
+t=17   DEBUG MSG_SCHED      N4         to=N2 deliverAt=26 payload=ANSWER
+t=17   DEBUG MSG_SEND       N4         to=N5 payload=ELECTION
+t=17   DEBUG MSG_SCHED      N4         to=N5 deliverAt=23 payload=ELECTION
+t=17   DEBUG MSG_SEND       N4         to=N6 payload=ELECTION
+t=17   DEBUG MSG_SCHED      N4         to=N6 deliverAt=18 payload=ELECTION
+t=17   DEBUG TIMER_SET      N4         fireAt=38 timer=answerWait
+t=17   INFO  MSG_DELIVER    N5         from=N3 payload=ELECTION
+t=17   WARN  BYZ_SEND       N5         to=N3 payload=evil (adversary-controlled)
 t=17   WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
-t=17   DEBUG TIMER_SET      N5         fireAt=80 timer=leaderTimeout
+t=17   DEBUG MSG_SEND       N5         to=N3 payload=evil
+t=17   DEBUG MSG_SCHED      N5         to=N3 deliverAt=21 payload=evil
 t=17   DEBUG MSG_SEND       N5         to=N6 payload=evil
-t=17   DEBUG MSG_SCHED      N5         to=N6 deliverAt=21 payload=evil
-t=18   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG TIMER_SET      N1         fireAt=81 timer=leaderTimeout
-t=18   DEBUG TIMER_SET      N1         fireAt=81 timer=leaderTimeout
-t=18   INFO  MSG_DELIVER    N1         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=18   DEBUG TIMER_SET      N1         fireAt=81 timer=leaderTimeout
-t=18   DEBUG MSG_SEND       N1         to=N6 payload=ACK(from=N1,idx=0)
-t=18   DEBUG MSG_SCHED      N1         to=N6 deliverAt=26 payload=ACK(from=N1,idx=0)
-t=18   INFO  TIMER_FIRE     N6         timer=heartbeat
-t=18   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SCHED      N6         to=N0 deliverAt=23 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SCHED      N6         to=N1 deliverAt=28 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SCHED      N6         to=N2 deliverAt=28 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SCHED      N6         to=N3 deliverAt=26 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SCHED      N6         to=N4 deliverAt=22 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SCHED      N6         to=N5 deliverAt=22 payload=HEARTBEAT(leader=N6)
-t=18   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SCHED      N6         to=N0 deliverAt=24 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SCHED      N6         to=N1 deliverAt=20 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SEND       N6         to=N2 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SCHED      N6         to=N2 deliverAt=21 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SEND       N6         to=N3 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SCHED      N6         to=N3 deliverAt=19 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SEND       N6         to=N4 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SCHED      N6         to=N4 deliverAt=19 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SEND       N6         to=N5 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG MSG_SCHED      N6         to=N5 deliverAt=27 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=18   DEBUG TIMER_SET      N6         fireAt=21 timer=heartbeat
-t=19   INFO  MSG_DELIVER    N1         from=N3 payload=ANSWER(from=N3,pri=3)
-t=19   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=19   DEBUG TIMER_SET      N0         fireAt=82 timer=leaderTimeout
-t=19   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=19   DEBUG TIMER_SET      N3         fireAt=82 timer=leaderTimeout
-t=19   DEBUG MSG_SEND       N3         to=N6 payload=ACK(from=N3,idx=0)
-t=19   DEBUG MSG_SCHED      N3         to=N6 deliverAt=26 payload=ACK(from=N3,idx=0)
-t=19   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=19   DEBUG TIMER_SET      N3         fireAt=82 timer=leaderTimeout
-t=19   DEBUG MSG_SEND       N3         to=N6 payload=ACK(from=N3,idx=1)
-t=19   DEBUG MSG_SCHED      N3         to=N6 deliverAt=23 payload=ACK(from=N3,idx=1)
-t=19   DEBUG MSG_SEND       N3         to=N6 payload=ACK(from=N3,idx=2)
-t=19   DEBUG MSG_SCHED      N3         to=N6 deliverAt=22 payload=ACK(from=N3,idx=2)
-t=19   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=19   DEBUG TIMER_SET      N4         fireAt=82 timer=leaderTimeout
-t=19   DEBUG MSG_SEND       N4         to=N6 payload=ACK(from=N4,idx=1)
-t=19   DEBUG MSG_SCHED      N4         to=N6 deliverAt=25 payload=ACK(from=N4,idx=1)
-t=19   DEBUG MSG_SEND       N4         to=N6 payload=ACK(from=N4,idx=2)
-t=19   DEBUG MSG_SCHED      N4         to=N6 deliverAt=28 payload=ACK(from=N4,idx=2)
-t=20   INFO  MSG_DELIVER    N0         from=N5 payload=evil
-t=20   INFO  MSG_DELIVER    N2         from=N6 payload=ANSWER(from=N6,pri=6)
-t=20   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=20   DEBUG TIMER_SET      N3         fireAt=83 timer=leaderTimeout
-t=20   DEBUG TIMER_SET      N3         fireAt=83 timer=leaderTimeout
-t=20   INFO  MSG_DELIVER    N1         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=20   DEBUG TIMER_SET      N1         fireAt=83 timer=leaderTimeout
-t=20   DEBUG MSG_SEND       N1         to=N6 payload=ACK(from=N1,idx=1)
-t=20   DEBUG MSG_SCHED      N1         to=N6 deliverAt=26 payload=ACK(from=N1,idx=1)
-t=20   DEBUG MSG_SEND       N1         to=N6 payload=ACK(from=N1,idx=2)
-t=20   DEBUG MSG_SCHED      N1         to=N6 deliverAt=25 payload=ACK(from=N1,idx=2)
-t=21   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG TIMER_SET      N1         fireAt=84 timer=leaderTimeout
-t=21   DEBUG TIMER_SET      N1         fireAt=84 timer=leaderTimeout
-t=21   INFO  MSG_DELIVER    N1         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=21   DEBUG TIMER_SET      N1         fireAt=84 timer=leaderTimeout
-t=21   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG TIMER_SET      N3         fireAt=84 timer=leaderTimeout
-t=21   DEBUG TIMER_SET      N3         fireAt=84 timer=leaderTimeout
-t=21   INFO  MSG_DELIVER    N6         from=N5 payload=evil
-t=21   INFO  MSG_DELIVER    N2         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG TIMER_SET      N2         fireAt=84 timer=leaderTimeout
-t=21   DEBUG MSG_SEND       N2         to=N6 payload=ACK(from=N2,idx=1)
-t=21   DEBUG MSG_SCHED      N2         to=N6 deliverAt=30 payload=ACK(from=N2,idx=1)
-t=21   DEBUG MSG_SEND       N2         to=N6 payload=ACK(from=N2,idx=2)
-t=21   DEBUG MSG_SCHED      N2         to=N6 deliverAt=24 payload=ACK(from=N2,idx=2)
-t=21   INFO  TIMER_FIRE     N6         timer=heartbeat
-t=21   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SCHED      N6         to=N0 deliverAt=24 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SCHED      N6         to=N1 deliverAt=25 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SCHED      N6         to=N2 deliverAt=23 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SCHED      N6         to=N3 deliverAt=25 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SCHED      N6         to=N4 deliverAt=30 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SCHED      N6         to=N5 deliverAt=23 payload=HEARTBEAT(leader=N6)
-t=21   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SCHED      N6         to=N0 deliverAt=29 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SCHED      N6         to=N1 deliverAt=28 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SEND       N6         to=N2 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SCHED      N6         to=N2 deliverAt=26 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SEND       N6         to=N3 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SCHED      N6         to=N3 deliverAt=30 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SEND       N6         to=N4 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SCHED      N6         to=N4 deliverAt=25 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SEND       N6         to=N5 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG MSG_SCHED      N6         to=N5 deliverAt=23 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=21   DEBUG TIMER_SET      N6         fireAt=24 timer=heartbeat
-t=22   INFO  MSG_DELIVER    N2         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=22   DEBUG TIMER_SET      N2         fireAt=85 timer=leaderTimeout
-t=22   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=22   DEBUG TIMER_SET      N4         fireAt=85 timer=leaderTimeout
-t=22   DEBUG TIMER_SET      N4         fireAt=85 timer=leaderTimeout
-t=22   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=22   DEBUG TIMER_SET      N5         fireAt=85 timer=leaderTimeout
-t=22   DEBUG TIMER_SET      N5         fireAt=85 timer=leaderTimeout
-t=22   INFO  MSG_DELIVER    N6         from=N3 payload=ACK(from=N3,idx=2)
-t=23   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=23   DEBUG TIMER_SET      N0         fireAt=86 timer=leaderTimeout
-t=23   DEBUG TIMER_SET      N0         fireAt=86 timer=leaderTimeout
-t=23   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=23   DEBUG TIMER_SET      N2         fireAt=86 timer=leaderTimeout
-t=23   DEBUG TIMER_SET      N2         fireAt=86 timer=leaderTimeout
-t=23   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=23   DEBUG TIMER_SET      N4         fireAt=86 timer=leaderTimeout
-t=23   DEBUG TIMER_SET      N4         fireAt=86 timer=leaderTimeout
-t=23   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=23   DEBUG TIMER_SET      N3         fireAt=86 timer=leaderTimeout
-t=23   INFO  MSG_DELIVER    N6         from=N4 payload=ACK(from=N4,idx=0)
-t=23   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=23   DEBUG TIMER_SET      N0         fireAt=86 timer=leaderTimeout
-t=23   DEBUG TIMER_SET      N0         fireAt=86 timer=leaderTimeout
-t=23   INFO  MSG_DELIVER    N6         from=N3 payload=ACK(from=N3,idx=1)
-t=23   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=23   DEBUG TIMER_SET      N2         fireAt=86 timer=leaderTimeout
-t=23   DEBUG TIMER_SET      N2         fireAt=86 timer=leaderTimeout
-t=23   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=23   DEBUG TIMER_SET      N5         fireAt=86 timer=leaderTimeout
-t=23   DEBUG TIMER_SET      N5         fireAt=86 timer=leaderTimeout
-t=23   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=23   WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
-t=23   WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
-t=23   DEBUG TIMER_SET      N5         fireAt=86 timer=leaderTimeout
-t=23   DEBUG MSG_SEND       N5         to=N6 payload=evil
-t=23   DEBUG MSG_SCHED      N5         to=N6 deliverAt=26 payload=evil
-t=23   DEBUG MSG_SEND       N5         to=N6 payload=evil
-t=23   DEBUG MSG_SCHED      N5         to=N6 deliverAt=27 payload=evil
-t=24   INFO  MSG_DELIVER    N6         from=N2 payload=ACK(from=N2,idx=0)
-t=24   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG TIMER_SET      N5         fireAt=87 timer=leaderTimeout
-t=24   DEBUG TIMER_SET      N5         fireAt=87 timer=leaderTimeout
-t=24   INFO  MSG_DELIVER    N6         from=N0 payload=ACK(from=N0,idx=0)
-t=24   INFO  OUTPUT         N6         commit=v3
-t=24   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N0 deliverAt=31 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N1 deliverAt=28 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N2 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N2 deliverAt=30 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N3 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N3 deliverAt=25 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N4 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N4 deliverAt=33 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N5 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N5 deliverAt=29 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=24   DEBUG TIMER_SET      N0         fireAt=87 timer=leaderTimeout
-t=24   DEBUG MSG_SEND       N0         to=N6 payload=ACK(from=N0,idx=1)
-t=24   DEBUG MSG_SCHED      N0         to=N6 deliverAt=28 payload=ACK(from=N0,idx=1)
-t=24   DEBUG MSG_SEND       N0         to=N6 payload=ACK(from=N0,idx=2)
-t=24   DEBUG MSG_SCHED      N0         to=N6 deliverAt=34 payload=ACK(from=N0,idx=2)
-t=24   INFO  MSG_DELIVER    N6         from=N2 payload=ACK(from=N2,idx=2)
-t=24   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG TIMER_SET      N0         fireAt=87 timer=leaderTimeout
-t=24   DEBUG TIMER_SET      N0         fireAt=87 timer=leaderTimeout
-t=24   INFO  TIMER_FIRE     N6         timer=heartbeat
-t=24   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SCHED      N6         to=N0 deliverAt=27 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SCHED      N6         to=N1 deliverAt=32 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SCHED      N6         to=N2 deliverAt=25 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SCHED      N6         to=N3 deliverAt=32 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SCHED      N6         to=N4 deliverAt=34 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SCHED      N6         to=N5 deliverAt=25 payload=HEARTBEAT(leader=N6)
-t=24   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N0 deliverAt=32 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N1 deliverAt=25 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N2 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N2 deliverAt=26 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N3 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N3 deliverAt=25 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N4 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N4 deliverAt=30 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SEND       N6         to=N5 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG MSG_SCHED      N6         to=N5 deliverAt=30 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=24   DEBUG TIMER_SET      N6         fireAt=27 timer=heartbeat
-t=25   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=1,commit=0)
-t=25   DEBUG TIMER_SET      N5         fireAt=88 timer=leaderTimeout
-t=25   INFO  MSG_DELIVER    N6         from=N4 payload=ACK(from=N4,idx=1)
-t=25   INFO  MSG_DELIVER    N6         from=N1 payload=ACK(from=N1,idx=2)
-t=25   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=25   DEBUG TIMER_SET      N1         fireAt=88 timer=leaderTimeout
-t=25   DEBUG TIMER_SET      N1         fireAt=88 timer=leaderTimeout
-t=25   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=25   DEBUG TIMER_SET      N3         fireAt=88 timer=leaderTimeout
-t=25   DEBUG TIMER_SET      N3         fireAt=88 timer=leaderTimeout
-t=25   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=25   DEBUG TIMER_SET      N4         fireAt=88 timer=leaderTimeout
-t=25   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=25   DEBUG TIMER_SET      N3         fireAt=88 timer=leaderTimeout
-t=25   INFO  OUTPUT         N3         commit=v3
-t=25   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=25   DEBUG TIMER_SET      N2         fireAt=88 timer=leaderTimeout
-t=25   DEBUG TIMER_SET      N2         fireAt=88 timer=leaderTimeout
-t=25   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
-t=25   DEBUG TIMER_SET      N5         fireAt=88 timer=leaderTimeout
-t=25   DEBUG TIMER_SET      N5         fireAt=88 timer=leaderTimeout
-t=25   INFO  MSG_DELIVER    N1         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=25   DEBUG TIMER_SET      N1         fireAt=88 timer=leaderTimeout
-t=25   INFO  OUTPUT         N1         commit=v3
-t=25   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=25   DEBUG TIMER_SET      N3         fireAt=88 timer=leaderTimeout
-t=26   INFO  MSG_DELIVER    N6         from=N1 payload=ACK(from=N1,idx=0)
-t=26   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=26   DEBUG TIMER_SET      N3         fireAt=89 timer=leaderTimeout
-t=26   DEBUG TIMER_SET      N3         fireAt=89 timer=leaderTimeout
-t=26   INFO  MSG_DELIVER    N6         from=N3 payload=ACK(from=N3,idx=0)
-t=26   INFO  MSG_DELIVER    N6         from=N1 payload=ACK(from=N1,idx=1)
-t=26   INFO  OUTPUT         N6         commit=v1
-t=26   INFO  OUTPUT         N6         commit=v2
-t=26   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SCHED      N6         to=N0 deliverAt=32 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SCHED      N6         to=N1 deliverAt=29 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SEND       N6         to=N2 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SCHED      N6         to=N2 deliverAt=36 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SEND       N6         to=N3 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SCHED      N6         to=N3 deliverAt=34 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SEND       N6         to=N4 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SCHED      N6         to=N4 deliverAt=31 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SEND       N6         to=N5 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   DEBUG MSG_SCHED      N6         to=N5 deliverAt=33 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=26   INFO  MSG_DELIVER    N2         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=26   DEBUG TIMER_SET      N2         fireAt=89 timer=leaderTimeout
-t=26   INFO  MSG_DELIVER    N6         from=N5 payload=evil
-t=26   INFO  MSG_DELIVER    N2         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=26   DEBUG TIMER_SET      N2         fireAt=89 timer=leaderTimeout
-t=26   INFO  OUTPUT         N2         commit=v3
-t=27   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=27   DEBUG TIMER_SET      N5         fireAt=90 timer=leaderTimeout
-t=27   INFO  MSG_DELIVER    N6         from=N5 payload=evil
-t=27   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=27   DEBUG TIMER_SET      N0         fireAt=90 timer=leaderTimeout
-t=27   DEBUG TIMER_SET      N0         fireAt=90 timer=leaderTimeout
-t=27   INFO  TIMER_FIRE     N6         timer=heartbeat
-t=27   INFO  STOP_REQUEST   N6         stop requested
-t=28   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=28   DEBUG TIMER_SET      N1         fireAt=91 timer=leaderTimeout
-t=28   DEBUG TIMER_SET      N1         fireAt=91 timer=leaderTimeout
-t=28   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=28   DEBUG TIMER_SET      N2         fireAt=91 timer=leaderTimeout
-t=28   DEBUG TIMER_SET      N2         fireAt=91 timer=leaderTimeout
-t=28   INFO  MSG_DELIVER    N6         from=N4 payload=ACK(from=N4,idx=2)
-t=28   INFO  MSG_DELIVER    N1         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=28   DEBUG TIMER_SET      N1         fireAt=91 timer=leaderTimeout
-t=28   INFO  MSG_DELIVER    N6         from=N0 payload=ACK(from=N0,idx=1)
-t=28   INFO  MSG_DELIVER    N1         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=28   DEBUG TIMER_SET      N1         fireAt=91 timer=leaderTimeout
-t=29   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=29   DEBUG TIMER_SET      N0         fireAt=92 timer=leaderTimeout
-t=29   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=29   DEBUG TIMER_SET      N5         fireAt=92 timer=leaderTimeout
-t=29   INFO  OUTPUT         N5         commit=v3
-t=29   INFO  MSG_DELIVER    N1         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=29   DEBUG TIMER_SET      N1         fireAt=92 timer=leaderTimeout
-t=29   INFO  OUTPUT         N1         commit=v1
-t=29   INFO  OUTPUT         N1         commit=v2
-t=30   INFO  MSG_DELIVER    N6         from=N2 payload=ACK(from=N2,idx=1)
-t=30   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=30   DEBUG TIMER_SET      N4         fireAt=93 timer=leaderTimeout
-t=30   DEBUG TIMER_SET      N4         fireAt=93 timer=leaderTimeout
-t=30   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
-t=30   DEBUG TIMER_SET      N3         fireAt=93 timer=leaderTimeout
-t=30   INFO  MSG_DELIVER    N2         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=30   DEBUG TIMER_SET      N2         fireAt=93 timer=leaderTimeout
-t=30   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=30   DEBUG TIMER_SET      N4         fireAt=93 timer=leaderTimeout
-t=30   INFO  OUTPUT         N4         commit=v3
-t=30   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=30   DEBUG TIMER_SET      N5         fireAt=93 timer=leaderTimeout
-t=31   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=31   DEBUG TIMER_SET      N0         fireAt=94 timer=leaderTimeout
-t=31   INFO  OUTPUT         N0         commit=v3
-t=31   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=31   DEBUG TIMER_SET      N4         fireAt=94 timer=leaderTimeout
-t=31   INFO  OUTPUT         N4         commit=v1
-t=31   INFO  OUTPUT         N4         commit=v2
-t=32   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
-t=32   DEBUG TIMER_SET      N1         fireAt=95 timer=leaderTimeout
-t=32   DEBUG TIMER_SET      N1         fireAt=95 timer=leaderTimeout
-t=32   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
-t=32   DEBUG TIMER_SET      N3         fireAt=95 timer=leaderTimeout
-t=32   DEBUG TIMER_SET      N3         fireAt=95 timer=leaderTimeout
-t=32   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=32   DEBUG TIMER_SET      N0         fireAt=95 timer=leaderTimeout
-t=32   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=32   DEBUG TIMER_SET      N0         fireAt=95 timer=leaderTimeout
-t=32   INFO  OUTPUT         N0         commit=v1
-t=32   INFO  OUTPUT         N0         commit=v2
-t=33   DEBUG TIMER_DISCARD  N0         reason=stopped timer=electionWait
-t=33   DEBUG TIMER_DISCARD  N1         reason=stopped timer=electionWait
-t=33   DEBUG TIMER_DISCARD  N2         reason=stopped timer=electionWait
-t=33   DEBUG TIMER_DISCARD  N3         reason=stopped timer=electionWait
-t=33   DEBUG TIMER_DISCARD  N4         reason=stopped timer=electionWait
-t=33   DEBUG TIMER_DISCARD  N5         reason=stopped timer=electionWait
-t=33   DEBUG TIMER_DISCARD  N6         reason=stopped timer=electionWait
-t=33   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
-t=33   DEBUG TIMER_SET      N4         fireAt=96 timer=leaderTimeout
-t=33   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=33   DEBUG TIMER_SET      N5         fireAt=96 timer=leaderTimeout
-t=33   INFO  OUTPUT         N5         commit=v1
-t=33   INFO  OUTPUT         N5         commit=v2
-t=34   INFO  MSG_DELIVER    N6         from=N0 payload=ACK(from=N0,idx=2)
-t=34   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=34   DEBUG TIMER_SET      N4         fireAt=97 timer=leaderTimeout
-t=34   DEBUG TIMER_SET      N4         fireAt=97 timer=leaderTimeout
-t=34   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=34   DEBUG TIMER_SET      N3         fireAt=97 timer=leaderTimeout
-t=34   INFO  OUTPUT         N3         commit=v1
-t=34   INFO  OUTPUT         N3         commit=v2
-t=36   INFO  MSG_DELIVER    N2         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
-t=36   DEBUG TIMER_SET      N2         fireAt=99 timer=leaderTimeout
-t=36   INFO  OUTPUT         N2         commit=v1
-t=36   INFO  OUTPUT         N2         commit=v2
-t=67   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=67   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=68   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=68   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=68   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=68   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=68   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=70   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=70   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=71   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=71   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=71   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=71   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=72   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=72   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=73   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=74   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=74   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=74   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=74   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=75   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=75   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=76   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=76   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=76   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=76   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=76   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=76   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=77   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=77   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=77   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=77   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=78   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=78   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=78   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=78   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=78   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=79   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=79   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=79   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=79   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=79   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=79   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=80   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=80   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=80   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=80   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=81   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=81   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=81   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=82   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=82   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=82   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=82   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=83   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=83   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=83   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=84   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=84   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=84   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=84   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=84   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=84   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=85   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=85   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=85   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=85   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=85   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=86   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=87   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=87   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=87   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=87   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=87   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=88   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=89   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=89   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=89   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=89   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=90   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=90   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=90   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=91   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=91   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=91   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=91   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=91   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=91   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=92   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=92   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=92   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=93   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderTimeout
-t=93   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=93   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=93   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=93   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=93   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
-t=94   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=94   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=95   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
-t=95   INFO  TIMER_FIRE     N0         timer=leaderTimeout
-t=95   INFO  STOP_REQUEST   N0         stop requested
-t=95   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderTimeout
-t=95   INFO  TIMER_FIRE     N1         timer=leaderTimeout
-t=95   INFO  STOP_REQUEST   N1         stop requested
-t=95   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=95   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
-t=96   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=96   INFO  TIMER_FIRE     N5         timer=leaderTimeout
-t=96   INFO  STOP_REQUEST   N5         stop requested
-t=97   INFO  TIMER_FIRE     N3         timer=leaderTimeout
-t=97   INFO  STOP_REQUEST   N3         stop requested
-t=97   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderTimeout
-t=97   INFO  TIMER_FIRE     N4         timer=leaderTimeout
-t=97   INFO  STOP_REQUEST   N4         stop requested
-t=99   INFO  TIMER_FIRE     N2         timer=leaderTimeout
-t=99   INFO  STOP_REQUEST   N2         stop requested
-t=99   INFO  SIM_END        SIMULATOR  steps=324
+t=17   DEBUG MSG_SCHED      N5         to=N6 deliverAt=25 payload=evil
+t=17   DEBUG TIMER_SET      N5         fireAt=38 timer=answerWait
+t=17   INFO  MSG_DELIVER    N5         from=N4 payload=ELECTION
+t=17   WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
+t=17   DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=17   DEBUG MSG_SCHED      N5         to=N4 deliverAt=25 payload=evil
+t=17   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=17   DEBUG TIMER_SET      N0         fireAt=38 timer=leaderLost
+t=17   INFO  MSG_DELIVER    N2         from=N6 payload=COORDINATOR
+t=17   DEBUG TIMER_SET      N2         fireAt=38 timer=leaderLost
+t=17   INFO  MSG_DELIVER    N4         from=N6 payload=ANSWER
+t=17   DEBUG TIMER_SET      N4         fireAt=58 timer=coordWait
+t=18   INFO  MSG_DELIVER    N6         from=N3 payload=ELECTION
+t=18   DEBUG MSG_SEND       N6         to=N3 payload=ANSWER
+t=18   DEBUG MSG_SCHED      N6         to=N3 deliverAt=28 payload=ANSWER
+t=18   DEBUG MSG_SEND       N6         to=N3 payload=COORDINATOR
+t=18   DEBUG MSG_SCHED      N6         to=N3 deliverAt=20 payload=COORDINATOR
+t=18   INFO  MSG_DELIVER    N6         from=N4 payload=ELECTION
+t=18   DEBUG MSG_SEND       N6         to=N4 payload=ANSWER
+t=18   DEBUG MSG_SCHED      N6         to=N4 deliverAt=27 payload=ANSWER
+t=18   DEBUG MSG_SEND       N6         to=N4 payload=COORDINATOR
+t=18   DEBUG MSG_SCHED      N6         to=N4 deliverAt=22 payload=COORDINATOR
+t=19   INFO  MSG_DELIVER    N4         from=N3 payload=ELECTION
+t=19   DEBUG MSG_SEND       N4         to=N3 payload=ANSWER
+t=19   DEBUG MSG_SCHED      N4         to=N3 deliverAt=21 payload=ANSWER
+t=20   INFO  MSG_DELIVER    N2         from=N6 payload=ANSWER
+t=20   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=20   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=20   DEBUG MSG_SCHED      N6         to=N0 deliverAt=28 payload=HEARTBEAT
+t=20   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=20   DEBUG MSG_SCHED      N6         to=N1 deliverAt=25 payload=HEARTBEAT
+t=20   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=20   DEBUG MSG_SCHED      N6         to=N2 deliverAt=23 payload=HEARTBEAT
+t=20   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=20   DEBUG MSG_SCHED      N6         to=N3 deliverAt=27 payload=HEARTBEAT
+t=20   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=20   DEBUG MSG_SCHED      N6         to=N4 deliverAt=29 payload=HEARTBEAT
+t=20   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=20   DEBUG MSG_SCHED      N6         to=N5 deliverAt=23 payload=HEARTBEAT
+t=20   DEBUG TIMER_SET      N6         fireAt=30 timer=heartbeat
+t=20   INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR
+t=20   DEBUG TIMER_SET      N3         fireAt=41 timer=leaderLost
+t=21   DEBUG TIMER_DISCARD  N0         reason=stopped timer=answerWait
+t=21   DEBUG TIMER_DISCARD  N1         reason=stopped timer=answerWait
+t=21   DEBUG TIMER_DISCARD  N2         reason=stopped timer=answerWait
+t=21   DEBUG TIMER_DISCARD  N3         reason=stopped timer=answerWait
+t=21   DEBUG TIMER_DISCARD  N4         reason=stopped timer=answerWait
+t=21   DEBUG TIMER_DISCARD  N5         reason=restarted timer=answerWait
+t=21   INFO  MSG_DELIVER    N2         from=N6 payload=ANSWER
+t=21   INFO  MSG_DELIVER    N4         from=N3 payload=ELECTION
+t=21   DEBUG MSG_SEND       N4         to=N3 payload=ANSWER
+t=21   DEBUG MSG_SCHED      N4         to=N3 deliverAt=25 payload=ANSWER
+t=21   INFO  MSG_DELIVER    N3         from=N5 payload=evil
+t=21   INFO  MSG_DELIVER    N3         from=N4 payload=ANSWER
+t=22   INFO  MSG_DELIVER    N4         from=N6 payload=COORDINATOR
+t=22   DEBUG TIMER_SET      N4         fireAt=43 timer=leaderLost
+t=22   INFO  MSG_DELIVER    N4         from=N6 payload=COORDINATOR
+t=22   DEBUG TIMER_SET      N4         fireAt=43 timer=leaderLost
+t=23   INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR
+t=23   DEBUG TIMER_SET      N3         fireAt=44 timer=leaderLost
+t=23   INFO  MSG_DELIVER    N5         from=N4 payload=ELECTION
+t=23   WARN  BYZ_SEND       N5         to=N4 payload=ANSWER (adversary-controlled)
+t=23   DEBUG MSG_SEND       N5         to=N4 payload=ANSWER
+t=23   DEBUG MSG_SCHED      N5         to=N4 deliverAt=28 payload=ANSWER
+t=23   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=23   DEBUG TIMER_SET      N2         fireAt=44 timer=leaderLost
+t=23   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=23   DEBUG TIMER_SET      N5         fireAt=44 timer=leaderLost
+t=24   INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER
+t=25   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=25   INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=25   INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=25   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=25   DEBUG TIMER_SET      N1         fireAt=46 timer=leaderLost
+t=25   INFO  MSG_DELIVER    N3         from=N4 payload=ANSWER
+t=26   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=26   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=26   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=26   INFO  MSG_DELIVER    N5         from=N3 payload=ELECTION
+t=26   WARN  BYZ_SEND       N5         to=N3 payload=evil (adversary-controlled)
+t=26   WARN  BYZ_SEND       N5         to=N6 payload=evil (adversary-controlled)
+t=26   DEBUG MSG_SEND       N5         to=N3 payload=evil
+t=26   DEBUG MSG_SCHED      N5         to=N3 deliverAt=32 payload=evil
+t=26   DEBUG MSG_SEND       N5         to=N6 payload=evil
+t=26   DEBUG MSG_SCHED      N5         to=N6 deliverAt=32 payload=evil
+t=26   DEBUG TIMER_SET      N5         fireAt=47 timer=answerWait
+t=26   INFO  MSG_DELIVER    N2         from=N4 payload=ANSWER
+t=27   DEBUG TIMER_DISCARD  N5         reason=restarted timer=answerWait
+t=27   INFO  MSG_DELIVER    N4         from=N6 payload=ANSWER
+t=27   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=27   DEBUG TIMER_SET      N3         fireAt=48 timer=leaderLost
+t=28   INFO  MSG_DELIVER    N3         from=N6 payload=ANSWER
+t=28   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=28   DEBUG TIMER_SET      N0         fireAt=49 timer=leaderLost
+t=28   INFO  MSG_DELIVER    N4         from=N5 payload=ANSWER
+t=29   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=29   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=29   DEBUG TIMER_DISCARD  N2         reason=stopped timer=answerWait
+t=29   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=29   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=29   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=29   DEBUG TIMER_SET      N4         fireAt=50 timer=leaderLost
+t=30   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=30   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=30   DEBUG MSG_SCHED      N6         to=N0 deliverAt=37 payload=HEARTBEAT
+t=30   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=30   DEBUG MSG_SCHED      N6         to=N1 deliverAt=35 payload=HEARTBEAT
+t=30   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=30   DEBUG MSG_SCHED      N6         to=N2 deliverAt=35 payload=HEARTBEAT
+t=30   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=30   DEBUG MSG_SCHED      N6         to=N3 deliverAt=38 payload=HEARTBEAT
+t=30   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=30   DEBUG MSG_SCHED      N6         to=N4 deliverAt=31 payload=HEARTBEAT
+t=30   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=30   DEBUG MSG_SCHED      N6         to=N5 deliverAt=38 payload=HEARTBEAT
+t=30   DEBUG TIMER_SET      N6         fireAt=40 timer=heartbeat
+t=31   DEBUG TIMER_DISCARD  N3         reason=stopped timer=answerWait
+t=31   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=31   DEBUG TIMER_DISCARD  N4         reason=stopped timer=answerWait
+t=31   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=31   DEBUG TIMER_SET      N4         fireAt=52 timer=leaderLost
+t=32   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=32   INFO  MSG_DELIVER    N3         from=N5 payload=evil
+t=32   INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=33   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=34   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=35   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=35   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=35   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=35   DEBUG TIMER_SET      N1         fireAt=56 timer=leaderLost
+t=35   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=35   DEBUG TIMER_SET      N2         fireAt=56 timer=leaderLost
+t=36   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=37   DEBUG TIMER_DISCARD  N5         reason=stopped timer=leaderLost
+t=37   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=37   DEBUG TIMER_SET      N0         fireAt=58 timer=leaderLost
+t=38   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=38   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=38   DEBUG TIMER_DISCARD  N3         reason=stopped timer=answerWait
+t=38   DEBUG TIMER_DISCARD  N4         reason=stopped timer=answerWait
+t=38   DEBUG TIMER_DISCARD  N5         reason=restarted timer=answerWait
+t=38   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=38   DEBUG TIMER_SET      N3         fireAt=59 timer=leaderLost
+t=38   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=38   DEBUG TIMER_SET      N5         fireAt=59 timer=leaderLost
+t=40   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=40   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=40   DEBUG MSG_SCHED      N6         to=N0 deliverAt=46 payload=HEARTBEAT
+t=40   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=40   DEBUG MSG_SCHED      N6         to=N1 deliverAt=48 payload=HEARTBEAT
+t=40   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=40   DEBUG MSG_SCHED      N6         to=N2 deliverAt=49 payload=HEARTBEAT
+t=40   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=40   DEBUG MSG_SCHED      N6         to=N3 deliverAt=41 payload=HEARTBEAT
+t=40   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=40   DEBUG MSG_SCHED      N6         to=N4 deliverAt=43 payload=HEARTBEAT
+t=40   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=40   DEBUG MSG_SCHED      N6         to=N5 deliverAt=47 payload=HEARTBEAT
+t=40   DEBUG TIMER_SET      N6         fireAt=50 timer=heartbeat
+t=41   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=41   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=41   DEBUG TIMER_SET      N3         fireAt=62 timer=leaderLost
+t=43   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=43   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=43   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=43   DEBUG TIMER_SET      N4         fireAt=64 timer=leaderLost
+t=44   DEBUG TIMER_DISCARD  N0         reason=stopped timer=coordWait
+t=44   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=44   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=44   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=45   DEBUG TIMER_DISCARD  N0         reason=stopped timer=coordWait
+t=45   DEBUG TIMER_DISCARD  N0         reason=stopped timer=coordWait
+t=45   DEBUG TIMER_DISCARD  N2         reason=stopped timer=coordWait
+t=45   DEBUG TIMER_DISCARD  N3         reason=stopped timer=coordWait
+t=46   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=46   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=46   DEBUG TIMER_SET      N0         fireAt=67 timer=leaderLost
+t=47   DEBUG TIMER_DISCARD  N5         reason=stopped timer=answerWait
+t=47   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=47   DEBUG TIMER_SET      N5         fireAt=68 timer=leaderLost
+t=48   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=48   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=48   DEBUG TIMER_SET      N1         fireAt=69 timer=leaderLost
+t=49   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=49   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=49   DEBUG TIMER_SET      N2         fireAt=70 timer=leaderLost
+t=50   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=50   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=50   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=50   DEBUG MSG_SCHED      N6         to=N0 deliverAt=58 payload=HEARTBEAT
+t=50   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=50   DEBUG MSG_SCHED      N6         to=N1 deliverAt=51 payload=HEARTBEAT
+t=50   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=50   DEBUG MSG_SCHED      N6         to=N2 deliverAt=60 payload=HEARTBEAT
+t=50   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=50   DEBUG MSG_SCHED      N6         to=N3 deliverAt=55 payload=HEARTBEAT
+t=50   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=50   DEBUG MSG_SCHED      N6         to=N4 deliverAt=60 payload=HEARTBEAT
+t=50   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=50   DEBUG MSG_SCHED      N6         to=N5 deliverAt=60 payload=HEARTBEAT
+t=50   DEBUG TIMER_SET      N6         fireAt=60 timer=heartbeat
+t=51   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=51   DEBUG TIMER_SET      N1         fireAt=72 timer=leaderLost
+t=52   DEBUG TIMER_DISCARD  N2         reason=stopped timer=coordWait
+t=52   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=55   DEBUG TIMER_DISCARD  N4         reason=stopped timer=coordWait
+t=55   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=55   DEBUG TIMER_SET      N3         fireAt=76 timer=leaderLost
+t=56   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=56   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=58   DEBUG TIMER_DISCARD  N4         reason=stopped timer=coordWait
+t=58   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=58   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=58   DEBUG TIMER_SET      N0         fireAt=79 timer=leaderLost
+t=59   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=59   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=60   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=60   DEBUG TIMER_SET      N2         fireAt=81 timer=leaderLost
+t=60   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=60   DEBUG TIMER_SET      N4         fireAt=81 timer=leaderLost
+t=60   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=60   DEBUG TIMER_SET      N5         fireAt=81 timer=leaderLost
+t=60   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=60   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=60   DEBUG MSG_SCHED      N6         to=N0 deliverAt=68 payload=HEARTBEAT
+t=60   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=60   DEBUG MSG_SCHED      N6         to=N1 deliverAt=64 payload=HEARTBEAT
+t=60   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=60   DEBUG MSG_SCHED      N6         to=N2 deliverAt=64 payload=HEARTBEAT
+t=60   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=60   DEBUG MSG_SCHED      N6         to=N3 deliverAt=66 payload=HEARTBEAT
+t=60   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=60   DEBUG MSG_SCHED      N6         to=N4 deliverAt=62 payload=HEARTBEAT
+t=60   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=60   DEBUG MSG_SCHED      N6         to=N5 deliverAt=63 payload=HEARTBEAT
+t=60   DEBUG TIMER_SET      N6         fireAt=70 timer=heartbeat
+t=62   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=62   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=62   DEBUG TIMER_SET      N4         fireAt=83 timer=leaderLost
+t=63   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=63   DEBUG TIMER_SET      N5         fireAt=84 timer=leaderLost
+t=64   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=64   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=64   DEBUG TIMER_SET      N1         fireAt=85 timer=leaderLost
+t=64   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=64   DEBUG TIMER_SET      N2         fireAt=85 timer=leaderLost
+t=66   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=66   DEBUG TIMER_SET      N3         fireAt=87 timer=leaderLost
+t=67   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=68   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=68   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=68   DEBUG TIMER_SET      N0         fireAt=89 timer=leaderLost
+t=69   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=70   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=70   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=70   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=70   DEBUG MSG_SCHED      N6         to=N0 deliverAt=71 payload=HEARTBEAT
+t=70   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=70   DEBUG MSG_SCHED      N6         to=N1 deliverAt=71 payload=HEARTBEAT
+t=70   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=70   DEBUG MSG_SCHED      N6         to=N2 deliverAt=79 payload=HEARTBEAT
+t=70   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=70   DEBUG MSG_SCHED      N6         to=N3 deliverAt=73 payload=HEARTBEAT
+t=70   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=70   DEBUG MSG_SCHED      N6         to=N4 deliverAt=74 payload=HEARTBEAT
+t=70   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=70   DEBUG MSG_SCHED      N6         to=N5 deliverAt=72 payload=HEARTBEAT
+t=70   DEBUG TIMER_SET      N6         fireAt=80 timer=heartbeat
+t=71   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=71   DEBUG TIMER_SET      N0         fireAt=92 timer=leaderLost
+t=71   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=71   DEBUG TIMER_SET      N1         fireAt=92 timer=leaderLost
+t=72   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=72   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=72   DEBUG TIMER_SET      N5         fireAt=93 timer=leaderLost
+t=73   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=73   DEBUG TIMER_SET      N3         fireAt=94 timer=leaderLost
+t=74   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=74   DEBUG TIMER_SET      N4         fireAt=95 timer=leaderLost
+t=76   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=79   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=79   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=79   DEBUG TIMER_SET      N2         fireAt=100 timer=leaderLost
+t=80   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=80   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=80   DEBUG MSG_SCHED      N6         to=N0 deliverAt=84 payload=HEARTBEAT
+t=80   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=80   DEBUG MSG_SCHED      N6         to=N1 deliverAt=89 payload=HEARTBEAT
+t=80   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=80   DEBUG MSG_SCHED      N6         to=N2 deliverAt=82 payload=HEARTBEAT
+t=80   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=80   DEBUG MSG_SCHED      N6         to=N3 deliverAt=88 payload=HEARTBEAT
+t=80   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=80   DEBUG MSG_SCHED      N6         to=N4 deliverAt=87 payload=HEARTBEAT
+t=80   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=80   DEBUG MSG_SCHED      N6         to=N5 deliverAt=85 payload=HEARTBEAT
+t=80   DEBUG TIMER_SET      N6         fireAt=90 timer=heartbeat
+t=81   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=81   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=81   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=82   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=82   DEBUG TIMER_SET      N2         fireAt=103 timer=leaderLost
+t=83   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=84   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=84   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=84   DEBUG TIMER_SET      N0         fireAt=105 timer=leaderLost
+t=85   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=85   DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=85   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=85   DEBUG TIMER_SET      N5         fireAt=106 timer=leaderLost
+t=87   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=87   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=87   DEBUG TIMER_SET      N4         fireAt=108 timer=leaderLost
+t=88   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=88   DEBUG TIMER_SET      N3         fireAt=109 timer=leaderLost
+t=89   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=89   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=89   DEBUG TIMER_SET      N1         fireAt=110 timer=leaderLost
+t=90   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=90   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=90   DEBUG MSG_SCHED      N6         to=N0 deliverAt=99 payload=HEARTBEAT
+t=90   DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=90   DEBUG MSG_SCHED      N6         to=N1 deliverAt=94 payload=HEARTBEAT
+t=90   DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=90   DEBUG MSG_SCHED      N6         to=N2 deliverAt=92 payload=HEARTBEAT
+t=90   DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=90   DEBUG MSG_SCHED      N6         to=N3 deliverAt=97 payload=HEARTBEAT
+t=90   DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=90   DEBUG MSG_SCHED      N6         to=N4 deliverAt=94 payload=HEARTBEAT
+t=90   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=90   DEBUG MSG_SCHED      N6         to=N5 deliverAt=96 payload=HEARTBEAT
+t=90   DEBUG TIMER_SET      N6         fireAt=100 timer=heartbeat
+t=92   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=92   DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=92   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=92   DEBUG TIMER_SET      N2         fireAt=113 timer=leaderLost
+t=93   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=94   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=94   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=94   DEBUG TIMER_SET      N1         fireAt=115 timer=leaderLost
+t=94   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=94   DEBUG TIMER_SET      N4         fireAt=115 timer=leaderLost
+t=95   DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=96   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=96   DEBUG TIMER_SET      N5         fireAt=117 timer=leaderLost
+t=97   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=97   DEBUG TIMER_SET      N3         fireAt=118 timer=leaderLost
+t=99   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=99   DEBUG TIMER_SET      N0         fireAt=120 timer=leaderLost
+t=100  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=100  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=100  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=100  DEBUG MSG_SCHED      N6         to=N0 deliverAt=101 payload=HEARTBEAT
+t=100  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=100  DEBUG MSG_SCHED      N6         to=N1 deliverAt=109 payload=HEARTBEAT
+t=100  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=100  DEBUG MSG_SCHED      N6         to=N2 deliverAt=105 payload=HEARTBEAT
+t=100  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=100  DEBUG MSG_SCHED      N6         to=N3 deliverAt=103 payload=HEARTBEAT
+t=100  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=100  DEBUG MSG_SCHED      N6         to=N4 deliverAt=108 payload=HEARTBEAT
+t=100  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=100  DEBUG MSG_SCHED      N6         to=N5 deliverAt=101 payload=HEARTBEAT
+t=100  DEBUG TIMER_SET      N6         fireAt=110 timer=heartbeat
+t=101  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=101  DEBUG TIMER_SET      N0         fireAt=122 timer=leaderLost
+t=101  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=101  DEBUG TIMER_SET      N5         fireAt=122 timer=leaderLost
+t=103  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=103  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=103  DEBUG TIMER_SET      N3         fireAt=124 timer=leaderLost
+t=105  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=105  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=105  DEBUG TIMER_SET      N2         fireAt=126 timer=leaderLost
+t=106  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=108  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=108  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=108  DEBUG TIMER_SET      N4         fireAt=129 timer=leaderLost
+t=109  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=109  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=109  DEBUG TIMER_SET      N1         fireAt=130 timer=leaderLost
+t=110  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=110  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=110  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=110  DEBUG MSG_SCHED      N6         to=N0 deliverAt=118 payload=HEARTBEAT
+t=110  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=110  DEBUG MSG_SCHED      N6         to=N1 deliverAt=120 payload=HEARTBEAT
+t=110  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=110  DEBUG MSG_SCHED      N6         to=N2 deliverAt=111 payload=HEARTBEAT
+t=110  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=110  DEBUG MSG_SCHED      N6         to=N3 deliverAt=118 payload=HEARTBEAT
+t=110  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=110  DEBUG MSG_SCHED      N6         to=N4 deliverAt=111 payload=HEARTBEAT
+t=110  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=110  DEBUG MSG_SCHED      N6         to=N5 deliverAt=112 payload=HEARTBEAT
+t=110  DEBUG TIMER_SET      N6         fireAt=120 timer=heartbeat
+t=111  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=111  DEBUG TIMER_SET      N2         fireAt=132 timer=leaderLost
+t=111  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=111  DEBUG TIMER_SET      N4         fireAt=132 timer=leaderLost
+t=112  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=112  DEBUG TIMER_SET      N5         fireAt=133 timer=leaderLost
+t=113  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=115  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=115  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=117  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=118  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=118  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=118  DEBUG TIMER_SET      N0         fireAt=139 timer=leaderLost
+t=118  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=118  DEBUG TIMER_SET      N3         fireAt=139 timer=leaderLost
+t=120  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=120  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=120  DEBUG TIMER_SET      N1         fireAt=141 timer=leaderLost
+t=120  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=120  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=120  DEBUG MSG_SCHED      N6         to=N0 deliverAt=121 payload=HEARTBEAT
+t=120  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=120  DEBUG MSG_SCHED      N6         to=N1 deliverAt=126 payload=HEARTBEAT
+t=120  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=120  DEBUG MSG_SCHED      N6         to=N2 deliverAt=126 payload=HEARTBEAT
+t=120  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=120  DEBUG MSG_SCHED      N6         to=N3 deliverAt=126 payload=HEARTBEAT
+t=120  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=120  DEBUG MSG_SCHED      N6         to=N4 deliverAt=123 payload=HEARTBEAT
+t=120  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=120  DEBUG MSG_SCHED      N6         to=N5 deliverAt=130 payload=HEARTBEAT
+t=120  DEBUG TIMER_SET      N6         fireAt=130 timer=heartbeat
+t=121  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=121  DEBUG TIMER_SET      N0         fireAt=142 timer=leaderLost
+t=122  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=122  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=123  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=123  DEBUG TIMER_SET      N4         fireAt=144 timer=leaderLost
+t=124  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=126  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=126  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=126  DEBUG TIMER_SET      N1         fireAt=147 timer=leaderLost
+t=126  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=126  DEBUG TIMER_SET      N2         fireAt=147 timer=leaderLost
+t=126  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=126  DEBUG TIMER_SET      N3         fireAt=147 timer=leaderLost
+t=129  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=130  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=130  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=130  DEBUG TIMER_SET      N5         fireAt=151 timer=leaderLost
+t=130  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=130  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=130  DEBUG MSG_SCHED      N6         to=N0 deliverAt=138 payload=HEARTBEAT
+t=130  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=130  DEBUG MSG_SCHED      N6         to=N1 deliverAt=135 payload=HEARTBEAT
+t=130  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=130  DEBUG MSG_SCHED      N6         to=N2 deliverAt=137 payload=HEARTBEAT
+t=130  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=130  DEBUG MSG_SCHED      N6         to=N3 deliverAt=137 payload=HEARTBEAT
+t=130  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=130  DEBUG MSG_SCHED      N6         to=N4 deliverAt=133 payload=HEARTBEAT
+t=130  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=130  DEBUG MSG_SCHED      N6         to=N5 deliverAt=133 payload=HEARTBEAT
+t=130  DEBUG TIMER_SET      N6         fireAt=140 timer=heartbeat
+t=132  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=132  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=133  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=133  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=133  DEBUG TIMER_SET      N4         fireAt=154 timer=leaderLost
+t=133  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=133  DEBUG TIMER_SET      N5         fireAt=154 timer=leaderLost
+t=135  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=135  DEBUG TIMER_SET      N1         fireAt=156 timer=leaderLost
+t=137  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=137  DEBUG TIMER_SET      N2         fireAt=158 timer=leaderLost
+t=137  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=137  DEBUG TIMER_SET      N3         fireAt=158 timer=leaderLost
+t=138  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=138  DEBUG TIMER_SET      N0         fireAt=159 timer=leaderLost
+t=139  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=139  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=140  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=140  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=140  DEBUG MSG_SCHED      N6         to=N0 deliverAt=142 payload=HEARTBEAT
+t=140  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=140  DEBUG MSG_SCHED      N6         to=N1 deliverAt=141 payload=HEARTBEAT
+t=140  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=140  DEBUG MSG_SCHED      N6         to=N2 deliverAt=145 payload=HEARTBEAT
+t=140  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=140  DEBUG MSG_SCHED      N6         to=N3 deliverAt=150 payload=HEARTBEAT
+t=140  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=140  DEBUG MSG_SCHED      N6         to=N4 deliverAt=147 payload=HEARTBEAT
+t=140  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=140  DEBUG MSG_SCHED      N6         to=N5 deliverAt=147 payload=HEARTBEAT
+t=140  DEBUG TIMER_SET      N6         fireAt=150 timer=heartbeat
+t=141  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=141  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=141  DEBUG TIMER_SET      N1         fireAt=162 timer=leaderLost
+t=142  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=142  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=142  DEBUG TIMER_SET      N0         fireAt=163 timer=leaderLost
+t=144  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=145  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=145  DEBUG TIMER_SET      N2         fireAt=166 timer=leaderLost
+t=147  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=147  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=147  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=147  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=147  DEBUG TIMER_SET      N4         fireAt=168 timer=leaderLost
+t=147  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=147  DEBUG TIMER_SET      N5         fireAt=168 timer=leaderLost
+t=150  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=150  DEBUG TIMER_SET      N3         fireAt=171 timer=leaderLost
+t=150  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=150  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=150  DEBUG MSG_SCHED      N6         to=N0 deliverAt=154 payload=HEARTBEAT
+t=150  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=150  DEBUG MSG_SCHED      N6         to=N1 deliverAt=154 payload=HEARTBEAT
+t=150  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=150  DEBUG MSG_SCHED      N6         to=N2 deliverAt=159 payload=HEARTBEAT
+t=150  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=150  DEBUG MSG_SCHED      N6         to=N3 deliverAt=159 payload=HEARTBEAT
+t=150  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=150  DEBUG MSG_SCHED      N6         to=N4 deliverAt=154 payload=HEARTBEAT
+t=150  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=150  DEBUG MSG_SCHED      N6         to=N5 deliverAt=158 payload=HEARTBEAT
+t=150  DEBUG TIMER_SET      N6         fireAt=160 timer=heartbeat
+t=151  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=154  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=154  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=154  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=154  DEBUG TIMER_SET      N0         fireAt=175 timer=leaderLost
+t=154  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=154  DEBUG TIMER_SET      N1         fireAt=175 timer=leaderLost
+t=154  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=154  DEBUG TIMER_SET      N4         fireAt=175 timer=leaderLost
+t=156  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=158  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=158  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=158  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=158  DEBUG TIMER_SET      N5         fireAt=179 timer=leaderLost
+t=159  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=159  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=159  DEBUG TIMER_SET      N2         fireAt=180 timer=leaderLost
+t=159  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=159  DEBUG TIMER_SET      N3         fireAt=180 timer=leaderLost
+t=160  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=160  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=160  DEBUG MSG_SCHED      N6         to=N0 deliverAt=168 payload=HEARTBEAT
+t=160  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=160  DEBUG MSG_SCHED      N6         to=N1 deliverAt=162 payload=HEARTBEAT
+t=160  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=160  DEBUG MSG_SCHED      N6         to=N2 deliverAt=162 payload=HEARTBEAT
+t=160  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=160  DEBUG MSG_SCHED      N6         to=N3 deliverAt=162 payload=HEARTBEAT
+t=160  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=160  DEBUG MSG_SCHED      N6         to=N4 deliverAt=170 payload=HEARTBEAT
+t=160  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=160  DEBUG MSG_SCHED      N6         to=N5 deliverAt=164 payload=HEARTBEAT
+t=160  DEBUG TIMER_SET      N6         fireAt=170 timer=heartbeat
+t=162  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=162  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=162  DEBUG TIMER_SET      N1         fireAt=183 timer=leaderLost
+t=162  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=162  DEBUG TIMER_SET      N2         fireAt=183 timer=leaderLost
+t=162  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=162  DEBUG TIMER_SET      N3         fireAt=183 timer=leaderLost
+t=163  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=164  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=164  DEBUG TIMER_SET      N5         fireAt=185 timer=leaderLost
+t=166  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=168  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=168  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=168  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=168  DEBUG TIMER_SET      N0         fireAt=189 timer=leaderLost
+t=170  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=170  DEBUG TIMER_SET      N4         fireAt=191 timer=leaderLost
+t=170  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=170  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=170  DEBUG MSG_SCHED      N6         to=N0 deliverAt=171 payload=HEARTBEAT
+t=170  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=170  DEBUG MSG_SCHED      N6         to=N1 deliverAt=171 payload=HEARTBEAT
+t=170  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=170  DEBUG MSG_SCHED      N6         to=N2 deliverAt=176 payload=HEARTBEAT
+t=170  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=170  DEBUG MSG_SCHED      N6         to=N3 deliverAt=173 payload=HEARTBEAT
+t=170  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=170  DEBUG MSG_SCHED      N6         to=N4 deliverAt=176 payload=HEARTBEAT
+t=170  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=170  DEBUG MSG_SCHED      N6         to=N5 deliverAt=176 payload=HEARTBEAT
+t=170  DEBUG TIMER_SET      N6         fireAt=180 timer=heartbeat
+t=171  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=171  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=171  DEBUG TIMER_SET      N0         fireAt=192 timer=leaderLost
+t=171  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=171  DEBUG TIMER_SET      N1         fireAt=192 timer=leaderLost
+t=173  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=173  DEBUG TIMER_SET      N3         fireAt=194 timer=leaderLost
+t=175  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=175  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=175  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=176  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=176  DEBUG TIMER_SET      N2         fireAt=197 timer=leaderLost
+t=176  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=176  DEBUG TIMER_SET      N4         fireAt=197 timer=leaderLost
+t=176  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=176  DEBUG TIMER_SET      N5         fireAt=197 timer=leaderLost
+t=179  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=180  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=180  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=180  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=180  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=180  DEBUG MSG_SCHED      N6         to=N0 deliverAt=184 payload=HEARTBEAT
+t=180  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=180  DEBUG MSG_SCHED      N6         to=N1 deliverAt=182 payload=HEARTBEAT
+t=180  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=180  DEBUG MSG_SCHED      N6         to=N2 deliverAt=184 payload=HEARTBEAT
+t=180  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=180  DEBUG MSG_SCHED      N6         to=N3 deliverAt=186 payload=HEARTBEAT
+t=180  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=180  DEBUG MSG_SCHED      N6         to=N4 deliverAt=185 payload=HEARTBEAT
+t=180  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=180  DEBUG MSG_SCHED      N6         to=N5 deliverAt=189 payload=HEARTBEAT
+t=180  DEBUG TIMER_SET      N6         fireAt=190 timer=heartbeat
+t=182  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=182  DEBUG TIMER_SET      N1         fireAt=203 timer=leaderLost
+t=183  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=183  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=183  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=184  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=184  DEBUG TIMER_SET      N0         fireAt=205 timer=leaderLost
+t=184  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=184  DEBUG TIMER_SET      N2         fireAt=205 timer=leaderLost
+t=185  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=185  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=185  DEBUG TIMER_SET      N4         fireAt=206 timer=leaderLost
+t=186  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=186  DEBUG TIMER_SET      N3         fireAt=207 timer=leaderLost
+t=189  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=189  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=189  DEBUG TIMER_SET      N5         fireAt=210 timer=leaderLost
+t=190  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=190  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=190  DEBUG MSG_SCHED      N6         to=N0 deliverAt=198 payload=HEARTBEAT
+t=190  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=190  DEBUG MSG_SCHED      N6         to=N1 deliverAt=195 payload=HEARTBEAT
+t=190  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=190  DEBUG MSG_SCHED      N6         to=N2 deliverAt=191 payload=HEARTBEAT
+t=190  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=190  DEBUG MSG_SCHED      N6         to=N3 deliverAt=200 payload=HEARTBEAT
+t=190  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=190  DEBUG MSG_SCHED      N6         to=N4 deliverAt=192 payload=HEARTBEAT
+t=190  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=190  DEBUG MSG_SCHED      N6         to=N5 deliverAt=196 payload=HEARTBEAT
+t=190  DEBUG TIMER_SET      N6         fireAt=200 timer=heartbeat
+t=191  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=191  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=191  DEBUG TIMER_SET      N2         fireAt=212 timer=leaderLost
+t=192  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=192  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=192  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=192  DEBUG TIMER_SET      N4         fireAt=213 timer=leaderLost
+t=194  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=195  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=195  DEBUG TIMER_SET      N1         fireAt=216 timer=leaderLost
+t=196  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=196  DEBUG TIMER_SET      N5         fireAt=217 timer=leaderLost
+t=197  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=197  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=197  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=198  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=198  DEBUG TIMER_SET      N0         fireAt=219 timer=leaderLost
+t=200  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=200  DEBUG TIMER_SET      N3         fireAt=221 timer=leaderLost
+t=200  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=200  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=200  DEBUG MSG_SCHED      N6         to=N0 deliverAt=207 payload=HEARTBEAT
+t=200  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=200  DEBUG MSG_SCHED      N6         to=N1 deliverAt=210 payload=HEARTBEAT
+t=200  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=200  DEBUG MSG_SCHED      N6         to=N2 deliverAt=204 payload=HEARTBEAT
+t=200  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=200  DEBUG MSG_SCHED      N6         to=N3 deliverAt=209 payload=HEARTBEAT
+t=200  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=200  DEBUG MSG_SCHED      N6         to=N4 deliverAt=207 payload=HEARTBEAT
+t=200  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=200  DEBUG MSG_SCHED      N6         to=N5 deliverAt=209 payload=HEARTBEAT
+t=200  DEBUG TIMER_SET      N6         fireAt=210 timer=heartbeat
+t=203  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=204  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=204  DEBUG TIMER_SET      N2         fireAt=225 timer=leaderLost
+t=205  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=205  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=206  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=207  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=207  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=207  DEBUG TIMER_SET      N0         fireAt=228 timer=leaderLost
+t=207  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=207  DEBUG TIMER_SET      N4         fireAt=228 timer=leaderLost
+t=209  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=209  DEBUG TIMER_SET      N3         fireAt=230 timer=leaderLost
+t=209  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=209  DEBUG TIMER_SET      N5         fireAt=230 timer=leaderLost
+t=210  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=210  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=210  DEBUG TIMER_SET      N1         fireAt=231 timer=leaderLost
+t=210  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=210  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=210  DEBUG MSG_SCHED      N6         to=N0 deliverAt=215 payload=HEARTBEAT
+t=210  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=210  DEBUG MSG_SCHED      N6         to=N1 deliverAt=219 payload=HEARTBEAT
+t=210  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=210  DEBUG MSG_SCHED      N6         to=N2 deliverAt=214 payload=HEARTBEAT
+t=210  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=210  DEBUG MSG_SCHED      N6         to=N3 deliverAt=216 payload=HEARTBEAT
+t=210  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=210  DEBUG MSG_SCHED      N6         to=N4 deliverAt=218 payload=HEARTBEAT
+t=210  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=210  DEBUG MSG_SCHED      N6         to=N5 deliverAt=220 payload=HEARTBEAT
+t=210  DEBUG TIMER_SET      N6         fireAt=220 timer=heartbeat
+t=212  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=213  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=214  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=214  DEBUG TIMER_SET      N2         fireAt=235 timer=leaderLost
+t=215  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=215  DEBUG TIMER_SET      N0         fireAt=236 timer=leaderLost
+t=216  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=216  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=216  DEBUG TIMER_SET      N3         fireAt=237 timer=leaderLost
+t=217  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=218  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=218  DEBUG TIMER_SET      N4         fireAt=239 timer=leaderLost
+t=219  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=219  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=219  DEBUG TIMER_SET      N1         fireAt=240 timer=leaderLost
+t=220  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=220  DEBUG TIMER_SET      N5         fireAt=241 timer=leaderLost
+t=220  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=220  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=220  DEBUG MSG_SCHED      N6         to=N0 deliverAt=226 payload=HEARTBEAT
+t=220  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=220  DEBUG MSG_SCHED      N6         to=N1 deliverAt=225 payload=HEARTBEAT
+t=220  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=220  DEBUG MSG_SCHED      N6         to=N2 deliverAt=226 payload=HEARTBEAT
+t=220  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=220  DEBUG MSG_SCHED      N6         to=N3 deliverAt=228 payload=HEARTBEAT
+t=220  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=220  DEBUG MSG_SCHED      N6         to=N4 deliverAt=229 payload=HEARTBEAT
+t=220  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=220  DEBUG MSG_SCHED      N6         to=N5 deliverAt=227 payload=HEARTBEAT
+t=220  DEBUG TIMER_SET      N6         fireAt=230 timer=heartbeat
+t=221  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=225  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=225  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=225  DEBUG TIMER_SET      N1         fireAt=246 timer=leaderLost
+t=226  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=226  DEBUG TIMER_SET      N0         fireAt=247 timer=leaderLost
+t=226  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=226  DEBUG TIMER_SET      N2         fireAt=247 timer=leaderLost
+t=227  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=227  DEBUG TIMER_SET      N5         fireAt=248 timer=leaderLost
+t=228  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=228  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=228  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=228  DEBUG TIMER_SET      N3         fireAt=249 timer=leaderLost
+t=229  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=229  DEBUG TIMER_SET      N4         fireAt=250 timer=leaderLost
+t=230  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=230  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=230  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=230  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=230  DEBUG MSG_SCHED      N6         to=N0 deliverAt=235 payload=HEARTBEAT
+t=230  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=230  DEBUG MSG_SCHED      N6         to=N1 deliverAt=234 payload=HEARTBEAT
+t=230  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=230  DEBUG MSG_SCHED      N6         to=N2 deliverAt=235 payload=HEARTBEAT
+t=230  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=230  DEBUG MSG_SCHED      N6         to=N3 deliverAt=238 payload=HEARTBEAT
+t=230  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=230  DEBUG MSG_SCHED      N6         to=N4 deliverAt=231 payload=HEARTBEAT
+t=230  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=230  DEBUG MSG_SCHED      N6         to=N5 deliverAt=237 payload=HEARTBEAT
+t=230  DEBUG TIMER_SET      N6         fireAt=240 timer=heartbeat
+t=231  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=231  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=231  DEBUG TIMER_SET      N4         fireAt=252 timer=leaderLost
+t=234  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=234  DEBUG TIMER_SET      N1         fireAt=255 timer=leaderLost
+t=235  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=235  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=235  DEBUG TIMER_SET      N0         fireAt=256 timer=leaderLost
+t=235  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=235  DEBUG TIMER_SET      N2         fireAt=256 timer=leaderLost
+t=236  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=237  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=237  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=237  DEBUG TIMER_SET      N5         fireAt=258 timer=leaderLost
+t=238  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=238  DEBUG TIMER_SET      N3         fireAt=259 timer=leaderLost
+t=239  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=240  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=240  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=240  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=240  DEBUG MSG_SCHED      N6         to=N0 deliverAt=247 payload=HEARTBEAT
+t=240  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=240  DEBUG MSG_SCHED      N6         to=N1 deliverAt=248 payload=HEARTBEAT
+t=240  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=240  DEBUG MSG_SCHED      N6         to=N2 deliverAt=243 payload=HEARTBEAT
+t=240  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=240  DEBUG MSG_SCHED      N6         to=N3 deliverAt=245 payload=HEARTBEAT
+t=240  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=240  DEBUG MSG_SCHED      N6         to=N4 deliverAt=244 payload=HEARTBEAT
+t=240  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=240  DEBUG MSG_SCHED      N6         to=N5 deliverAt=250 payload=HEARTBEAT
+t=240  DEBUG TIMER_SET      N6         fireAt=250 timer=heartbeat
+t=241  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=243  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=243  DEBUG TIMER_SET      N2         fireAt=264 timer=leaderLost
+t=244  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=244  DEBUG TIMER_SET      N4         fireAt=265 timer=leaderLost
+t=245  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=245  DEBUG TIMER_SET      N3         fireAt=266 timer=leaderLost
+t=246  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=247  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=247  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=247  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=247  DEBUG TIMER_SET      N0         fireAt=268 timer=leaderLost
+t=248  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=248  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=248  DEBUG TIMER_SET      N1         fireAt=269 timer=leaderLost
+t=249  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=250  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=250  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=250  DEBUG TIMER_SET      N5         fireAt=271 timer=leaderLost
+t=250  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=250  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=250  DEBUG MSG_SCHED      N6         to=N0 deliverAt=258 payload=HEARTBEAT
+t=250  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=250  DEBUG MSG_SCHED      N6         to=N1 deliverAt=259 payload=HEARTBEAT
+t=250  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=250  DEBUG MSG_SCHED      N6         to=N2 deliverAt=260 payload=HEARTBEAT
+t=250  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=250  DEBUG MSG_SCHED      N6         to=N3 deliverAt=258 payload=HEARTBEAT
+t=250  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=250  DEBUG MSG_SCHED      N6         to=N4 deliverAt=259 payload=HEARTBEAT
+t=250  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=250  DEBUG MSG_SCHED      N6         to=N5 deliverAt=259 payload=HEARTBEAT
+t=250  DEBUG TIMER_SET      N6         fireAt=260 timer=heartbeat
+t=252  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=255  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=256  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=256  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=258  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=258  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=258  DEBUG TIMER_SET      N0         fireAt=279 timer=leaderLost
+t=258  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=258  DEBUG TIMER_SET      N3         fireAt=279 timer=leaderLost
+t=259  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=259  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=259  DEBUG TIMER_SET      N1         fireAt=280 timer=leaderLost
+t=259  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=259  DEBUG TIMER_SET      N4         fireAt=280 timer=leaderLost
+t=259  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=259  DEBUG TIMER_SET      N5         fireAt=280 timer=leaderLost
+t=260  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=260  DEBUG TIMER_SET      N2         fireAt=281 timer=leaderLost
+t=260  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=260  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=260  DEBUG MSG_SCHED      N6         to=N0 deliverAt=262 payload=HEARTBEAT
+t=260  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=260  DEBUG MSG_SCHED      N6         to=N1 deliverAt=262 payload=HEARTBEAT
+t=260  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=260  DEBUG MSG_SCHED      N6         to=N2 deliverAt=266 payload=HEARTBEAT
+t=260  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=260  DEBUG MSG_SCHED      N6         to=N3 deliverAt=266 payload=HEARTBEAT
+t=260  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=260  DEBUG MSG_SCHED      N6         to=N4 deliverAt=266 payload=HEARTBEAT
+t=260  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=260  DEBUG MSG_SCHED      N6         to=N5 deliverAt=265 payload=HEARTBEAT
+t=260  DEBUG TIMER_SET      N6         fireAt=270 timer=heartbeat
+t=262  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=262  DEBUG TIMER_SET      N0         fireAt=283 timer=leaderLost
+t=262  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=262  DEBUG TIMER_SET      N1         fireAt=283 timer=leaderLost
+t=264  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=265  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=265  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=265  DEBUG TIMER_SET      N5         fireAt=286 timer=leaderLost
+t=266  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=266  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=266  DEBUG TIMER_SET      N2         fireAt=287 timer=leaderLost
+t=266  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=266  DEBUG TIMER_SET      N3         fireAt=287 timer=leaderLost
+t=266  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=266  DEBUG TIMER_SET      N4         fireAt=287 timer=leaderLost
+t=268  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=269  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=270  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=270  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=270  DEBUG MSG_SCHED      N6         to=N0 deliverAt=279 payload=HEARTBEAT
+t=270  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=270  DEBUG MSG_SCHED      N6         to=N1 deliverAt=277 payload=HEARTBEAT
+t=270  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=270  DEBUG MSG_SCHED      N6         to=N2 deliverAt=273 payload=HEARTBEAT
+t=270  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=270  DEBUG MSG_SCHED      N6         to=N3 deliverAt=279 payload=HEARTBEAT
+t=270  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=270  DEBUG MSG_SCHED      N6         to=N4 deliverAt=276 payload=HEARTBEAT
+t=270  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=270  DEBUG MSG_SCHED      N6         to=N5 deliverAt=275 payload=HEARTBEAT
+t=270  DEBUG TIMER_SET      N6         fireAt=280 timer=heartbeat
+t=271  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=273  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=273  DEBUG TIMER_SET      N2         fireAt=294 timer=leaderLost
+t=275  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=275  DEBUG TIMER_SET      N5         fireAt=296 timer=leaderLost
+t=276  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=276  DEBUG TIMER_SET      N4         fireAt=297 timer=leaderLost
+t=277  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=277  DEBUG TIMER_SET      N1         fireAt=298 timer=leaderLost
+t=279  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=279  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=279  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=279  DEBUG TIMER_SET      N0         fireAt=300 timer=leaderLost
+t=279  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=279  DEBUG TIMER_SET      N3         fireAt=300 timer=leaderLost
+t=280  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=280  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=280  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=280  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=280  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=280  DEBUG MSG_SCHED      N6         to=N0 deliverAt=285 payload=HEARTBEAT
+t=280  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=280  DEBUG MSG_SCHED      N6         to=N1 deliverAt=283 payload=HEARTBEAT
+t=280  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=280  DEBUG MSG_SCHED      N6         to=N2 deliverAt=288 payload=HEARTBEAT
+t=280  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=280  DEBUG MSG_SCHED      N6         to=N3 deliverAt=288 payload=HEARTBEAT
+t=280  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=280  DEBUG MSG_SCHED      N6         to=N4 deliverAt=290 payload=HEARTBEAT
+t=280  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=280  DEBUG MSG_SCHED      N6         to=N5 deliverAt=282 payload=HEARTBEAT
+t=280  DEBUG TIMER_SET      N6         fireAt=290 timer=heartbeat
+t=281  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=282  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=282  DEBUG TIMER_SET      N5         fireAt=303 timer=leaderLost
+t=283  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=283  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=283  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=283  DEBUG TIMER_SET      N1         fireAt=304 timer=leaderLost
+t=285  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=285  DEBUG TIMER_SET      N0         fireAt=306 timer=leaderLost
+t=286  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=287  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=287  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=287  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=288  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=288  DEBUG TIMER_SET      N2         fireAt=309 timer=leaderLost
+t=288  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=288  DEBUG TIMER_SET      N3         fireAt=309 timer=leaderLost
+t=290  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=290  DEBUG TIMER_SET      N4         fireAt=311 timer=leaderLost
+t=290  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=290  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=290  DEBUG MSG_SCHED      N6         to=N0 deliverAt=292 payload=HEARTBEAT
+t=290  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=290  DEBUG MSG_SCHED      N6         to=N1 deliverAt=300 payload=HEARTBEAT
+t=290  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=290  DEBUG MSG_SCHED      N6         to=N2 deliverAt=296 payload=HEARTBEAT
+t=290  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=290  DEBUG MSG_SCHED      N6         to=N3 deliverAt=296 payload=HEARTBEAT
+t=290  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=290  DEBUG MSG_SCHED      N6         to=N4 deliverAt=291 payload=HEARTBEAT
+t=290  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=290  DEBUG MSG_SCHED      N6         to=N5 deliverAt=297 payload=HEARTBEAT
+t=290  DEBUG TIMER_SET      N6         fireAt=300 timer=heartbeat
+t=291  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT
+t=291  DEBUG TIMER_SET      N4         fireAt=312 timer=leaderLost
+t=292  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT
+t=292  DEBUG TIMER_SET      N0         fireAt=313 timer=leaderLost
+t=294  DEBUG TIMER_DISCARD  N2         reason=restarted timer=leaderLost
+t=296  DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderLost
+t=296  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT
+t=296  DEBUG TIMER_SET      N2         fireAt=317 timer=leaderLost
+t=296  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
+t=296  DEBUG TIMER_SET      N3         fireAt=317 timer=leaderLost
+t=297  DEBUG TIMER_DISCARD  N4         reason=restarted timer=leaderLost
+t=297  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT
+t=297  DEBUG TIMER_SET      N5         fireAt=318 timer=leaderLost
+t=298  DEBUG TIMER_DISCARD  N1         reason=restarted timer=leaderLost
+t=300  DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderLost
+t=300  DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderLost
+t=300  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT
+t=300  DEBUG TIMER_SET      N1         fireAt=321 timer=leaderLost
+t=300  INFO  TIMER_FIRE     N6         timer=heartbeat
+t=300  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT
+t=300  DEBUG MSG_SCHED      N6         to=N0 deliverAt=305 payload=HEARTBEAT
+t=300  DEBUG MSG_SEND       N6         to=N1 payload=HEARTBEAT
+t=300  DEBUG MSG_SCHED      N6         to=N1 deliverAt=308 payload=HEARTBEAT
+t=300  DEBUG MSG_SEND       N6         to=N2 payload=HEARTBEAT
+t=300  DEBUG MSG_SCHED      N6         to=N2 deliverAt=307 payload=HEARTBEAT
+t=300  DEBUG MSG_SEND       N6         to=N3 payload=HEARTBEAT
+t=300  DEBUG MSG_SCHED      N6         to=N3 deliverAt=304 payload=HEARTBEAT
+t=300  DEBUG MSG_SEND       N6         to=N4 payload=HEARTBEAT
+t=300  DEBUG MSG_SCHED      N6         to=N4 deliverAt=310 payload=HEARTBEAT
+t=300  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT
+t=300  DEBUG MSG_SCHED      N6         to=N5 deliverAt=303 payload=HEARTBEAT
+t=300  DEBUG TIMER_SET      N6         fireAt=310 timer=heartbeat
+t=300  INFO  SIM_END        SIMULATOR  steps=499

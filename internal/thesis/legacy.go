@@ -86,7 +86,9 @@ func ElectionOutcome(sim *core.Simulator, algo string) ElectionResult {
 	var leader core.NodeID
 	switch algo {
 	case "bully":
-		leader = bully.LeaderID(sim, ids)
+		if ls := bully.Leaders(sim, ids); len(ls) > 0 {
+			leader = ls[0]
+		}
 	case "raft", "raft_pvcq":
 		leader = raft.LeaderID(sim, ids)
 	}
@@ -96,10 +98,21 @@ func ElectionOutcome(sim *core.Simulator, algo string) ElectionResult {
 	}
 	correctCount := 0
 	if algo == "bully" {
-		_, count, total := bully.AgreedLeader(sim, ids)
-		correctCount = total
-		if total > 0 {
-			r.LeaderAgreement = float64(count) / float64(total)
+		votes, max := map[core.NodeID]int{}, 0
+		for _, id := range ids {
+			if !sim.IsCorrect(id) {
+				continue
+			}
+			correctCount++
+			if l := bully.Leader(sim, id); l != "" {
+				votes[l]++
+				if votes[l] > max {
+					max = votes[l]
+				}
+			}
+		}
+		if correctCount > 0 {
+			r.LeaderAgreement = float64(max) / float64(correctCount)
 		}
 	} else {
 		current := raft.CurrentLeader
@@ -131,7 +144,7 @@ func ElectionOutcome(sim *core.Simulator, algo string) ElectionResult {
 		var cv []any
 		switch algo {
 		case "bully":
-			cv = bully.Committed(sim, id)
+			cv = nil // Bully elects a leader, it does not replicate values
 		case "raft", "raft_pvcq":
 			cv = raft.Committed(sim, id)
 		}
