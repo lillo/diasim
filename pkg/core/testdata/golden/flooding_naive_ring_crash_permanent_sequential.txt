@@ -28,35 +28,35 @@ t=0    INFO  OUTPUT         N0         deliver=x
 t=0    DEBUG MSG_SEND       N0         to=N1 payload=NAIVE_FLOOD(x)
 t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=2 payload=NAIVE_FLOOD(x)
 t=0    DEBUG MSG_SEND       N0         to=N6 payload=NAIVE_FLOOD(x)
-t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=5 payload=NAIVE_FLOOD(x)
+t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=1 payload=NAIVE_FLOOD(x)
 t=0    INFO  NODE_START     N1         node initialised
 t=0    INFO  NODE_START     N2         node initialised
 t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=1    INFO  MSG_DELIVER    N6         from=N0 payload=NAIVE_FLOOD(x)
+t=1    INFO  OUTPUT         N6         deliver=x
+t=1    DEBUG MSG_SEND       N6         to=N5 payload=NAIVE_FLOOD(x)
+t=1    DEBUG MSG_SCHED      N6         to=N5 deliverAt=9 payload=NAIVE_FLOOD(x)
 t=2    INFO  MSG_DELIVER    N1         from=N0 payload=NAIVE_FLOOD(x)
 t=2    INFO  OUTPUT         N1         deliver=x
 t=2    DEBUG MSG_SEND       N1         to=N2 payload=NAIVE_FLOOD(x)
-t=2    DEBUG MSG_SCHED      N1         to=N2 deliverAt=12 payload=NAIVE_FLOOD(x)
+t=2    DEBUG MSG_SCHED      N1         to=N2 deliverAt=10 payload=NAIVE_FLOOD(x)
 t=3    WARN  NODE_CRASH     N1         node crashed
 t=3    WARN  NODE_CRASH     N2         node crashed
-t=5    INFO  MSG_DELIVER    N6         from=N0 payload=NAIVE_FLOOD(x)
-t=5    INFO  OUTPUT         N6         deliver=x
-t=5    DEBUG MSG_SEND       N6         to=N5 payload=NAIVE_FLOOD(x)
-t=5    DEBUG MSG_SCHED      N6         to=N5 deliverAt=7 payload=NAIVE_FLOOD(x)
-t=7    INFO  MSG_DELIVER    N5         from=N6 payload=NAIVE_FLOOD(x)
-t=7    INFO  OUTPUT         N5         deliver=x
-t=7    DEBUG MSG_SEND       N5         to=N4 payload=NAIVE_FLOOD(x)
-t=7    DEBUG MSG_SCHED      N5         to=N4 deliverAt=11 payload=NAIVE_FLOOD(x)
+t=9    INFO  MSG_DELIVER    N5         from=N6 payload=NAIVE_FLOOD(x)
+t=9    INFO  OUTPUT         N5         deliver=x
+t=9    DEBUG MSG_SEND       N5         to=N4 payload=NAIVE_FLOOD(x)
+t=9    DEBUG MSG_SCHED      N5         to=N4 deliverAt=11 payload=NAIVE_FLOOD(x)
+t=10   WARN  MSG_DROP       N2         from=N1 reason=node crashed
 t=11   INFO  MSG_DELIVER    N4         from=N5 payload=NAIVE_FLOOD(x)
 t=11   INFO  OUTPUT         N4         deliver=x
 t=11   DEBUG MSG_SEND       N4         to=N3 payload=NAIVE_FLOOD(x)
 t=11   DEBUG MSG_SCHED      N4         to=N3 deliverAt=15 payload=NAIVE_FLOOD(x)
-t=12   WARN  MSG_DROP       N2         from=N1 reason=node crashed
 t=15   INFO  MSG_DELIVER    N3         from=N4 payload=NAIVE_FLOOD(x)
 t=15   INFO  OUTPUT         N3         deliver=x
 t=15   DEBUG MSG_SEND       N3         to=N2 payload=NAIVE_FLOOD(x)
-t=15   DEBUG MSG_SCHED      N3         to=N2 deliverAt=18 payload=NAIVE_FLOOD(x)
-t=18   WARN  MSG_DROP       N2         from=N3 reason=node crashed
-t=18   INFO  SIM_END        SIMULATOR  steps=16
+t=15   DEBUG MSG_SCHED      N3         to=N2 deliverAt=19 payload=NAIVE_FLOOD(x)
+t=19   WARN  MSG_DROP       N2         from=N3 reason=node crashed
+t=19   INFO  SIM_END        SIMULATOR  steps=16

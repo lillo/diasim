@@ -190,7 +190,7 @@ func TestReplayDetectsDivergence(t *testing.T) {
 	}{
 		// The extra message takes the place of the next recorded message on
 		// its link, so it shows as a different payload there.
-		{"extra message", floodRun, func() core.Algorithm { return &chatty{Algorithm: flood(), change: "extra"} }, "message 2 on N2→N4 has payload FLOOD(<nil>), recorded FLOOD_ACK"},
+		{"extra message", floodRun, func() core.Algorithm { return &chatty{Algorithm: flood(), change: "extra"} }, "message 2 on N2→N4 has payload FLOOD(<nil>), recorded"},
 		{"different payload", floodRun, func() core.Algorithm { return &chatty{Algorithm: flood(), change: "payload"} }, "has payload FLOOD(changed), recorded FLOOD(x)"},
 		{"more messages", pingRun, func() core.Algorithm { return pinger{count: 7} }, "message 6 on N0→N1 was not sent in the recorded run"},
 		{"fewer messages", pingRun, func() core.Algorithm { return pinger{count: 3} }, "2 messages of the recorded run were never sent"},

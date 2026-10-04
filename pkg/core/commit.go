@@ -1,7 +1,5 @@
 package core
 
-import "math/rand"
-
 // The semantics of a node event is the same in both engines: the handler
 // runs (compute), then its outcome is logged and its actions are carried out
 // (commit). This file holds that shared semantics; the engines differ only
@@ -100,7 +98,6 @@ type committer struct {
 	delay         DelayModel
 	failed        map[[2]NodeID]bool
 	adversary     ByzantineAdversary // nil if no Byzantine adversary is configured
-	rng           *rand.Rand         // the adversary's random stream
 	checkPayloads bool
 	// schedule queues an event created by the commit (a message to deliver
 	// or a timer to fire); the engine routes it.
@@ -152,7 +149,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 		var intercepted []Action
 		for _, a := range actions {
 			if a.Type == ActionSend {
-				modified := c.adversary.InterceptSend(from, a, neighbors, c.rng)
+				modified := c.adversary.InterceptSend(from, a, neighbors, n.adversaryRand())
 				for _, ma := range modified {
 					c.log.byzantineSend(cs, t, ma.SendTo, ma.Payload)
 				}
@@ -195,6 +192,8 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 					continue
 				}
 				delay = d
+			} else if rd, ok := c.delay.(RandomDelay); ok {
+				delay = rd.RandomDelay(n.delayRand(), from, to, a.Payload)
 			} else {
 				delay = c.delay.Delay(from, to, a.Payload)
 			}

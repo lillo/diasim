@@ -21,8 +21,8 @@ node N6 status=ALIVE byzantine=false restarts=0
   naive_received = true
   naive_value = x
 --- trace
-t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=5 payload=NAIVE_FLOOD(x)
-t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=8 payload=NAIVE_FLOOD(x)
+t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=2 payload=NAIVE_FLOOD(x)
+t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=1 payload=NAIVE_FLOOD(x)
 t=0    DEBUG MSG_SEND       N0         to=N1 payload=NAIVE_FLOOD(x)
 t=0    DEBUG MSG_SEND       N0         to=N6 payload=NAIVE_FLOOD(x)
 t=0    INFO  NODE_START     N0         node initialised
@@ -36,31 +36,31 @@ t=0    INFO  OUTPUT         N0         deliver=x
 t=0    INFO  RUN            SIMULATOR  seed=3 mode=parallel nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine
-t=14   DEBUG MSG_SCHED      N4         to=N5 deliverAt=15 payload=NAIVE_FLOOD(x)
-t=14   DEBUG MSG_SCHED      N5         to=N4 deliverAt=19 payload=NAIVE_FLOOD(x)
-t=14   DEBUG MSG_SEND       N4         to=N5 payload=NAIVE_FLOOD(x)
-t=14   DEBUG MSG_SEND       N5         to=N4 payload=NAIVE_FLOOD(x)
-t=14   INFO  MSG_DELIVER    N4         from=N3 payload=NAIVE_FLOOD(x)
-t=14   INFO  MSG_DELIVER    N5         from=N6 payload=NAIVE_FLOOD(x)
-t=14   INFO  OUTPUT         N4         deliver=x
-t=14   INFO  OUTPUT         N5         deliver=x
-t=14   WARN  BYZ_SEND       N5         to=N4 payload=NAIVE_FLOOD(x) (adversary-controlled)
-t=15   INFO  MSG_DELIVER    N5         from=N4 payload=NAIVE_FLOOD(x)
-t=19   INFO  MSG_DELIVER    N4         from=N5 payload=NAIVE_FLOOD(x)
-t=19   INFO  SIM_END        SIMULATOR  steps=15
-t=5    DEBUG MSG_SCHED      N1         to=N2 deliverAt=6 payload=NAIVE_FLOOD(x)
-t=5    DEBUG MSG_SEND       N1         to=N2 payload=NAIVE_FLOOD(x)
-t=5    INFO  MSG_DELIVER    N1         from=N0 payload=NAIVE_FLOOD(x)
-t=5    INFO  OUTPUT         N1         deliver=x
-t=6    DEBUG MSG_SCHED      N2         to=N3 deliverAt=8 payload=NAIVE_FLOOD(x)
-t=6    DEBUG MSG_SEND       N2         to=N3 payload=NAIVE_FLOOD(x)
-t=6    INFO  MSG_DELIVER    N2         from=N1 payload=NAIVE_FLOOD(x)
-t=6    INFO  OUTPUT         N2         deliver=x
-t=8    DEBUG MSG_SCHED      N3         to=N4 deliverAt=14 payload=NAIVE_FLOOD(x)
-t=8    DEBUG MSG_SCHED      N6         to=N5 deliverAt=14 payload=NAIVE_FLOOD(x)
-t=8    DEBUG MSG_SEND       N3         to=N4 payload=NAIVE_FLOOD(x)
-t=8    DEBUG MSG_SEND       N6         to=N5 payload=NAIVE_FLOOD(x)
-t=8    INFO  MSG_DELIVER    N3         from=N2 payload=NAIVE_FLOOD(x)
-t=8    INFO  MSG_DELIVER    N6         from=N0 payload=NAIVE_FLOOD(x)
-t=8    INFO  OUTPUT         N3         deliver=x
-t=8    INFO  OUTPUT         N6         deliver=x
+t=1    DEBUG MSG_SCHED      N6         to=N5 deliverAt=9 payload=NAIVE_FLOOD(x)
+t=1    DEBUG MSG_SEND       N6         to=N5 payload=NAIVE_FLOOD(x)
+t=1    INFO  MSG_DELIVER    N6         from=N0 payload=NAIVE_FLOOD(x)
+t=1    INFO  OUTPUT         N6         deliver=x
+t=10   DEBUG MSG_SCHED      N2         to=N3 deliverAt=14 payload=NAIVE_FLOOD(x)
+t=10   DEBUG MSG_SEND       N2         to=N3 payload=NAIVE_FLOOD(x)
+t=10   INFO  MSG_DELIVER    N2         from=N1 payload=NAIVE_FLOOD(x)
+t=10   INFO  OUTPUT         N2         deliver=x
+t=11   INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=14   DEBUG MSG_SCHED      N3         to=N4 deliverAt=18 payload=NAIVE_FLOOD(x)
+t=14   DEBUG MSG_SEND       N3         to=N4 payload=NAIVE_FLOOD(x)
+t=14   INFO  MSG_DELIVER    N3         from=N2 payload=NAIVE_FLOOD(x)
+t=14   INFO  OUTPUT         N3         deliver=x
+t=18   DEBUG MSG_SCHED      N4         to=N5 deliverAt=22 payload=NAIVE_FLOOD(x)
+t=18   DEBUG MSG_SEND       N4         to=N5 payload=NAIVE_FLOOD(x)
+t=18   INFO  MSG_DELIVER    N4         from=N3 payload=NAIVE_FLOOD(x)
+t=18   INFO  OUTPUT         N4         deliver=x
+t=2    DEBUG MSG_SCHED      N1         to=N2 deliverAt=10 payload=NAIVE_FLOOD(x)
+t=2    DEBUG MSG_SEND       N1         to=N2 payload=NAIVE_FLOOD(x)
+t=2    INFO  MSG_DELIVER    N1         from=N0 payload=NAIVE_FLOOD(x)
+t=2    INFO  OUTPUT         N1         deliver=x
+t=22   INFO  MSG_DELIVER    N5         from=N4 payload=NAIVE_FLOOD(x)
+t=22   INFO  SIM_END        SIMULATOR  steps=15
+t=9    DEBUG MSG_SCHED      N5         to=N4 deliverAt=11 payload=evil
+t=9    DEBUG MSG_SEND       N5         to=N4 payload=evil
+t=9    INFO  MSG_DELIVER    N5         from=N6 payload=NAIVE_FLOOD(x)
+t=9    INFO  OUTPUT         N5         deliver=x
+t=9    WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)

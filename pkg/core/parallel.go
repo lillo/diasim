@@ -2,7 +2,6 @@ package core
 
 import (
 	"math"
-	"math/rand"
 	"sync"
 	"sync/atomic"
 )
@@ -35,27 +34,16 @@ func (s *Simulator) runParallel() int {
 
 	// ── Create LPs ────────────────────────────────────────────────────────
 	lps := make(map[NodeID]*logicalProcess, numNodes)
-	for i, id := range s.cfg.Nodes {
+	for _, id := range s.cfg.Nodes {
 		// Per-LP lookahead: only the outgoing links of this node.
 		lpLA := make(map[NodeID]int64)
 		for _, nb := range s.cfg.Topology.Neighbors(id) {
 			lpLA[nb] = lookaheadTable[[2]NodeID{id, nb}]
 		}
 
-		// Per-LP delay model: SeededDelay contains a shared *rand.Rand that
-		// is not goroutine-safe. Each LP gets its own copy with an independent
-		// RNG derived from the simulation seed + LP index, ensuring no data
-		// race while preserving reproducibility per-LP.
-		// FixedDelay and PerLinkDelay are read-only after resolution, so they
-		// can be shared safely.
+		// Delay models are read-only during the run: random delays are drawn
+		// from the sending node's own stream, which only its LP uses.
 		lpDelay := s.cfg.Delay
-		if sd, ok := s.cfg.Delay.(*SeededDelay); ok {
-			lpDelay = &SeededDelay{
-				Min: sd.Min,
-				Max: sd.Max,
-				rng: rand.New(rand.NewSource(s.cfg.Seed + int64(i) + 1)),
-			}
-		}
 
 		lp := newLogicalProcess(
 			id,
@@ -70,13 +58,9 @@ func (s *Simulator) runParallel() int {
 		lp.commit.checkPayloads = s.cfg.CheckPayloadIsolation
 		lp.maxTime = s.cfg.MaxTime
 		lp.commit.replay = s.replay
-		// Byzantine adversary: each LP gets its own RNG (not goroutine-safe
-		// to share), derived from the seed and the LP index with an offset
-		// distinct from the delay streams. To be replaced by the
-		// per-component streams of roadmap item C2.
-		if s.cfg.Byzantine != nil && s.cfg.Byzantine.Adversary != nil {
+		// The adversary draws from each Byzantine node's own stream.
+		if s.cfg.Byzantine != nil {
 			lp.commit.adversary = s.cfg.Byzantine.Adversary
-			lp.commit.rng = rand.New(rand.NewSource(s.cfg.Seed + int64(numNodes) + int64(i) + 1))
 		}
 		lps[id] = lp
 	}

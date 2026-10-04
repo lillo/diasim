@@ -2,7 +2,6 @@ package core
 
 import (
 	"io"
-	"math/rand"
 	"os"
 	"sort"
 )
@@ -29,9 +28,14 @@ type SimConfig struct {
 	Topology  TopologyReader
 	Algorithm Algorithm
 	Delay     DelayModel
-	Seed      int64
-	Failures  *FailureConfig
-	Byzantine *ByzantineConfig
+	// Seed identifies the scenario and Replication the independent
+	// repetition of it: every random stream of the run is derived from both
+	// (see streams.go). To repeat an experiment, keep the seed and vary the
+	// replication.
+	Seed        int64
+	Replication int
+	Failures    *FailureConfig
+	Byzantine   *ByzantineConfig
 	// ScheduledCrashes maps node IDs to the logical time at which they
 	// permanently crash. Used for deterministic failure injection in benchmarks.
 	ScheduledCrashes map[NodeID]int64
@@ -93,7 +97,7 @@ type Simulator struct {
 	seqGen int64
 	time   int64
 	steps  int
-	rng    *rand.Rand
+	rs     streams // the random streams of the run
 	failed map[[2]NodeID]bool
 	log    *Logger
 	commit *committer // commit phase of the sequential engine
@@ -101,18 +105,16 @@ type Simulator struct {
 }
 
 func New(cfg SimConfig) *Simulator {
-	rng := rand.New(rand.NewSource(cfg.Seed))
+	rs := newStreams(cfg.Seed, cfg.Replication)
 
 	if cfg.Delay == nil {
 		cfg.Delay = &FixedDelay{Min: 1, Max: 1}
 	}
 	switch d := cfg.Delay.(type) {
 	case *FixedDelay:
-		d.resolve(rng)
+		d.resolve(rs.rand(streamStaticDelay, ""))
 	case *PerLinkDelay:
-		d.resolve(cfg.Topology, cfg.Nodes, rng)
-	case *SeededDelay:
-		d.init(rng)
+		d.resolve(cfg.Topology, cfg.Nodes, rs.rand(streamStaticDelay, ""))
 	}
 
 	out := cfg.LogOutput
@@ -124,7 +126,7 @@ func New(cfg SimConfig) *Simulator {
 		cfg:    cfg,
 		nodes:  make(map[NodeID]*Node),
 		queue:  newEventQueue(),
-		rng:    rng,
+		rs:     rs,
 		failed: make(map[[2]NodeID]bool),
 		log:    newLogger(out, cfg.LogLevel, !cfg.DiscardTrace, cfg.Trace),
 	}
@@ -136,10 +138,11 @@ func New(cfg SimConfig) *Simulator {
 
 	for _, id := range cfg.Nodes {
 		s.nodes[id] = newNode(id, cfg.Topology, nil)
+		s.nodes[id].rnd.src = rs
 	}
 	s.commit = &committer{
 		log: s.log, topo: cfg.Topology, delay: cfg.Delay, failed: s.failed,
-		rng: rng, checkPayloads: cfg.CheckPayloadIsolation, schedule: s.queue.Push,
+		checkPayloads: cfg.CheckPayloadIsolation, schedule: s.queue.Push,
 		replay: s.replay,
 	}
 	if cfg.Byzantine != nil {
@@ -242,6 +245,7 @@ func sortedNodeIDs(m map[NodeID]int64) []NodeID {
 func (s *Simulator) Logger() *Logger { return s.log }
 
 func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
+	rng := s.rs.rand(streamFailures, "")
 	firstAt := fc.FirstFailureAfter
 	if firstAt < 1 {
 		firstAt = 1
@@ -259,19 +263,19 @@ func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
 		if durMax == durMin {
 			return durMin
 		}
-		return durMin + s.rng.Int63n(durMax-durMin+1)
+		return durMin + rng.Int63n(durMax-durMin+1)
 	}
 
 	if fc.NodeFailureRate > 0 {
 		ids := make([]NodeID, len(s.cfg.Nodes))
 		copy(ids, s.cfg.Nodes)
 		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-		s.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+		rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 
 		count := int(float64(len(ids)) * fc.NodeFailureRate)
 		for i := 0; i < count; i++ {
 			id := ids[i]
-			crashAt := firstAt + s.rng.Int63n(10) + 1
+			crashAt := firstAt + rng.Int63n(10) + 1
 			recoverAt := crashAt + randDuration()
 			s.scheduleFailure(&event{Time: crashAt, Type: evCrash, NodeID: id})
 			s.scheduleFailure(&event{Time: recoverAt, Type: evNodeRecover, NodeID: id})
@@ -292,12 +296,12 @@ func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
 			}
 			return edges[i].to < edges[j].to
 		})
-		s.rng.Shuffle(len(edges), func(i, j int) { edges[i], edges[j] = edges[j], edges[i] })
+		rng.Shuffle(len(edges), func(i, j int) { edges[i], edges[j] = edges[j], edges[i] })
 
 		count := int(float64(len(edges)) * fc.LinkFailureRate)
 		for i := 0; i < count; i++ {
 			e := edges[i]
-			failAt := firstAt + s.rng.Int63n(10) + 1
+			failAt := firstAt + rng.Int63n(10) + 1
 			recoverAt := failAt + randDuration()
 			s.scheduleFailure(&event{Time: failAt, Type: evLinkFail, LinkFrom: e.from, LinkTo: e.to})
 			s.scheduleFailure(&event{Time: recoverAt, Type: evLinkRecover, LinkFrom: e.from, LinkTo: e.to})
@@ -306,6 +310,7 @@ func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
 }
 
 func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
+	rng := s.rs.rand(streamByzantine, "")
 	if len(bc.FixedByzantineNodes) > 0 {
 		for _, id := range bc.FixedByzantineNodes {
 			if n, ok := s.nodes[id]; ok {
@@ -323,7 +328,7 @@ func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 	ids := make([]NodeID, len(s.cfg.Nodes))
 	copy(ids, s.cfg.Nodes)
 	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	s.rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+	rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 
 	count := int(float64(len(ids)) * bc.ByzantineNodeRate)
 	for i := 0; i < count; i++ {

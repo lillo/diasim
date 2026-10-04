@@ -547,3 +547,100 @@ func TestStopWhenAndMarks(t *testing.T) {
 		})
 	}
 }
+
+// ── Random streams (C2) ──────────────────────────────────────────────────────
+
+// randomWalker: every node draws from n.Rand at start and at each tick, and
+// sends its draws around.
+type randomWalker struct {
+	j     *journal
+	extra map[core.NodeID]int // draws to waste at start, per node
+}
+
+func (a *randomWalker) OnStart(n *core.Node) {
+	for i := 0; i < a.extra[n.ID()]; i++ {
+		n.Rand().Int63()
+	}
+	a.j.add(n, "%d", n.Rand().Intn(1000))
+	n.SetTimer(1 + n.Rand().Int63n(5))
+}
+
+func (a *randomWalker) OnMessage(*core.Node, core.Message) {}
+
+func (a *randomWalker) OnTick(n *core.Node) {
+	v := n.Rand().Intn(1000)
+	a.j.add(n, "%d", v)
+	n.Broadcast(v)
+	if n.Now() < 20 {
+		n.SetTimer(1 + n.Rand().Int63n(5))
+	}
+}
+
+func TestNodeRand(t *testing.T) {
+	ids := nodeIDs("A", "B", "C", "D")
+	run := func(mode core.ExecutionMode, seed int64, rep int, extra map[core.NodeID]int) (*journal, *core.Simulator) {
+		j := &journal{}
+		sim := runScripted(mode, ids, &randomWalker{j: j, extra: extra}, func(c *core.SimConfig) {
+			c.Seed, c.Replication, c.Delay = seed, rep, &core.SeededDelay{Min: 1, Max: 9}
+			c.Failures = &core.FailureConfig{NodeFailureRate: 0.5, FailureDurationMin: 3, FailureDurationMax: 6, FirstFailureAfter: 2}
+		})
+		return j, sim
+	}
+	base, baseSim := run(core.ModeSequential, 1, 0, nil)
+	par, _ := run(core.ModeParallel, 1, 0, nil)
+	for _, id := range ids {
+		expect(t, "same draws in both engines "+string(id), par.get(id), base.get(id))
+	}
+	if fmt.Sprint(base.get("A")) == fmt.Sprint(base.get("B")) {
+		t.Errorf("nodes A and B drew the same numbers: %v", base.get("A"))
+	}
+	other, _ := run(core.ModeSequential, 1, 1, nil)
+	if fmt.Sprint(other.get("A")) == fmt.Sprint(base.get("A")) {
+		t.Errorf("another replication drew the same numbers")
+	}
+	// Node A draws more: only A's own draws change; B's draws, the failure
+	// schedule and the delays of B's messages do not.
+	wasteful, wSim := run(core.ModeSequential, 1, 0, map[core.NodeID]int{"A": 3})
+	if fmt.Sprint(wasteful.get("A")) == fmt.Sprint(base.get("A")) {
+		t.Errorf("A's extra draws changed nothing")
+	}
+	expect(t, "B's first draw", wasteful.get("B")[0], base.get("B")[0])
+	expect(t, "failure schedule", scheduleOf(wSim), scheduleOf(baseSim))
+}
+
+// TestStreamsIsolateComponents: the failure schedule and the Byzantine nodes
+// do not depend on the delay model (they used to share one generator).
+func TestStreamsIsolateComponents(t *testing.T) {
+	ids := nodeIDs("A", "B", "C", "D", "E", "F")
+	var want string
+	for i, d := range []core.DelayModel{&core.FixedDelay{Min: 1, Max: 5}, &core.PerLinkDelay{Min: 1, Max: 5}, &core.SeededDelay{Min: 1, Max: 5}} {
+		sim := runScripted(core.ModeSequential, ids, idleAlgo{}, func(c *core.SimConfig) {
+			c.Seed, c.Delay = 4, d
+			c.Failures = &core.FailureConfig{NodeFailureRate: 0.5, LinkFailureRate: 0.2, FailureDurationMin: 3, FailureDurationMax: 9, FirstFailureAfter: 2}
+			c.Byzantine = &core.ByzantineConfig{ByzantineNodeRate: 0.34, Adversary: core.SilentAdversary{}}
+		})
+		got := scheduleOf(sim) + fmt.Sprint(logOf(sim, "", "NODE_BYZANTINE"))
+		var byz []core.NodeID
+		for _, id := range ids {
+			if sim.IsByzantine(id) {
+				byz = append(byz, id)
+			}
+		}
+		got += fmt.Sprint(byz)
+		if i == 0 {
+			want = got
+		} else if got != want {
+			t.Errorf("delay model %T changed the failures or the Byzantine nodes:\n%s\nvs\n%s", d, got, want)
+		}
+	}
+}
+
+func scheduleOf(sim *core.Simulator) string {
+	var b strings.Builder
+	for _, r := range sim.Logger().Records() {
+		if r.Kind == core.KindSchedule {
+			b.WriteString(r.Details() + "; ")
+		}
+	}
+	return b.String()
+}

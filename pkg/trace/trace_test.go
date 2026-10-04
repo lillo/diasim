@@ -16,6 +16,14 @@ import (
 
 var bothModes = []core.ExecutionMode{core.ModeSequential, core.ModeParallel}
 
+// linkDelays is a delay model with fixed delays per link, independent of the
+// random streams.
+type linkDelays map[[2]core.NodeID]int64
+
+func (d linkDelays) Delay(from, to core.NodeID, _ any) int64 { return d[[2]core.NodeID{from, to}] }
+
+var ringDelays = linkDelays{{"A", "B"}: 2, {"A", "D"}: 1, {"D", "C"}: 3, {"B", "C"}: 1}
+
 // ringRun is the flooding of the README example: a ring of four nodes, C
 // crashes at time 2.
 func ringRun(mode core.ExecutionMode, sinks ...core.Sink) *core.Simulator {
@@ -23,7 +31,7 @@ func ringRun(mode core.ExecutionMode, sinks ...core.Sink) *core.Simulator {
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topology.Ring(ids),
 		Algorithm: &flooding_naive.Algorithm{Initiator: "A", Value: 42},
-		Delay:     &core.PerLinkDelay{Min: 1, Max: 3}, Seed: 7,
+		Delay:     ringDelays, Seed: 7,
 		LogOutput: io.Discard, Mode: mode, Trace: sinks,
 		ScheduledCrashes: map[core.NodeID]int64{"C": 2},
 	})
@@ -89,7 +97,7 @@ func TestWriteSteps(t *testing.T) {
 			// The same execution gives the same view in both engines (but
 			// for the run header, which names the engine).
 			got := b.String()
-			if !strings.HasPrefix(got, "t=0           run: seed=7 mode="+string(mode)+" nodes=4 delay=PerLinkDelay{1,3}\n") {
+			if !strings.HasPrefix(got, "t=0           run: seed=7 mode="+string(mode)+" nodes=4 delay=trace_test.linkDelays\n") {
 				t.Errorf("run header: %s", strings.SplitN(got, "\n", 2)[0])
 			}
 			if got = strings.SplitN(got, "\n", 2)[1]; got != ringSteps {
@@ -136,7 +144,7 @@ func TestDiscardTraceAndCounter(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes: ids, Topology: topology.Ring(ids),
 				Algorithm: &flooding_naive.Algorithm{Initiator: "A", Value: 42},
-				Delay:     &core.PerLinkDelay{Min: 1, Max: 3}, Seed: 7,
+				Delay:     ringDelays, Seed: 7,
 				LogOutput: io.Discard, Mode: mode, Trace: []core.Sink{counter},
 				ScheduledCrashes: map[core.NodeID]int64{"C": 2}, DiscardTrace: true,
 			})

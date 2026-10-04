@@ -158,6 +158,7 @@ n.Broadcast(payload, except...) // to every neighbour, minus the listed ones
 n.Multicast(payload, to...)     // to the listed nodes
 
 n.SetTimer(delay)               // anonymous timer: OnTick after delay (>= 1)
+n.Rand()                        // the node's own random stream (*rand.Rand)
 ```
 
 **State** is declared once, as typed variables; a misspelt name is a compile
@@ -246,7 +247,8 @@ Everything is set through `SimConfig`:
 | `Topology` | any `TopologyReader` (`topology.Ring`, `topology.FullMesh`, or a custom `Graph`) |
 | `Algorithm` | the algorithm every node runs |
 | `Delay` | message-delay model (see below); defaults to `FixedDelay{1,1}` |
-| `Seed` | the seed that makes the run reproducible |
+| `Seed` | identifies the scenario; every random choice of the run derives from it |
+| `Replication` | the independent repetition of the scenario: keep `Seed`, vary this |
 | `Failures` | probabilistic crash/link-failure schedule (optional) |
 | `Byzantine` | Byzantine node set + adversary (optional) |
 | `ScheduledCrashes` / `ScheduledRecoveries` | deterministic per-node crash/recovery times |
@@ -262,11 +264,20 @@ Everything is set through `SimConfig`:
 | `LogLevel` | `LevelDebug`, `LevelInfo`, `LevelWarn` |
 | `LogOutput` | where the streamed trace goes (`os.Stdout`, a file, `io.Discard`, …) |
 
-**Delay models** (all draw from the single seeded RNG, so all are reproducible):
+**Delay models**:
 
-- `FixedDelay{Min, Max}` — one value, resolved once, applied to every message.
-- `PerLinkDelay{Min, Max}` — one value per directed edge, resolved once.
-- `SeededDelay{Min, Max}` — a fresh draw for every message.
+- `FixedDelay{Min, Max}` — one value, drawn at the start, applied to every message.
+- `PerLinkDelay{Min, Max}` — one value per directed edge, drawn at the start.
+- `SeededDelay{Min, Max}` — a fresh draw for every message, from the sender's
+  stream. A custom random model implements `core.RandomDelay`.
+
+**Random streams.** Every random choice draws from a stream of its own,
+derived from (`Seed`, `Replication`, component, node) with a mixing function:
+one stream per sending node for delays, one for the failure schedule, one for
+the choice of Byzantine nodes, one per Byzantine node for the adversary, one
+per node for `n.Rand()`. A component that draws more or fewer numbers does not
+change the others' choices, nearby seeds give unrelated streams, and each node
+draws in its own order, so the two engines make the same choices.
 
 `Run()` drives the whole simulation to completion and returns the number of
 steps processed. The full trace is retrievable in memory via `sim.Logger().Entries()`,
@@ -282,13 +293,11 @@ The **parallel** engine (`Mode: core.ModeParallel`) runs each node as a *Logical
 Process* on its own goroutine, using conservative, barrier-synchronized parallel
 discrete-event simulation (the Chandy–Misra–Bryant discipline). Both engines
 share the semantics of a node event (`commit.go`) and the order of simultaneous
-events, so each node sees the same sequence of events: with a delay model that
-draws no per-message random numbers (`FixedDelay`, `PerLinkDelay`) and no
-Byzantine adversary, the two engines run **the same execution** — same trace,
-same final state (`TestEnginesEquivalent`). `SeededDelay` and the adversaries
-draw from per-process random streams in the parallel engine, so there the runs
-differ but each engine is reproducible. The log lines of different processes
-are interleaved in a nondeterministic order.
+events, and every node draws from its own random streams, so each node sees
+the same sequence of events: the two engines run **the same execution** — same
+trace, same final state — with every delay model and with Byzantine adversaries
+(`TestEnginesEquivalent`). Only the order in which the log lines of different
+processes are written differs.
 
 With lookahead 1 the barrier synchronizes every time unit, and a correct barrier
 leaves little room for parallelism: on Raft the parallel engine is currently no

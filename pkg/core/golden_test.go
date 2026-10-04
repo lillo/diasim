@@ -166,22 +166,20 @@ func checkGolden(t *testing.T, name, got string) {
 	}
 }
 
-// TestEnginesEquivalent: with a delay model that draws no random numbers
-// per message, the two engines must run the same execution: the same trace
-// records, field by field (compared as a sorted multiset, since the parallel
-// engine interleaves the records of different nodes), and the same final
-// state.
+// TestEnginesEquivalent: the two engines must run the same execution — the
+// same trace records, field by field (compared as a sorted multiset, since
+// the parallel engine interleaves the records of different nodes), and the
+// same final state — with every delay model, random ones included, and with
+// a Byzantine adversary: every node draws from its own random streams.
 func TestEnginesEquivalent(t *testing.T) {
 	delays := map[string]func() core.DelayModel{
 		"fixed":   func() core.DelayModel { return &core.FixedDelay{Min: 2, Max: 2} },
 		"perlink": func() core.DelayModel { return &core.PerLinkDelay{Min: 1, Max: 6} },
+		"seeded":  func() core.DelayModel { return &core.SeededDelay{Min: 1, Max: 6} },
 	}
 	for _, algo := range goldenOrder {
-		for _, dname := range []string{"fixed", "perlink"} {
+		for _, dname := range []string{"fixed", "perlink", "seeded"} {
 			for _, sc := range goldenScenarios {
-				if sc.name == "byzantine" {
-					continue // the adversary draws from per-engine random streams
-				}
 				name := fmt.Sprintf("%s_%s_%s", algo, dname, sc.name)
 				t.Run(name, func(t *testing.T) {
 					run := func(mode core.ExecutionMode) (string, []string) {

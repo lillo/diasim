@@ -161,6 +161,9 @@ func (s *Simulator) Divergence() string {
 // runHeader describes the run in the trace: what is needed to reproduce it.
 func (s *Simulator) runHeader() string {
 	h := fmt.Sprintf("seed=%d mode=%s nodes=%d delay=%s", s.cfg.Seed, modeName(s.cfg.Mode), len(s.cfg.Nodes), describeDelay(s.cfg.Delay))
+	if s.cfg.Replication != 0 {
+		h += fmt.Sprintf(" replication=%d", s.cfg.Replication)
+	}
 	if s.cfg.MaxTime > 0 {
 		h += fmt.Sprintf(" maxTime=%d", s.cfg.MaxTime)
 	}

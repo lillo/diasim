@@ -7,27 +7,30 @@ type DelayModel interface {
 	Delay(from, to NodeID, payload any) int64
 }
 
-// FixedDelay picks a single value uniformly at random from [Min, Max] using
-// the simulator seed, and applies that same value to every message for the
-// entire simulation.
+// RandomDelay is a delay model that draws every delay at random. The
+// simulator calls RandomDelay with the sending node's own delay stream (see
+// streams.go), so that the delays do not depend on what other components
+// draw, and are the same in both engines.
+type RandomDelay interface {
+	DelayModel
+	RandomDelay(rng *rand.Rand, from, to NodeID, payload any) int64
+}
+
+// FixedDelay picks a single value uniformly at random from [Min, Max] at the
+// start of each run, and applies that same value to every message.
 type FixedDelay struct {
 	Min   int64
 	Max   int64
-	value int64 // resolved once by the simulator
-	ready bool
+	value int64 // resolved by the simulator at the start of the run
 }
 
-// resolve picks the fixed value using rng. Called once by the simulator.
+// resolve picks the fixed value. Called by the simulator in New.
 func (f *FixedDelay) resolve(rng *rand.Rand) {
-	if f.ready {
-		return
-	}
 	if f.Max <= f.Min {
 		f.value = f.Min
 	} else {
 		f.value = f.Min + rng.Int63n(f.Max-f.Min+1)
 	}
-	f.ready = true
 }
 
 func (f *FixedDelay) Delay(_, _ NodeID, _ any) int64 { return f.value }
@@ -61,22 +64,20 @@ func (p *PerLinkDelay) Delay(from, to NodeID, _ any) int64 {
 	return p.delays[[2]NodeID{from, to}]
 }
 
-// SeededDelay produces a fresh pseudo-random delay in [Min, Max] for every
-// message, using the simulator's seed for full reproducibility.
-//
-// The simulator initialises the internal RNG automatically — the user only
-// specifies the range.
+// SeededDelay draws a fresh delay, uniformly in [Min, Max], for every
+// message, from the sender's delay stream: reproducible from the seed.
 type SeededDelay struct {
 	Min int64
 	Max int64
-	rng *rand.Rand // set by the simulator via init()
 }
 
-func (sd *SeededDelay) init(rng *rand.Rand) { sd.rng = rng }
+// Delay returns Min; the simulator calls RandomDelay.
+func (sd *SeededDelay) Delay(_, _ NodeID, _ any) int64 { return sd.Min }
 
-func (sd *SeededDelay) Delay(_, _ NodeID, _ any) int64 {
-	if sd.rng == nil || sd.Max <= sd.Min {
+// RandomDelay implements RandomDelay.
+func (sd *SeededDelay) RandomDelay(rng *rand.Rand, _, _ NodeID, _ any) int64 {
+	if sd.Max <= sd.Min {
 		return sd.Min
 	}
-	return sd.Min + sd.rng.Int63n(sd.Max-sd.Min+1)
+	return sd.Min + rng.Int63n(sd.Max-sd.Min+1)
 }
