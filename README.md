@@ -65,7 +65,11 @@ pkg/core/          the simulator core
   output.go        declared outputs (Once, Sequence, Current), notes, stop requests
   types.go         NodeID, Message, Action
   delay.go         DelayModel; Fixed/PerLink/Seeded delays
-  byzantine.go     ByzantineAdversary interface + four ready-made adversaries
+  byzantine.go     ByzantineConfig: initial coalition, adversary, budget
+  adversary.go     the Adversary interface and its puppets
+  control.go       what the adversary sees and does (View, Control, Fate, Budget)
+  threat.go        ThreatModel (incl. Dolev-Yao), LossModel
+  adversary_runtime.go  the adversary at work (sequential engine)
   simulator.go     SimConfig, New(), failure scheduling
   commit.go        semantics of a node event, shared by both engines
   event.go         events, their canonical order, the event queue
@@ -79,6 +83,11 @@ pkg/topology/      topology graph: Ring, FullMesh, or custom (AddEdge/AddBiEdge)
 
 pkg/outputs/       the shared vocabulary of outputs: Deliver, Decide, Commit, Leader, ...
 
+pkg/adversary/     ready-made adversaries: Silent, Corrupting, Equivocating, ForgeAndFlood,
+                   SplitBrain, ChaseLeader, NetEclipse, Replay
+
+pkg/network/       channel models: Bernoulli loss
+
 pkg/trace/         JSON Lines traces, a view grouped by step, filters
 
 examples/          algorithms implemented against the core
@@ -87,6 +96,8 @@ examples/          algorithms implemented against the core
   bully/           Bully leader election + majority-commit replication
   raft/            Raft (event-driven formulation)
   raft_robust/     Raft with two Byzantine-hardening modifications
+
+internal/thesis/   the scenarios of the thesis campaigns, with their regression test
 
 cmd/               runnable programs
   example/         guided demos of flooding under various failures
@@ -313,19 +324,59 @@ algorithm runs unchanged with or without them. Three classes:
   runs again, so a recovered node re-learns everything through the protocol.
 - **Link failure** (directional). Messages on a failed `(from, to)` edge are
   dropped for the duration; the underlying topology is never modified.
-- **Byzantine.** A Byzantine node runs the ordinary, correct algorithm; its
-  misbehaviour is imposed from outside on its outgoing messages, through a
-  `ByzantineAdversary`. Four are provided:
-    - `SilentAdversary` — drops every outgoing message.
-    - `CorruptingAdversary` — replaces every payload with a fixed wrong value.
-    - `EquivocatingAdversary` — corrupts a configurable fraction of sends (tells
-      different nodes different things).
-    - `ForgeAndFloodAdversary` — sends a forged message to all neighbours.
+- **Byzantine.** One adversary governs every corrupted node — its puppets —
+  with a shared memory, so a coalition coordinates; see below.
+- **Lossy links.** `SimConfig.Loss` (e.g. `network.Bernoulli{P: 0.1}`).
 
 Failures can be scheduled deterministically (`ScheduledCrashes` /
 `ScheduledRecoveries`, `Byzantine.FixedByzantineNodes`) or probabilistically
 (`FailureConfig`, `Byzantine.ByzantineNodeRate`); the seeded RNG keeps even the
 probabilistic schedules reproducible.
+
+## Adversaries
+
+The events of a corrupted node go to the adversary, not to the algorithm. The
+adversary drives the node as a *puppet*: `p.Honest()` runs the correct
+algorithm and returns its actions without performing them, `p.Perform`,
+`p.Send` act as the node. One adversary governs all puppets, so a coalition
+shares memory and decisions:
+
+```go
+type Adversary interface {
+    Start(ctl Control)                    // before the run
+    OnEvent(p *Puppet, ev Event)          // every event of a corrupted node
+    OnSend(ctl Control, m InFlight) Fate  // every message, when sent (rushing)
+    OnInstant(ctl Control)                // after every instant: adaptive decisions
+}
+```
+
+`Control` gives a view of the run (state and outputs of the nodes, what is in
+flight, what the adversary knows) and actions within a `Budget`: `Corrupt`
+(adaptive, possibly with a delay), `Release` (mobile adversary), `Crash`,
+`Slow` (slow node, effect of a DoS), `Inject`, `Redeliver`. A `Fate` drops,
+delays, duplicates, redirects or replaces a message.
+
+What the adversary may do to the messages of correct nodes is the
+**threat model** (`SimConfig.Threat`): `Drop`, `Forge`, `Tamper`, `Replay`,
+`Opaque` (confidential channels) and `Knowledge` (`Full` or `Observed`). The
+zero value is the standard BFT model (reliable, authenticated channels);
+`core.DolevYao()` is the Dolev-Yao attacker. Actions the model or the budget
+does not allow are refused and recorded. The trace keeps the ground truth —
+forged, tampered, replayed or duplicated deliveries are marked — so
+authenticity can be checked on it.
+
+Ready-made adversaries in `pkg/adversary`:
+
+| Adversary | Attack |
+|---|---|
+| `Intercept(Silent{})`, `Corrupting`, `Equivocating`, `ForgeAndFlood` | per-node rewriting of sends (the thesis adversaries) |
+| `SplitBrain` | coordinated equivocation: the whole coalition tells one half of the correct nodes one thing, the other half another |
+| `ChaseLeader` | corrupts every node that becomes leader, within the budget |
+| `NetEclipse` | owns the victim's links: it talks only to puppets (needs `Drop`) |
+| `Replay` | delivers again the messages it sees (needs `Replay`) |
+
+Global adversaries run in the sequential engine; the parallel engine accepts
+only local ones (`core.LocalAdversary`, e.g. `adversary.Intercept`).
 
 ## Traces, debugging and replay
 
@@ -436,6 +487,13 @@ go test ./...
   from a JSON file, and detects divergences. `TestOutputsMatchState` checks
   the examples' outputs against their state.
 - `pkg/trace/trace_test.go` — JSON round trip, the grouped view, filters.
+- `pkg/core_test/adversary_test.go`, `pkg/adversary/strategies_test.go` — the
+  adversary API, the threat model, the budget, and the strategies on real
+  algorithms (e.g. `SplitBrain` breaks Bracha's agreement exactly when the
+  coalition reaches a third of the nodes).
+- `internal/thesis` — **regression on the thesis scenarios**: 252 runs of the
+  three campaigns, compared by trace fingerprint (`go test ./internal/thesis`;
+  regenerate with `-update` only for intended changes).
 - `examples/flooding/flooding_test.go`, `pkg/core_test/parallel_test.go`,
   `pkg/core_test/byzantine_test.go` — examples under failures.
 
