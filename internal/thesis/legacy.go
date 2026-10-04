@@ -16,8 +16,8 @@ import (
 // the nodes; the commands write them in the thesis CSV format, and the
 // regression checks the standard measures (package metrics) against them.
 
-// Broadcast is the outcome of a broadcast run, as in the thesis.
-type Broadcast struct {
+// BroadcastResult is the outcome of a broadcast run, as in the thesis.
+type BroadcastResult struct {
 	Delivered    int // correct nodes that delivered the correct value
 	AnyDelivered int // correct nodes that delivered any value
 	TotalCorrect int
@@ -25,7 +25,7 @@ type Broadcast struct {
 }
 
 // DeliveryRate is Delivered / TotalCorrect.
-func (b Broadcast) DeliveryRate() float64 {
+func (b BroadcastResult) DeliveryRate() float64 {
 	if b.TotalCorrect == 0 {
 		return 0
 	}
@@ -33,7 +33,7 @@ func (b Broadcast) DeliveryRate() float64 {
 }
 
 // AgreementRate is Agreed / AnyDelivered (1 if nothing was delivered).
-func (b Broadcast) AgreementRate() float64 {
+func (b BroadcastResult) AgreementRate() float64 {
 	if b.AnyDelivered == 0 {
 		return 1
 	}
@@ -41,13 +41,13 @@ func (b Broadcast) AgreementRate() float64 {
 }
 
 // BroadcastOutcome analyses a broadcast run of the given algorithm.
-func BroadcastOutcome(sim *core.Simulator, algo string) Broadcast {
+func BroadcastOutcome(sim *core.Simulator, algo string) BroadcastResult {
 	value := map[string]func(*core.Simulator, core.NodeID) (any, bool){
 		"flooding_naive": flooding_naive.ReceivedValue,
 		"flooding_ack":   flooding.ReceivedValue,
 		"bracha":         bracha.DeliveredValue,
 	}[algo]
-	var r Broadcast
+	var r BroadcastResult
 	values := map[string]int{}
 	for _, id := range IDs() {
 		if !sim.IsCorrect(id) {
@@ -71,8 +71,8 @@ func BroadcastOutcome(sim *core.Simulator, algo string) Broadcast {
 	return r
 }
 
-// Election is the outcome of an election run, as in the thesis.
-type Election struct {
+// ElectionResult is the outcome of an election run, as in the thesis.
+type ElectionResult struct {
 	LeaderElected   bool
 	LeaderCorrect   bool    // the elected leader is not Byzantine
 	LeaderAgreement float64 // fraction of correct nodes agreeing on the same leader
@@ -81,9 +81,9 @@ type Election struct {
 }
 
 // ElectionOutcome analyses an election run of the given algorithm.
-func ElectionOutcome(sim *core.Simulator, algo string) Election {
+func ElectionOutcome(sim *core.Simulator, algo string) ElectionResult {
 	ids := IDs()
-	var r Election
+	var r ElectionResult
 	var leader core.NodeID
 	switch algo {
 	case "bully":

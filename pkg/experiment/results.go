@@ -334,7 +334,7 @@ func (res *Results) groups(except ...string) (keys []string, groups map[string][
 // largest level up to which a proportion holds with confidence — its Wilson
 // lower bound is at least Level (default 0.95) at that level and at every
 // lower one — and, with Theory, the gap f* - f_th from the theoretical
-// threshold.
+// threshold (a negative Theory means none for that group).
 type Threshold struct {
 	Measure string
 	Over    string
@@ -374,7 +374,7 @@ func (t Threshold) analyze(res *Results) []Finding {
 			f.Text = fmt.Sprintf("%s* = %d", t.Over, fstar)
 			f.Values["fstar"] = float64(fstar)
 		}
-		if t.Theory != nil {
+		if t.Theory != nil && t.Theory(cells[0].Point) >= 0 {
 			th := t.Theory(cells[0].Point)
 			f.Values["theory"] = float64(th)
 			if found {

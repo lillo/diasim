@@ -8,7 +8,6 @@
 package thesis
 
 import (
-	"fmt"
 	"io"
 
 	"diasim/examples/bracha"
@@ -38,22 +37,14 @@ var Seeds = func() []int64 {
 }()
 
 // IDs returns the node IDs N0..N30.
-func IDs() []core.NodeID {
-	ids := make([]core.NodeID, N)
-	for i := range ids {
-		ids[i] = core.NodeID(fmt.Sprintf("N%d", i))
-	}
-	return ids
-}
-
-var delay = &core.SeededDelay{Min: 1, Max: 10}
+func IDs() []core.NodeID { return core.IDs("N", N) }
 
 // faultyFollowers are the last f nodes (never N0, the initiator).
 func faultyFollowers(ids []core.NodeID, f int) []core.NodeID {
 	if f <= 0 {
 		return nil
 	}
-	start := N - f
+	start := len(ids) - f
 	if start < 1 {
 		start = 1
 	}
@@ -78,10 +69,19 @@ const (
 
 // BroadcastConfig is the configuration of one run of the broadcast campaign.
 func BroadcastConfig(algo, failure string, f int, seed int64) core.SimConfig {
-	ids := IDs()
+	cfg := Broadcast(N, algo, failure, f)
+	cfg.Seed = seed
+	return cfg
+}
+
+// Broadcast is a run of the broadcast campaign on n nodes (without seed).
+// For n other than 31, Bracha is configured for f = (n-1)/3 and the step
+// limit of flooding with ACK grows with n².
+func Broadcast(n int, algo, failure string, f int) core.SimConfig {
+	ids := core.IDs("N", n)
 	cfg := core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Delay: delay, Seed: seed, LogOutput: io.Discard,
+		Delay: &core.SeededDelay{Min: 1, Max: 10}, LogOutput: io.Discard,
 	}
 	switch algo {
 	case "flooding_naive":
@@ -89,7 +89,7 @@ func BroadcastConfig(algo, failure string, f int, seed int64) core.SimConfig {
 	case "flooding_ack":
 		cfg.Algorithm = &flooding.Algorithm{Initiator: ids[0], Value: CorrectValue}
 	case "bracha":
-		cfg.Algorithm = &bracha.Algorithm{Broadcaster: ids[0], Value: CorrectValue, F: BrachaF}
+		cfg.Algorithm = &bracha.Algorithm{Broadcaster: ids[0], Value: CorrectValue, F: (n - 1) / 3}
 	default:
 		panic("thesis: unknown algorithm " + algo)
 	}
@@ -140,7 +140,7 @@ func BroadcastConfig(algo, failure string, f int, seed int64) core.SimConfig {
 		panic("thesis: unknown failure " + failure)
 	}
 	if algo == "flooding_ack" {
-		cfg.MaxSteps = MaxStepsForACK
+		cfg.MaxSteps = MaxStepsForACK * n * n / (N * N)
 	}
 	return cfg
 }
@@ -161,10 +161,19 @@ const ElectionMaxSteps = 50000
 
 // ElectionConfig is the configuration of one run of the election campaigns.
 func ElectionConfig(algo, failure string, f int, seed int64) core.SimConfig {
-	ids := IDs()
+	cfg := Election(N, algo, failure, f)
+	cfg.Seed = seed
+	return cfg
+}
+
+// Election is a run of the election campaigns on n nodes (without seed).
+// For n other than 31 the step limit grows with n².
+func Election(n int, algo, failure string, f int) core.SimConfig {
+	ids := core.IDs("N", n)
 	cfg := core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Delay: delay, Seed: seed, LogOutput: io.Discard, MaxSteps: ElectionMaxSteps,
+		Delay: &core.SeededDelay{Min: 1, Max: 10}, LogOutput: io.Discard,
+		MaxSteps: ElectionMaxSteps * n * n / (N * N),
 	}
 	switch algo {
 	case "bully":
@@ -197,20 +206,20 @@ func ElectionConfig(algo, failure string, f int, seed int64) core.SimConfig {
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
 				Adversary: adversary.Intercept(adversary.ForgeAndFlood{ForgedValue: forged})}
 		}
-	case "byz_leader": // the highest-priority node N30 and f-1 followers are Byzantine
+	case "byz_leader": // the highest-priority node N(n-1) and f-1 followers are Byzantine
 		if f >= 1 {
-			byz := []core.NodeID{ids[N-1]}
+			byz := []core.NodeID{ids[n-1]}
 			if f > 1 {
 				byz = append(byz, faultyFollowers(ids, f)[:f-1]...)
 			}
 			var corrupt any
 			switch algo {
 			case "bully":
-				corrupt = bully.Msg{Kind: "REPLICATE", From: ids[N-1], Values: []any{"FAKE1", "FAKE2", "FAKE3"}}
+				corrupt = bully.Msg{Kind: "REPLICATE", From: ids[n-1], Values: []any{"FAKE1", "FAKE2", "FAKE3"}}
 			case "raft":
-				corrupt = raft.Msg{Kind: "LOG_REQ", LeaderID: ids[N-1], LTerm: 1, Suffix: []raft.LogEntry{{Term: 1, Value: "FAKE"}}}
+				corrupt = raft.Msg{Kind: "LOG_REQ", LeaderID: ids[n-1], LTerm: 1, Suffix: []raft.LogEntry{{Term: 1, Value: "FAKE"}}}
 			case "raft_robust":
-				corrupt = raft_robust.Msg{Kind: "LOG_REQ", LeaderID: ids[N-1], LTerm: 1, Suffix: []raft_robust.LogEntry{{Term: 1, Value: "FAKE"}}}
+				corrupt = raft_robust.Msg{Kind: "LOG_REQ", LeaderID: ids[n-1], LTerm: 1, Suffix: []raft_robust.LogEntry{{Term: 1, Value: "FAKE"}}}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: byz,
 				Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: corrupt, CorruptFraction: 0.5})}
