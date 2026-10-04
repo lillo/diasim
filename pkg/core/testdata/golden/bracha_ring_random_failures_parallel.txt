@@ -1,4 +1,4 @@
-steps=27
+steps=25
 node N0 status=ALIVE byzantine=false restarts=1
   bracha_delivered = false
   bracha_echoCount = map[x:map[N0:true N1:true]]
@@ -78,7 +78,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=27
+t=0    INFO  SIM_END        SIMULATOR  steps=25
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=11   WARN  LINK_FAIL      SIMULATOR  link=N0->N1 failed
 t=14   WARN  MSG_DROP       N0         from=N6 reason=node crashed
@@ -97,25 +97,19 @@ t=45   DEBUG MSG_SEND       N0         to=N6 payload=BRACHA_SEND(x)
 t=45   INFO  NODE_RECOVER   N0         node recovered
 t=45   INFO  NODE_START     N0         node initialised
 t=47   INFO  MSG_DELIVER    N6         from=N0 payload=BRACHA_SEND(x)
-t=5    DEBUG MSG_SCHED      N1         to=N0 deliverAt=6 payload=BRACHA_ECHO(x)
-t=5    DEBUG MSG_SCHED      N1         to=N2 deliverAt=7 payload=BRACHA_ECHO(x)
-t=5    DEBUG MSG_SEND       N1         to=N0 payload=BRACHA_ECHO(x)
-t=5    DEBUG MSG_SEND       N1         to=N2 payload=BRACHA_ECHO(x)
-t=5    INFO  MSG_DELIVER    N1         from=N0 payload=BRACHA_SEND(x)
 t=5    INFO  MSG_DELIVER    N6         from=N0 payload=BRACHA_ECHO(x)
+t=5    WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=5    WARN  NODE_CRASH     N0         node crashed
 t=5    WARN  NODE_CRASH     N1         node crashed
 t=50   INFO  MSG_DELIVER    N6         from=N0 payload=BRACHA_ECHO(x)
-t=53   DEBUG MSG_SCHED      N1         to=N0 deliverAt=60 payload=BRACHA_ECHO(x)
-t=53   DEBUG MSG_SCHED      N1         to=N2 deliverAt=58 payload=BRACHA_ECHO(x)
+t=53   DEBUG MSG_SCHED      N1         to=N0 deliverAt=54 payload=BRACHA_ECHO(x)
+t=53   DEBUG MSG_SCHED      N1         to=N2 deliverAt=55 payload=BRACHA_ECHO(x)
 t=53   DEBUG MSG_SEND       N1         to=N0 payload=BRACHA_ECHO(x)
 t=53   DEBUG MSG_SEND       N1         to=N2 payload=BRACHA_ECHO(x)
 t=53   INFO  MSG_DELIVER    N1         from=N0 payload=BRACHA_SEND(x)
+t=54   INFO  MSG_DELIVER    N0         from=N1 payload=BRACHA_ECHO(x)
 t=55   INFO  MSG_DELIVER    N1         from=N0 payload=BRACHA_ECHO(x)
-t=58   INFO  MSG_DELIVER    N2         from=N1 payload=BRACHA_ECHO(x)
-t=6    WARN  MSG_DROP       N0         from=N1 reason=node crashed
-t=60   INFO  MSG_DELIVER    N0         from=N1 payload=BRACHA_ECHO(x)
-t=7    INFO  MSG_DELIVER    N2         from=N1 payload=BRACHA_ECHO(x)
+t=55   INFO  MSG_DELIVER    N2         from=N1 payload=BRACHA_ECHO(x)
 t=8    WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=9    DEBUG MSG_SCHED      N6         to=N0 deliverAt=14 payload=BRACHA_ECHO(x)
 t=9    DEBUG MSG_SCHED      N6         to=N5 deliverAt=15 payload=BRACHA_ECHO(x)

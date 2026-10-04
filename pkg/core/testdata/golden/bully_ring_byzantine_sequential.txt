@@ -201,8 +201,8 @@ t=4    INFO  MSG_DELIVER    N5         from=N4 payload=ELECTION(from=N4,pri=4)
 t=4    WARN  BYZ_SEND       N5         to=N4 payload=evil (adversary-controlled)
 t=4    DEBUG MSG_SEND       N5         to=N4 payload=evil
 t=4    DEBUG MSG_SCHED      N5         to=N4 deliverAt=11 payload=evil
-t=4    INFO  MSG_DELIVER    N0         from=N1 payload=ANSWER(from=N1,pri=1)
 t=4    INFO  MSG_DELIVER    N6         from=N0 payload=FORWARD(val=v3)
+t=4    INFO  MSG_DELIVER    N0         from=N1 payload=ANSWER(from=N1,pri=1)
 t=5    INFO  MSG_DELIVER    N6         from=N0 payload=ELECTION(from=N0,pri=0)
 t=5    DEBUG MSG_SEND       N6         to=N0 payload=ANSWER(from=N6,pri=6)
 t=5    DEBUG MSG_SCHED      N6         to=N0 deliverAt=14 payload=ANSWER(from=N6,pri=6)

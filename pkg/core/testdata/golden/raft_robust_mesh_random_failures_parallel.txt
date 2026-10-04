@@ -1,4 +1,4 @@
-steps=317
+steps=314
 node N0 status=ALIVE byzantine=false restarts=1
   raft_ackedLength = map[]
   raft_allNodes = [N0 N1 N2 N3 N4 N5 N6]
@@ -58,13 +58,13 @@ node N3 status=ALIVE byzantine=false restarts=0
   raft_currentRole = follower
   raft_currentTerm = 1
   raft_delivered = [v1 v2 v3]
-  raft_lastHeartbeat = 15
+  raft_lastHeartbeat = 14
   raft_lastKnownLeader = 
-  raft_leaderLeaseTick = 15
+  raft_leaderLeaseTick = 14
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 3
   raft_sentLength = map[]
-  raft_tickCount = 15
+  raft_tickCount = 14
   raft_votedFor = N2
   raft_votesReceived = map[]
 node N4 status=ALIVE byzantine=false restarts=0
@@ -133,10 +133,8 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=317
+t=0    INFO  SIM_END        SIMULATOR  steps=314
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
-t=10   DEBUG TIMER_DISCARD  N0         reason=node crashed
-t=10   DEBUG TIMER_DISCARD  N1         reason=node crashed
 t=10   DEBUG TIMER_SET      N2         fireAt=15
 t=10   DEBUG TIMER_SET      N3         fireAt=15
 t=10   DEBUG TIMER_SET      N4         fireAt=15
@@ -382,15 +380,13 @@ t=48   DEBUG MSG_SCHED      N4         to=N2 deliverAt=50 payload=LogResp(follow
 t=48   DEBUG MSG_SEND       N4         to=N2 payload=LogResp(follower=N4,term=1,ack=0,ok=true)
 t=48   INFO  MSG_DELIVER    N4         from=N2 payload=LogReq(leader=N2,term=1,pfx=0,sfx=0)
 t=49   INFO  MSG_DELIVER    N2         from=N6 payload=LogResp(follower=N6,term=1,ack=0,ok=true)
-t=5    DEBUG TIMER_SET      N0         fireAt=10
-t=5    DEBUG TIMER_SET      N1         fireAt=10
+t=5    DEBUG TIMER_DISCARD  N0         reason=node crashed
+t=5    DEBUG TIMER_DISCARD  N1         reason=node crashed
 t=5    DEBUG TIMER_SET      N2         fireAt=10
 t=5    DEBUG TIMER_SET      N3         fireAt=10
 t=5    DEBUG TIMER_SET      N4         fireAt=10
 t=5    DEBUG TIMER_SET      N5         fireAt=10
 t=5    DEBUG TIMER_SET      N6         fireAt=10
-t=5    INFO  TIMER_FIRE     N0         
-t=5    INFO  TIMER_FIRE     N1         
 t=5    INFO  TIMER_FIRE     N2         
 t=5    INFO  TIMER_FIRE     N3         
 t=5    INFO  TIMER_FIRE     N4         
@@ -860,7 +856,6 @@ t=75   DEBUG MSG_SCHED      N3         to=N2 deliverAt=83 payload=LogResp(follow
 t=75   DEBUG MSG_SEND       N0         to=N2 payload=LogResp(follower=N0,term=1,ack=3,ok=true)
 t=75   DEBUG MSG_SEND       N1         to=N2 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
 t=75   DEBUG MSG_SEND       N3         to=N2 payload=LogResp(follower=N3,term=1,ack=3,ok=true)
-t=75   DEBUG TIMER_SET      N3         fireAt=80
 t=75   DEBUG TIMER_SET      N5         fireAt=80
 t=75   INFO  MSG_DELIVER    N0         from=N2 payload=LogReq(leader=N2,term=1,pfx=2,sfx=1)
 t=75   INFO  MSG_DELIVER    N1         from=N2 payload=LogReq(leader=N2,term=1,pfx=2,sfx=1)
@@ -916,7 +911,6 @@ t=80   INFO  MSG_DELIVER    N2         from=N1 payload=LogResp(follower=N1,term=
 t=80   INFO  MSG_DELIVER    N2         from=N3 payload=LogResp(follower=N3,term=1,ack=3,ok=true)
 t=80   INFO  MSG_DELIVER    N2         from=N5 payload=LogResp(follower=N5,term=1,ack=3,ok=true)
 t=80   INFO  MSG_DELIVER    N2         from=N6 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
-t=80   INFO  TIMER_FIRE     N3         
 t=80   INFO  TIMER_FIRE     N5         
 t=81   INFO  MSG_DELIVER    N2         from=N1 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
 t=82   DEBUG MSG_SCHED      N1         to=N2 deliverAt=86 payload=LogResp(follower=N1,term=1,ack=3,ok=true)

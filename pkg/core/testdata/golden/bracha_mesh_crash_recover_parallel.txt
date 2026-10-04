@@ -258,7 +258,7 @@ t=22   INFO  MSG_DELIVER    N0         from=N3 payload=BRACHA_READY(x)
 t=22   INFO  MSG_DELIVER    N3         from=N4 payload=BRACHA_READY(x)
 t=24   INFO  MSG_DELIVER    N5         from=N4 payload=BRACHA_READY(x)
 t=24   WARN  MSG_DROP       N6         from=N4 reason=node crashed
-t=25   INFO  MSG_DELIVER    N0         from=N4 payload=BRACHA_READY(x)
+t=25   WARN  MSG_DROP       N0         from=N4 reason=node crashed
 t=25   WARN  NODE_CRASH     N0         node crashed
 t=27   INFO  MSG_DELIVER    N2         from=N4 payload=BRACHA_READY(x)
 t=3    DEBUG MSG_SCHED      N6         to=N0 deliverAt=9 payload=BRACHA_ECHO(x)

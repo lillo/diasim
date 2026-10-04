@@ -251,7 +251,7 @@ func (a *arrivalOrder) OnTick(*core.Node) {}
 
 // TestSimultaneousDeliveryOrderDeterministic: all messages reach the sink at
 // the same instant. Each engine must deliver them in the same order on every
-// run with the same seed (the two engines need not agree with each other).
+// run with the same seed (TestCanonicalOrder fixes which order).
 func TestSimultaneousDeliveryOrderDeterministic(t *testing.T) {
 	names := []string{"SINK"}
 	for i := 0; i < 15; i++ {
@@ -536,4 +536,70 @@ func (a *foreverTicker) OnTick(n *core.Node) {
 	a.mu.Unlock()
 	a.rec.add(n.ID(), fmt.Sprintf("tick@%d", at))
 	n.SetTimer(a.period)
+}
+
+// lateSenders sends one message to the sink: at start, or (for the nodes in
+// late) when a timer set at start fires at time 1.
+type lateSenders struct {
+	sink core.NodeID
+	late map[core.NodeID]bool
+}
+
+func (a *lateSenders) OnStart(n *core.Node) {
+	switch {
+	case n.ID() == a.sink:
+	case a.late[n.ID()]:
+		n.SetTimer(1)
+	default:
+		n.Send(a.sink, string(n.ID()))
+	}
+}
+
+func (a *lateSenders) OnMessage(n *core.Node, msg core.Message) {
+	(&arrivalOrder{}).OnMessage(n, msg)
+}
+
+func (a *lateSenders) OnTick(n *core.Node) { n.Send(a.sink, string(n.ID())) }
+
+// TestCanonicalOrder fixes the order of simultaneous events, the same in
+// both engines: messages created earlier first, then by sender ID; a crash
+// scheduled by the simulator comes before the node events of its instant.
+func TestCanonicalOrder(t *testing.T) {
+	for _, mode := range bothModes {
+		t.Run(string(mode), func(t *testing.T) {
+			// All four messages reach SINK at time 6. A and C send at time 1,
+			// B and D at time 0.
+			ids := nodeIDs("SINK", "D", "C", "B", "A")
+			delays := linkDelays{
+				{"A", "SINK"}: 5, {"C", "SINK"}: 5,
+				{"B", "SINK"}: 6, {"D", "SINK"}: 6,
+			}
+			sim := core.New(core.SimConfig{
+				Nodes: ids, Topology: topology.FullMesh(ids),
+				Algorithm: &lateSenders{sink: "SINK", late: map[core.NodeID]bool{"A": true, "C": true}},
+				Delay:     delays, LogOutput: io.Discard, Mode: mode,
+			})
+			sim.Run()
+			v, _ := sim.NodeState("SINK").Get("order")
+			if want := []string{"B", "D", "A", "C"}; !reflect.DeepEqual(v, want) {
+				t.Errorf("arrival order = %v, want %v", v, want)
+			}
+		})
+		t.Run(string(mode)+"/crash_first", func(t *testing.T) {
+			ids := nodeIDs("A", "B")
+			rec := newHandlerRecorder()
+			sim := core.New(core.SimConfig{
+				Nodes: ids, Topology: topology.FullMesh(ids),
+				// A's message and B's own timer both arrive at time 3.
+				Algorithm: &lateSender{sender: "A", rec: rec},
+				Delay:     &core.FixedDelay{Min: 3, Max: 3},
+				LogOutput: io.Discard, Mode: mode,
+				ScheduledCrashes: map[core.NodeID]int64{"B": 3},
+			})
+			sim.Run()
+			if got := rec.get("B"); len(got) != 1 || got[0] != "start" {
+				t.Errorf("handlers on B = %v: the message and the timer due at the crash instant must be discarded", got)
+			}
+		})
+	}
 }

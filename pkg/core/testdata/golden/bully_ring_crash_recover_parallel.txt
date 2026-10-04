@@ -8,7 +8,7 @@ node N0 status=ALIVE byzantine=false restarts=1
   bully_electionStart = 0
   bully_gotAnswer = true
   bully_isLeader = false
-  bully_lastHeartbeat = 69
+  bully_lastHeartbeat = 68
   bully_leaderID = N6
   bully_leaderPri = -1
   bully_localLog = []

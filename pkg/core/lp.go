@@ -78,16 +78,6 @@ type logicalProcess struct {
 
 	// stepCount tracks how many events this LP processed (for global total).
 	stepCount int
-
-	// seq numbers the events this LP creates (messages and timers). With the
-	// event's Origin it makes the order of simultaneous events deterministic
-	// regardless of the order in which inboxes are drained.
-	seq int64
-}
-
-func (lp *logicalProcess) nextSeq() int64 {
-	lp.seq++
-	return lp.seq
 }
 
 // lpReport is sent by each LP to the coordinator at the start of every
@@ -267,12 +257,10 @@ func (lp *logicalProcess) processEvent(ev *event) {
 
 // schedule routes an event created by this LP's commit: a message goes to
 // the inbox of the destination LP, which drains it at the next barrier
-// cycle; a timer goes to the local queue. Events are numbered per LP and
-// carry their origin, which makes the order of simultaneous events
-// deterministic regardless of the order in which inboxes are drained.
+// cycle; a timer goes to the local queue. The events carry their position
+// in the canonical order (see event), so the order in which inboxes are
+// drained does not matter.
 func (lp *logicalProcess) schedule(ev *event) {
-	ev.SeqNum = lp.nextSeq()
-	ev.Origin = lp.id
 	if ev.Type == evMessage {
 		if ub, ok := lp.outbox[ev.NodeID]; ok {
 			ub.send(ev)

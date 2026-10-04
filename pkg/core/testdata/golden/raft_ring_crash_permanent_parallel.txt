@@ -623,8 +623,8 @@ t=249  DEBUG MSG_SCHED      N5         to=N4 deliverAt=253 payload=VoteResp(vote
 t=249  DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=12,ok=false)
 t=249  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=12,ok=false)
 t=249  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=12)
-t=25   DEBUG MSG_SCHED      N4         to=N3 deliverAt=34 payload=VoteResp(voter=N4,term=1,ok=false)
-t=25   DEBUG MSG_SCHED      N4         to=N5 deliverAt=27 payload=VoteResp(voter=N4,term=1,ok=false)
+t=25   DEBUG MSG_SCHED      N4         to=N3 deliverAt=27 payload=VoteResp(voter=N4,term=1,ok=false)
+t=25   DEBUG MSG_SCHED      N4         to=N5 deliverAt=34 payload=VoteResp(voter=N4,term=1,ok=false)
 t=25   DEBUG MSG_SCHED      N6         to=N5 deliverAt=30 payload=VoteResp(voter=N6,term=1,ok=false)
 t=25   DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=1,ok=false)
 t=25   DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=1,ok=false)
@@ -682,8 +682,8 @@ t=261  INFO  MSG_DELIVER    N3         from=N4 payload=VoteReq(cand=N4,term=13)
 t=263  DEBUG MSG_SCHED      N5         to=N4 deliverAt=268 payload=VoteResp(voter=N5,term=13,ok=false)
 t=263  DEBUG MSG_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=13,ok=false)
 t=263  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=13)
-t=265  DEBUG MSG_SCHED      N4         to=N3 deliverAt=266 payload=VoteResp(voter=N4,term=13,ok=false)
-t=265  DEBUG MSG_SCHED      N4         to=N5 deliverAt=273 payload=VoteResp(voter=N4,term=13,ok=false)
+t=265  DEBUG MSG_SCHED      N4         to=N3 deliverAt=273 payload=VoteResp(voter=N4,term=13,ok=false)
+t=265  DEBUG MSG_SCHED      N4         to=N5 deliverAt=266 payload=VoteResp(voter=N4,term=13,ok=false)
 t=265  DEBUG MSG_SCHED      N6         to=N5 deliverAt=272 payload=VoteResp(voter=N6,term=13,ok=false)
 t=265  DEBUG MSG_SEND       N4         to=N3 payload=VoteResp(voter=N4,term=13,ok=false)
 t=265  DEBUG MSG_SEND       N4         to=N5 payload=VoteResp(voter=N4,term=13,ok=false)
@@ -697,10 +697,10 @@ t=265  INFO  MSG_DELIVER    N6         from=N5 payload=VoteReq(cand=N5,term=13)
 t=265  INFO  TIMER_FIRE     N3         
 t=265  INFO  TIMER_FIRE     N4         
 t=265  INFO  TIMER_FIRE     N5         
-t=266  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=13,ok=false)
+t=266  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=13,ok=false)
 t=268  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=13,ok=false)
 t=268  INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=13,ok=false)
-t=27   INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=1,ok=false)
+t=27   INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=1,ok=false)
 t=270  DEBUG TIMER_SET      N3         fireAt=275
 t=270  DEBUG TIMER_SET      N4         fireAt=275
 t=270  DEBUG TIMER_SET      N5         fireAt=275
@@ -709,7 +709,7 @@ t=270  INFO  TIMER_FIRE     N4
 t=270  INFO  TIMER_FIRE     N5         
 t=270  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=272  INFO  MSG_DELIVER    N5         from=N6 payload=VoteResp(voter=N6,term=13,ok=false)
-t=273  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=13,ok=false)
+t=273  INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=13,ok=false)
 t=275  DEBUG TIMER_SET      N3         fireAt=280
 t=275  DEBUG TIMER_SET      N4         fireAt=280
 t=275  DEBUG TIMER_SET      N5         fireAt=280
@@ -838,7 +838,7 @@ t=34   DEBUG MSG_SCHED      N6         to=N0 deliverAt=38 payload=LogResp(follow
 t=34   DEBUG MSG_SCHED      N6         to=N0 deliverAt=44 payload=LogResp(follower=N6,term=1,ack=1,ok=true)
 t=34   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=1,ok=true)
 t=34   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
-t=34   INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=1,ok=false)
+t=34   INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=1,ok=false)
 t=34   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
 t=34   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
 t=35   DEBUG MSG_SCHED      N0         to=N1 deliverAt=43 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)

@@ -696,11 +696,11 @@ t=73   INFO  TIMER_FIRE     N1
 t=73   DEBUG TIMER_SET      N1         fireAt=76
 t=74   INFO  MSG_DELIVER    N4         from=N5 payload=ANSWER(from=N5,pri=5)
 t=75   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
-t=75   INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=75   INFO  TIMER_FIRE     N0         
 t=75   DEBUG TIMER_SET      N0         fireAt=78
 t=75   INFO  TIMER_FIRE     N2         
 t=75   DEBUG TIMER_SET      N2         fireAt=78
+t=75   INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=75   INFO  TIMER_FIRE     N3         
 t=75   DEBUG TIMER_SET      N3         fireAt=78
 t=75   INFO  TIMER_FIRE     N4         
@@ -955,9 +955,9 @@ t=108  DEBUG TIMER_SET      N6         fireAt=111
 t=109  INFO  MSG_DELIVER    N4         from=N3 payload=ELECTION(from=N3,pri=3)
 t=109  DEBUG MSG_SEND       N4         to=N3 payload=ANSWER(from=N4,pri=4)
 t=109  DEBUG MSG_SCHED      N4         to=N3 deliverAt=118 payload=ANSWER(from=N4,pri=4)
-t=109  INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=109  INFO  TIMER_FIRE     N1         
 t=109  DEBUG TIMER_SET      N1         fireAt=112
+t=109  INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=111  INFO  MSG_DELIVER    N4         from=N5 payload=ANSWER(from=N5,pri=5)
 t=111  INFO  TIMER_FIRE     N0         
 t=111  DEBUG TIMER_SET      N0         fireAt=114
@@ -1687,9 +1687,9 @@ t=207  DEBUG TIMER_SET      N6         fireAt=210
 t=208  INFO  MSG_DELIVER    N4         from=N3 payload=ELECTION(from=N3,pri=3)
 t=208  DEBUG MSG_SEND       N4         to=N3 payload=ANSWER(from=N4,pri=4)
 t=208  DEBUG MSG_SCHED      N4         to=N3 deliverAt=213 payload=ANSWER(from=N4,pri=4)
-t=208  INFO  MSG_DELIVER    N4         from=N5 payload=ANSWER(from=N5,pri=5)
 t=208  INFO  TIMER_FIRE     N1         
 t=208  DEBUG TIMER_SET      N1         fireAt=211
+t=208  INFO  MSG_DELIVER    N4         from=N5 payload=ANSWER(from=N5,pri=5)
 t=208  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=209  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=210  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)

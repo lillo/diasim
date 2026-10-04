@@ -17,17 +17,33 @@ const (
 	evNodeRecover eventType = "NODE_RECOVER"
 )
 
+// event is an entry of the event queues. Simultaneous events are processed
+// in a canonical order that does not depend on the engine:
+//
+//  1. events scheduled by the simulator itself (start, scheduled and random
+//     failures and recoveries), in the order the simulator created them;
+//  2. events created by nodes (messages and timers), the ones created
+//     earlier first (CreatedAt); among those created at the same instant,
+//     by creating node (Origin, in ID order) and then in the order that node
+//     created them (SeqNum).
+//
+// Every quantity in the key is known to both engines, so each node sees the
+// same sequence of events in both: with the same delays and adversary
+// choices, the two engines run the same execution.
 type event struct {
 	Time   int64
 	Type   eventType
 	NodeID NodeID
-	SeqNum int64
 
+	// CreatedAt is the time of the commit that created the event; -1 for
+	// events the simulator schedules itself.
+	CreatedAt int64
 	// Origin is the node whose commit created the event ("" for events the
-	// simulator schedules itself). In the sequential engine SeqNum alone is
-	// unique; in the parallel engine each logical process numbers its own
-	// events, and (SeqNum, Origin) makes the order total and deterministic.
+	// simulator schedules itself).
 	Origin NodeID
+	// SeqNum numbers the events of one origin: per node for node-created
+	// events, globally for the simulator's own events.
+	SeqNum int64
 
 	// RestartCount, for timer events, is the restart count of the node when
 	// the timer was set. If the node has restarted since, the timer was set
@@ -44,10 +60,13 @@ func (e *event) Less(other *event) bool {
 	if e.Time != other.Time {
 		return e.Time < other.Time
 	}
-	if e.SeqNum != other.SeqNum {
-		return e.SeqNum < other.SeqNum
+	if e.CreatedAt != other.CreatedAt {
+		return e.CreatedAt < other.CreatedAt
 	}
-	return e.Origin < other.Origin
+	if e.Origin != other.Origin {
+		return e.Origin < other.Origin
+	}
+	return e.SeqNum < other.SeqNum
 }
 
 func (e *event) String() string {

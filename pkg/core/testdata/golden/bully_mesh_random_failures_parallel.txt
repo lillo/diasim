@@ -44,7 +44,7 @@ node N2 status=ALIVE byzantine=false restarts=0
   bully_electionStart = 0
   bully_gotAnswer = true
   bully_isLeader = false
-  bully_lastHeartbeat = 99
+  bully_lastHeartbeat = 98
   bully_leaderID = N6
   bully_leaderPri = 6
   bully_localLog = []
@@ -62,7 +62,7 @@ node N3 status=ALIVE byzantine=false restarts=0
   bully_electionStart = 0
   bully_gotAnswer = true
   bully_isLeader = false
-  bully_lastHeartbeat = 100
+  bully_lastHeartbeat = 99
   bully_leaderID = N6
   bully_leaderPri = 6
   bully_localLog = []
@@ -98,7 +98,7 @@ node N5 status=ALIVE byzantine=false restarts=0
   bully_electionStart = 0
   bully_gotAnswer = true
   bully_isLeader = false
-  bully_lastHeartbeat = 98
+  bully_lastHeartbeat = 97
   bully_leaderID = N6
   bully_leaderPri = 6
   bully_localLog = []
@@ -206,7 +206,6 @@ t=1    INFO  MSG_DELIVER    N5         from=N6 payload=COORDINATOR(from=N6,pri=6
 t=10   DEBUG MSG_SCHED      N6         to=N0 deliverAt=16 payload=ANSWER(from=N6,pri=6)
 t=10   DEBUG MSG_SEND       N6         to=N0 payload=ANSWER(from=N6,pri=6)
 t=10   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
-t=10   INFO  MSG_DELIVER    N3         from=N5 payload=ANSWER(from=N5,pri=5)
 t=10   INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR(from=N6,pri=6)
 t=10   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=10   INFO  MSG_DELIVER    N5         from=N6 payload=ANSWER(from=N6,pri=6)
@@ -214,6 +213,7 @@ t=10   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=10   INFO  MSG_DELIVER    N6         from=N0 payload=ELECTION(from=N0,pri=0)
 t=10   WARN  MSG_DROP       N0         from=N2 reason=node crashed
 t=10   WARN  MSG_DROP       N1         from=N4 reason=node crashed
+t=10   WARN  MSG_DROP       N1         from=N5 reason=node crashed
 t=100  DEBUG TIMER_SET      N1         fireAt=103
 t=100  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=100  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
@@ -431,7 +431,6 @@ t=12   DEBUG TIMER_SET      N3         fireAt=15
 t=12   DEBUG TIMER_SET      N4         fireAt=15
 t=12   DEBUG TIMER_SET      N5         fireAt=15
 t=12   DEBUG TIMER_SET      N6         fireAt=15
-t=12   INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=12   INFO  MSG_DELIVER    N4         from=N6 payload=ANSWER(from=N6,pri=6)
 t=12   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=12   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
@@ -441,6 +440,7 @@ t=12   INFO  TIMER_FIRE     N4
 t=12   INFO  TIMER_FIRE     N5         
 t=12   INFO  TIMER_FIRE     N6         
 t=12   WARN  MSG_DROP       N0         from=N6 reason=node crashed
+t=12   WARN  MSG_DROP       N1         from=N3 reason=node crashed
 t=12   WARN  MSG_DROP       N5         from=N6 reason=link failed
 t=120  DEBUG MSG_SCHED      N6         to=N0 deliverAt=127 payload=HEARTBEAT(leader=N6)
 t=120  DEBUG MSG_SCHED      N6         to=N1 deliverAt=123 payload=HEARTBEAT(leader=N6)
@@ -785,12 +785,12 @@ t=15   DEBUG TIMER_SET      N3         fireAt=18
 t=15   DEBUG TIMER_SET      N4         fireAt=18
 t=15   DEBUG TIMER_SET      N5         fireAt=18
 t=15   DEBUG TIMER_SET      N6         fireAt=18
+t=15   INFO  MSG_DELIVER    N3         from=N5 payload=ANSWER(from=N5,pri=5)
 t=15   INFO  TIMER_FIRE     N2         
 t=15   INFO  TIMER_FIRE     N3         
 t=15   INFO  TIMER_FIRE     N4         
 t=15   INFO  TIMER_FIRE     N5         
 t=15   INFO  TIMER_FIRE     N6         
-t=15   WARN  MSG_DROP       N1         from=N5 reason=node crashed
 t=150  DEBUG MSG_SCHED      N6         to=N0 deliverAt=152 payload=HEARTBEAT(leader=N6)
 t=150  DEBUG MSG_SCHED      N6         to=N1 deliverAt=157 payload=HEARTBEAT(leader=N6)
 t=150  DEBUG MSG_SCHED      N6         to=N2 deliverAt=157 payload=HEARTBEAT(leader=N6)
@@ -1368,8 +1368,8 @@ t=199  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=199  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=199  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=199  INFO  TIMER_FIRE     N1         
-t=2    DEBUG MSG_SCHED      N3         to=N1 deliverAt=9 payload=ANSWER(from=N3,pri=3)
-t=2    DEBUG MSG_SCHED      N3         to=N2 deliverAt=12 payload=ANSWER(from=N3,pri=3)
+t=2    DEBUG MSG_SCHED      N3         to=N1 deliverAt=12 payload=ANSWER(from=N3,pri=3)
+t=2    DEBUG MSG_SCHED      N3         to=N2 deliverAt=9 payload=ANSWER(from=N3,pri=3)
 t=2    DEBUG MSG_SEND       N3         to=N1 payload=ANSWER(from=N3,pri=3)
 t=2    DEBUG MSG_SEND       N3         to=N2 payload=ANSWER(from=N3,pri=3)
 t=2    INFO  MSG_DELIVER    N3         from=N1 payload=ELECTION(from=N1,pri=1)
@@ -2857,23 +2857,21 @@ t=49   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=49   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=49   INFO  TIMER_FIRE     N1         
 t=5    DEBUG MSG_SCHED      N4         to=N0 deliverAt=14 payload=ANSWER(from=N4,pri=4)
-t=5    DEBUG MSG_SCHED      N5         to=N1 deliverAt=15 payload=ANSWER(from=N5,pri=5)
-t=5    DEBUG MSG_SCHED      N5         to=N3 deliverAt=10 payload=ANSWER(from=N5,pri=5)
+t=5    DEBUG MSG_SCHED      N5         to=N1 deliverAt=10 payload=ANSWER(from=N5,pri=5)
+t=5    DEBUG MSG_SCHED      N5         to=N3 deliverAt=15 payload=ANSWER(from=N5,pri=5)
 t=5    DEBUG MSG_SCHED      N6         to=N5 deliverAt=10 payload=ANSWER(from=N6,pri=6)
-t=5    DEBUG MSG_SEND       N1         to=N0 payload=ANSWER(from=N1,pri=1)
 t=5    DEBUG MSG_SEND       N4         to=N0 payload=ANSWER(from=N4,pri=4)
 t=5    DEBUG MSG_SEND       N5         to=N1 payload=ANSWER(from=N5,pri=5)
 t=5    DEBUG MSG_SEND       N5         to=N3 payload=ANSWER(from=N5,pri=5)
 t=5    DEBUG MSG_SEND       N6         to=N5 payload=ANSWER(from=N6,pri=6)
-t=5    INFO  MSG_DELIVER    N1         from=N0 payload=ELECTION(from=N0,pri=0)
-t=5    INFO  MSG_DELIVER    N1         from=N6 payload=COORDINATOR(from=N6,pri=6)
 t=5    INFO  MSG_DELIVER    N2         from=N4 payload=ANSWER(from=N4,pri=4)
 t=5    INFO  MSG_DELIVER    N3         from=N6 payload=ANSWER(from=N6,pri=6)
 t=5    INFO  MSG_DELIVER    N4         from=N0 payload=ELECTION(from=N0,pri=0)
 t=5    INFO  MSG_DELIVER    N5         from=N1 payload=ELECTION(from=N1,pri=1)
 t=5    INFO  MSG_DELIVER    N5         from=N3 payload=ELECTION(from=N3,pri=3)
 t=5    INFO  MSG_DELIVER    N6         from=N5 payload=ELECTION(from=N5,pri=5)
-t=5    WARN  MSG_DROP       N0         from=N1 reason=link failed
+t=5    WARN  MSG_DROP       N1         from=N0 reason=node crashed
+t=5    WARN  MSG_DROP       N1         from=N6 reason=node crashed
 t=5    WARN  NODE_CRASH     N0         node crashed
 t=5    WARN  NODE_CRASH     N1         node crashed
 t=50   DEBUG MSG_SCHED      N2         to=N0 deliverAt=57 payload=ANSWER(from=N2,pri=2)
@@ -3378,6 +3376,7 @@ t=9    DEBUG TIMER_SET      N3         fireAt=12
 t=9    DEBUG TIMER_SET      N4         fireAt=12
 t=9    DEBUG TIMER_SET      N5         fireAt=12
 t=9    DEBUG TIMER_SET      N6         fireAt=12
+t=9    INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=9    INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=9    INFO  MSG_DELIVER    N3         from=N0 payload=ELECTION(from=N0,pri=0)
 t=9    INFO  MSG_DELIVER    N6         from=N2 payload=ELECTION(from=N2,pri=2)
@@ -3387,7 +3386,6 @@ t=9    INFO  TIMER_FIRE     N4
 t=9    INFO  TIMER_FIRE     N5         
 t=9    INFO  TIMER_FIRE     N6         
 t=9    WARN  LINK_FAIL      SIMULATOR  link=N0->N6 failed
-t=9    WARN  MSG_DROP       N1         from=N3 reason=node crashed
 t=9    WARN  MSG_DROP       N5         from=N6 reason=link failed
 t=90   DEBUG MSG_SCHED      N6         to=N0 deliverAt=100 payload=HEARTBEAT(leader=N6)
 t=90   DEBUG MSG_SCHED      N6         to=N1 deliverAt=100 payload=HEARTBEAT(leader=N6)

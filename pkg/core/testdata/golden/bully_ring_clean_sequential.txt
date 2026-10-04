@@ -946,9 +946,9 @@ t=170  DEBUG MSG_SEND       N2         to=N1 payload=ANSWER(from=N2,pri=2)
 t=170  DEBUG MSG_SCHED      N2         to=N1 deliverAt=171 payload=ANSWER(from=N2,pri=2)
 t=171  INFO  TIMER_FIRE     N1         
 t=171  DEBUG TIMER_SET      N1         fireAt=174
-t=171  INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=171  INFO  TIMER_FIRE     N2         
 t=171  DEBUG TIMER_SET      N2         fireAt=174
+t=171  INFO  MSG_DELIVER    N2         from=N3 payload=ANSWER(from=N3,pri=3)
 t=171  INFO  TIMER_FIRE     N3         
 t=171  DEBUG TIMER_SET      N3         fireAt=174
 t=171  INFO  TIMER_FIRE     N4         

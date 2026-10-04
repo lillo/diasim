@@ -164,3 +164,66 @@ func checkGolden(t *testing.T, name, got string) {
 		}
 	}
 }
+
+// TestEnginesEquivalent: with a delay model that draws no random numbers
+// per message, the two engines must process the same events and reach the
+// same final state (the trace is compared as a sorted multiset; SIM_END is
+// excluded because the parallel engine reports it at time 0).
+func TestEnginesEquivalent(t *testing.T) {
+	delays := map[string]func() core.DelayModel{
+		"fixed":   func() core.DelayModel { return &core.FixedDelay{Min: 2, Max: 2} },
+		"perlink": func() core.DelayModel { return &core.PerLinkDelay{Min: 1, Max: 6} },
+	}
+	for _, algo := range goldenOrder {
+		for _, dname := range []string{"fixed", "perlink"} {
+			for _, sc := range goldenScenarios {
+				if sc.name == "byzantine" {
+					continue // the adversary draws from per-engine random streams
+				}
+				name := fmt.Sprintf("%s_%s_%s", algo, dname, sc.name)
+				t.Run(name, func(t *testing.T) {
+					run := func(mode core.ExecutionMode) (string, []string) {
+						ids := goldenIDs(7)
+						cfg := core.SimConfig{
+							Nodes: ids, Topology: topology.FullMesh(ids),
+							Algorithm: goldenAlgorithms(ids)[algo], Delay: delays[dname](),
+							Seed: 3, LogOutput: io.Discard, Mode: mode, MaxTime: 300,
+						}
+						sc.apply(&cfg, ids)
+						sim := core.New(cfg)
+						sim.Run()
+						var lines []string
+						for _, e := range sim.Logger().Entries() {
+							if e.Kind != "SIM_END" {
+								lines = append(lines, e.String())
+							}
+						}
+						sort.Strings(lines)
+						return core.DumpNodes(sim), lines
+					}
+					seqState, seqTrace := run(core.ModeSequential)
+					parState, parTrace := run(core.ModeParallel)
+					if seqState != parState {
+						t.Errorf("final states differ:\nsequential:\n%s\nparallel:\n%s", seqState, parState)
+					}
+					if strings.Join(seqTrace, "\n") != strings.Join(parTrace, "\n") {
+						for i := range seqTrace {
+							if i >= len(parTrace) || seqTrace[i] != parTrace[i] {
+								t.Fatalf("traces differ (%d vs %d entries) at sorted entry %d:\n seq: %s\n par: %s",
+									len(seqTrace), len(parTrace), i, seqTrace[i], safeIndex(parTrace, i))
+							}
+						}
+						t.Fatalf("traces differ: %d vs %d entries", len(seqTrace), len(parTrace))
+					}
+				})
+			}
+		}
+	}
+}
+
+func safeIndex(s []string, i int) string {
+	if i < len(s) {
+		return s[i]
+	}
+	return "<none>"
+}

@@ -17,9 +17,11 @@ type Node struct {
 	// node has restarted since (in the crash-recovery literature this counter
 	// is called the incarnation, epoch or generation number).
 	restartCount uint64
-	state        map[string]any
-	topology     TopologyReader
-	runtime      actionBuffer
+	// eventSeq numbers the events this node's commits create (never reset).
+	eventSeq int64
+	state    map[string]any
+	topology TopologyReader
+	runtime  actionBuffer
 }
 
 func newNode(id NodeID, topo TopologyReader, buf actionBuffer) *Node {

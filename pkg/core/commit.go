@@ -72,7 +72,7 @@ type committer struct {
 	rng           *rand.Rand         // the adversary's random stream
 	checkPayloads bool
 	// schedule queues an event created by the commit (a message to deliver
-	// or a timer to fire); the engine numbers and routes it.
+	// or a timer to fire); the engine routes it.
 	schedule func(ev *event)
 }
 
@@ -108,6 +108,12 @@ func (c *committer) commitNodeEvent(t int64, n *Node, typ eventType, msg *Messag
 // time t. The sends of a Byzantine node go through the adversary first.
 func (c *committer) applyActions(t int64, n *Node, actions []Action) {
 	from := n.id
+	// Events created by the node carry their position in the canonical order.
+	created := func(ev *event) *event {
+		n.eventSeq++
+		ev.CreatedAt, ev.Origin, ev.SeqNum = t, from, n.eventSeq
+		return ev
+	}
 	if c.adversary != nil && n.byzantine {
 		neighbors := c.topo.Neighbors(from)
 		var intercepted []Action
@@ -148,7 +154,7 @@ func (c *committer) applyActions(t int64, n *Node, actions []Action) {
 			if c.checkPayloads {
 				msg.fingerprint = payloadFingerprint(a.Payload)
 			}
-			c.schedule(&event{Time: deliverAt, Type: evMessage, NodeID: to, Msg: msg})
+			c.schedule(created(&event{Time: deliverAt, Type: evMessage, NodeID: to, Msg: msg}))
 			c.log.msgScheduled(t, from, to, deliverAt, a.Payload)
 
 		case ActionSetTimer:
@@ -157,7 +163,7 @@ func (c *committer) applyActions(t int64, n *Node, actions []Action) {
 				delay = 1
 			}
 			fireAt := t + delay
-			c.schedule(&event{Time: fireAt, Type: evTick, NodeID: from, RestartCount: n.restartCount})
+			c.schedule(created(&event{Time: fireAt, Type: evTick, NodeID: from, RestartCount: n.restartCount}))
 			c.log.timerSet(t, from, fireAt)
 		}
 	}

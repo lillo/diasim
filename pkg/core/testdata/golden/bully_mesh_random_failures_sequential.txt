@@ -562,8 +562,8 @@ t=27   DEBUG MSG_SCHED      N6         to=N5 deliverAt=31 payload=HEARTBEAT(lead
 t=27   DEBUG TIMER_SET      N6         fireAt=30
 t=28   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=28   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
-t=28   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=28   INFO  MSG_DELIVER    N1         from=N3 payload=ANSWER(from=N3,pri=3)
+t=28   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=28   INFO  TIMER_FIRE     N1         
 t=28   DEBUG TIMER_SET      N1         fireAt=31
 t=28   WARN  MSG_DROP       N0         from=N6 reason=node crashed

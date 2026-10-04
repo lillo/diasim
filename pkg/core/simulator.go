@@ -109,7 +109,7 @@ func New(cfg SimConfig) *Simulator {
 	}
 	s.commit = &committer{
 		log: s.log, topo: cfg.Topology, delay: cfg.Delay, failed: s.failed,
-		rng: rng, checkPayloads: cfg.CheckPayloadIsolation, schedule: s.pushEvent,
+		rng: rng, checkPayloads: cfg.CheckPayloadIsolation, schedule: s.queue.Push,
 	}
 	if cfg.Byzantine != nil {
 		s.commit.adversary = cfg.Byzantine.Adversary
@@ -246,8 +246,11 @@ func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 	}
 }
 
+// pushEvent queues an event the simulator schedules itself (see event for
+// the order of simultaneous events).
 func (s *Simulator) pushEvent(e *event) {
 	s.seqGen++
+	e.CreatedAt = -1
 	e.SeqNum = s.seqGen
 	s.queue.Push(e)
 }

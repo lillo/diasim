@@ -441,6 +441,16 @@ t=30   DEBUG TIMER_SET      N4         fireAt=33
 t=30   INFO  TIMER_FIRE     N5         
 t=30   DEBUG TIMER_SET      N5         fireAt=33
 t=32   INFO  MSG_DELIVER    N4         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=33   INFO  TIMER_FIRE     N1         
+t=33   DEBUG TIMER_SET      N1         fireAt=36
+t=33   INFO  TIMER_FIRE     N2         
+t=33   DEBUG TIMER_SET      N2         fireAt=36
+t=33   INFO  TIMER_FIRE     N3         
+t=33   DEBUG TIMER_SET      N3         fireAt=36
+t=33   INFO  TIMER_FIRE     N4         
+t=33   DEBUG TIMER_SET      N4         fireAt=36
+t=33   INFO  TIMER_FIRE     N5         
+t=33   DEBUG TIMER_SET      N5         fireAt=36
 t=33   INFO  TIMER_FIRE     N6         
 t=33   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=33   DEBUG MSG_SCHED      N6         to=N0 deliverAt=42 payload=HEARTBEAT(leader=N6)
@@ -455,16 +465,6 @@ t=33   DEBUG MSG_SCHED      N6         to=N4 deliverAt=35 payload=HEARTBEAT(lead
 t=33   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=33   DEBUG MSG_SCHED      N6         to=N5 deliverAt=43 payload=HEARTBEAT(leader=N6)
 t=33   DEBUG TIMER_SET      N6         fireAt=36
-t=33   INFO  TIMER_FIRE     N1         
-t=33   DEBUG TIMER_SET      N1         fireAt=36
-t=33   INFO  TIMER_FIRE     N2         
-t=33   DEBUG TIMER_SET      N2         fireAt=36
-t=33   INFO  TIMER_FIRE     N3         
-t=33   DEBUG TIMER_SET      N3         fireAt=36
-t=33   INFO  TIMER_FIRE     N4         
-t=33   DEBUG TIMER_SET      N4         fireAt=36
-t=33   INFO  TIMER_FIRE     N5         
-t=33   DEBUG TIMER_SET      N5         fireAt=36
 t=34   INFO  MSG_DELIVER    N2         from=N6 payload=COORDINATOR(from=N6,pri=6)
 t=34   INFO  MSG_DELIVER    N5         from=N6 payload=COORDINATOR(from=N6,pri=6)
 t=35   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
@@ -472,6 +472,16 @@ t=35   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=35   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=36   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=36   INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=36   INFO  TIMER_FIRE     N1         
+t=36   DEBUG TIMER_SET      N1         fireAt=39
+t=36   INFO  TIMER_FIRE     N2         
+t=36   DEBUG TIMER_SET      N2         fireAt=39
+t=36   INFO  TIMER_FIRE     N3         
+t=36   DEBUG TIMER_SET      N3         fireAt=39
+t=36   INFO  TIMER_FIRE     N4         
+t=36   DEBUG TIMER_SET      N4         fireAt=39
+t=36   INFO  TIMER_FIRE     N5         
+t=36   DEBUG TIMER_SET      N5         fireAt=39
 t=36   INFO  TIMER_FIRE     N6         
 t=36   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=36   DEBUG MSG_SCHED      N6         to=N0 deliverAt=41 payload=HEARTBEAT(leader=N6)
@@ -486,18 +496,18 @@ t=36   DEBUG MSG_SCHED      N6         to=N4 deliverAt=38 payload=HEARTBEAT(lead
 t=36   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=36   DEBUG MSG_SCHED      N6         to=N5 deliverAt=41 payload=HEARTBEAT(leader=N6)
 t=36   DEBUG TIMER_SET      N6         fireAt=39
-t=36   INFO  TIMER_FIRE     N1         
-t=36   DEBUG TIMER_SET      N1         fireAt=39
-t=36   INFO  TIMER_FIRE     N2         
-t=36   DEBUG TIMER_SET      N2         fireAt=39
-t=36   INFO  TIMER_FIRE     N3         
-t=36   DEBUG TIMER_SET      N3         fireAt=39
-t=36   INFO  TIMER_FIRE     N4         
-t=36   DEBUG TIMER_SET      N4         fireAt=39
-t=36   INFO  TIMER_FIRE     N5         
-t=36   DEBUG TIMER_SET      N5         fireAt=39
 t=37   INFO  MSG_DELIVER    N1         from=N6 payload=COORDINATOR(from=N6,pri=6)
 t=38   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
+t=39   INFO  TIMER_FIRE     N1         
+t=39   DEBUG TIMER_SET      N1         fireAt=42
+t=39   INFO  TIMER_FIRE     N2         
+t=39   DEBUG TIMER_SET      N2         fireAt=42
+t=39   INFO  TIMER_FIRE     N3         
+t=39   DEBUG TIMER_SET      N3         fireAt=42
+t=39   INFO  TIMER_FIRE     N4         
+t=39   DEBUG TIMER_SET      N4         fireAt=42
+t=39   INFO  TIMER_FIRE     N5         
+t=39   DEBUG TIMER_SET      N5         fireAt=42
 t=39   INFO  TIMER_FIRE     N6         
 t=39   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=39   DEBUG MSG_SCHED      N6         to=N0 deliverAt=49 payload=HEARTBEAT(leader=N6)
@@ -512,16 +522,6 @@ t=39   DEBUG MSG_SCHED      N6         to=N4 deliverAt=48 payload=HEARTBEAT(lead
 t=39   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=39   DEBUG MSG_SCHED      N6         to=N5 deliverAt=47 payload=HEARTBEAT(leader=N6)
 t=39   DEBUG TIMER_SET      N6         fireAt=42
-t=39   INFO  TIMER_FIRE     N1         
-t=39   DEBUG TIMER_SET      N1         fireAt=42
-t=39   INFO  TIMER_FIRE     N2         
-t=39   DEBUG TIMER_SET      N2         fireAt=42
-t=39   INFO  TIMER_FIRE     N3         
-t=39   DEBUG TIMER_SET      N3         fireAt=42
-t=39   INFO  TIMER_FIRE     N4         
-t=39   DEBUG TIMER_SET      N4         fireAt=42
-t=39   INFO  TIMER_FIRE     N5         
-t=39   DEBUG TIMER_SET      N5         fireAt=42
 t=40   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=40   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=41   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -529,6 +529,16 @@ t=41   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=41   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=42   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=42   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
+t=42   INFO  TIMER_FIRE     N1         
+t=42   DEBUG TIMER_SET      N1         fireAt=45
+t=42   INFO  TIMER_FIRE     N2         
+t=42   DEBUG TIMER_SET      N2         fireAt=45
+t=42   INFO  TIMER_FIRE     N3         
+t=42   DEBUG TIMER_SET      N3         fireAt=45
+t=42   INFO  TIMER_FIRE     N4         
+t=42   DEBUG TIMER_SET      N4         fireAt=45
+t=42   INFO  TIMER_FIRE     N5         
+t=42   DEBUG TIMER_SET      N5         fireAt=45
 t=42   INFO  TIMER_FIRE     N6         
 t=42   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=42   DEBUG MSG_SCHED      N6         to=N0 deliverAt=44 payload=HEARTBEAT(leader=N6)
@@ -543,19 +553,19 @@ t=42   DEBUG MSG_SCHED      N6         to=N4 deliverAt=49 payload=HEARTBEAT(lead
 t=42   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=42   DEBUG MSG_SCHED      N6         to=N5 deliverAt=50 payload=HEARTBEAT(leader=N6)
 t=42   DEBUG TIMER_SET      N6         fireAt=45
-t=42   INFO  TIMER_FIRE     N1         
-t=42   DEBUG TIMER_SET      N1         fireAt=45
-t=42   INFO  TIMER_FIRE     N2         
-t=42   DEBUG TIMER_SET      N2         fireAt=45
-t=42   INFO  TIMER_FIRE     N3         
-t=42   DEBUG TIMER_SET      N3         fireAt=45
-t=42   INFO  TIMER_FIRE     N4         
-t=42   DEBUG TIMER_SET      N4         fireAt=45
-t=42   INFO  TIMER_FIRE     N5         
-t=42   DEBUG TIMER_SET      N5         fireAt=45
 t=43   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=43   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=44   WARN  MSG_DROP       N0         from=N6 reason=node crashed
+t=45   INFO  TIMER_FIRE     N1         
+t=45   DEBUG TIMER_SET      N1         fireAt=48
+t=45   INFO  TIMER_FIRE     N2         
+t=45   DEBUG TIMER_SET      N2         fireAt=48
+t=45   INFO  TIMER_FIRE     N3         
+t=45   DEBUG TIMER_SET      N3         fireAt=48
+t=45   INFO  TIMER_FIRE     N4         
+t=45   DEBUG TIMER_SET      N4         fireAt=48
+t=45   INFO  TIMER_FIRE     N5         
+t=45   DEBUG TIMER_SET      N5         fireAt=48
 t=45   INFO  TIMER_FIRE     N6         
 t=45   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=45   DEBUG MSG_SCHED      N6         to=N0 deliverAt=52 payload=HEARTBEAT(leader=N6)
@@ -570,22 +580,22 @@ t=45   DEBUG MSG_SCHED      N6         to=N4 deliverAt=49 payload=HEARTBEAT(lead
 t=45   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=45   DEBUG MSG_SCHED      N6         to=N5 deliverAt=47 payload=HEARTBEAT(leader=N6)
 t=45   DEBUG TIMER_SET      N6         fireAt=48
-t=45   INFO  TIMER_FIRE     N1         
-t=45   DEBUG TIMER_SET      N1         fireAt=48
-t=45   INFO  TIMER_FIRE     N2         
-t=45   DEBUG TIMER_SET      N2         fireAt=48
-t=45   INFO  TIMER_FIRE     N3         
-t=45   DEBUG TIMER_SET      N3         fireAt=48
-t=45   INFO  TIMER_FIRE     N4         
-t=45   DEBUG TIMER_SET      N4         fireAt=48
-t=45   INFO  TIMER_FIRE     N5         
-t=45   DEBUG TIMER_SET      N5         fireAt=48
 t=46   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=47   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=47   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=47   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=48   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=48   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
+t=48   INFO  TIMER_FIRE     N1         
+t=48   DEBUG TIMER_SET      N1         fireAt=51
+t=48   INFO  TIMER_FIRE     N2         
+t=48   DEBUG TIMER_SET      N2         fireAt=51
+t=48   INFO  TIMER_FIRE     N3         
+t=48   DEBUG TIMER_SET      N3         fireAt=51
+t=48   INFO  TIMER_FIRE     N4         
+t=48   DEBUG TIMER_SET      N4         fireAt=51
+t=48   INFO  TIMER_FIRE     N5         
+t=48   DEBUG TIMER_SET      N5         fireAt=51
 t=48   INFO  TIMER_FIRE     N6         
 t=48   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=48   DEBUG MSG_SCHED      N6         to=N0 deliverAt=55 payload=HEARTBEAT(leader=N6)
@@ -600,16 +610,6 @@ t=48   DEBUG MSG_SCHED      N6         to=N4 deliverAt=51 payload=HEARTBEAT(lead
 t=48   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=48   DEBUG MSG_SCHED      N6         to=N5 deliverAt=58 payload=HEARTBEAT(leader=N6)
 t=48   DEBUG TIMER_SET      N6         fireAt=51
-t=48   INFO  TIMER_FIRE     N1         
-t=48   DEBUG TIMER_SET      N1         fireAt=51
-t=48   INFO  TIMER_FIRE     N2         
-t=48   DEBUG TIMER_SET      N2         fireAt=51
-t=48   INFO  TIMER_FIRE     N3         
-t=48   DEBUG TIMER_SET      N3         fireAt=51
-t=48   INFO  TIMER_FIRE     N4         
-t=48   DEBUG TIMER_SET      N4         fireAt=51
-t=48   INFO  TIMER_FIRE     N5         
-t=48   DEBUG TIMER_SET      N5         fireAt=51
 t=49   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=49   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=49   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -618,6 +618,16 @@ t=50   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=50   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=50   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=50   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
+t=51   INFO  TIMER_FIRE     N1         
+t=51   DEBUG TIMER_SET      N1         fireAt=54
+t=51   INFO  TIMER_FIRE     N2         
+t=51   DEBUG TIMER_SET      N2         fireAt=54
+t=51   INFO  TIMER_FIRE     N3         
+t=51   DEBUG TIMER_SET      N3         fireAt=54
+t=51   INFO  TIMER_FIRE     N4         
+t=51   DEBUG TIMER_SET      N4         fireAt=54
+t=51   INFO  TIMER_FIRE     N5         
+t=51   DEBUG TIMER_SET      N5         fireAt=54
 t=51   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=51   INFO  TIMER_FIRE     N6         
 t=51   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -633,16 +643,6 @@ t=51   DEBUG MSG_SCHED      N6         to=N4 deliverAt=53 payload=HEARTBEAT(lead
 t=51   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=51   DEBUG MSG_SCHED      N6         to=N5 deliverAt=55 payload=HEARTBEAT(leader=N6)
 t=51   DEBUG TIMER_SET      N6         fireAt=54
-t=51   INFO  TIMER_FIRE     N1         
-t=51   DEBUG TIMER_SET      N1         fireAt=54
-t=51   INFO  TIMER_FIRE     N2         
-t=51   DEBUG TIMER_SET      N2         fireAt=54
-t=51   INFO  TIMER_FIRE     N3         
-t=51   DEBUG TIMER_SET      N3         fireAt=54
-t=51   INFO  TIMER_FIRE     N4         
-t=51   DEBUG TIMER_SET      N4         fireAt=54
-t=51   INFO  TIMER_FIRE     N5         
-t=51   DEBUG TIMER_SET      N5         fireAt=54
 t=52   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=52   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=52   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -650,6 +650,16 @@ t=53   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=53   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=53   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=54   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
+t=54   INFO  TIMER_FIRE     N1         
+t=54   DEBUG TIMER_SET      N1         fireAt=57
+t=54   INFO  TIMER_FIRE     N2         
+t=54   DEBUG TIMER_SET      N2         fireAt=57
+t=54   INFO  TIMER_FIRE     N3         
+t=54   DEBUG TIMER_SET      N3         fireAt=57
+t=54   INFO  TIMER_FIRE     N4         
+t=54   DEBUG TIMER_SET      N4         fireAt=57
+t=54   INFO  TIMER_FIRE     N5         
+t=54   DEBUG TIMER_SET      N5         fireAt=57
 t=54   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=54   INFO  TIMER_FIRE     N6         
 t=54   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -665,20 +675,20 @@ t=54   DEBUG MSG_SCHED      N6         to=N4 deliverAt=57 payload=HEARTBEAT(lead
 t=54   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=54   DEBUG MSG_SCHED      N6         to=N5 deliverAt=59 payload=HEARTBEAT(leader=N6)
 t=54   DEBUG TIMER_SET      N6         fireAt=57
-t=54   INFO  TIMER_FIRE     N1         
-t=54   DEBUG TIMER_SET      N1         fireAt=57
-t=54   INFO  TIMER_FIRE     N2         
-t=54   DEBUG TIMER_SET      N2         fireAt=57
-t=54   INFO  TIMER_FIRE     N3         
-t=54   DEBUG TIMER_SET      N3         fireAt=57
-t=54   INFO  TIMER_FIRE     N4         
-t=54   DEBUG TIMER_SET      N4         fireAt=57
-t=54   INFO  TIMER_FIRE     N5         
-t=54   DEBUG TIMER_SET      N5         fireAt=57
 t=55   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=55   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=57   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=57   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
+t=57   INFO  TIMER_FIRE     N1         
+t=57   DEBUG TIMER_SET      N1         fireAt=60
+t=57   INFO  TIMER_FIRE     N2         
+t=57   DEBUG TIMER_SET      N2         fireAt=60
+t=57   INFO  TIMER_FIRE     N3         
+t=57   DEBUG TIMER_SET      N3         fireAt=60
+t=57   INFO  TIMER_FIRE     N4         
+t=57   DEBUG TIMER_SET      N4         fireAt=60
+t=57   INFO  TIMER_FIRE     N5         
+t=57   DEBUG TIMER_SET      N5         fireAt=60
 t=57   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=57   INFO  TIMER_FIRE     N6         
 t=57   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -694,21 +704,21 @@ t=57   DEBUG MSG_SCHED      N6         to=N4 deliverAt=59 payload=HEARTBEAT(lead
 t=57   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=57   DEBUG MSG_SCHED      N6         to=N5 deliverAt=62 payload=HEARTBEAT(leader=N6)
 t=57   DEBUG TIMER_SET      N6         fireAt=60
-t=57   INFO  TIMER_FIRE     N1         
-t=57   DEBUG TIMER_SET      N1         fireAt=60
-t=57   INFO  TIMER_FIRE     N2         
-t=57   DEBUG TIMER_SET      N2         fireAt=60
-t=57   INFO  TIMER_FIRE     N3         
-t=57   DEBUG TIMER_SET      N3         fireAt=60
-t=57   INFO  TIMER_FIRE     N4         
-t=57   DEBUG TIMER_SET      N4         fireAt=60
-t=57   INFO  TIMER_FIRE     N5         
-t=57   DEBUG TIMER_SET      N5         fireAt=60
 t=58   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=58   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=59   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=59   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=60   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
+t=60   INFO  TIMER_FIRE     N1         
+t=60   DEBUG TIMER_SET      N1         fireAt=63
+t=60   INFO  TIMER_FIRE     N2         
+t=60   DEBUG TIMER_SET      N2         fireAt=63
+t=60   INFO  TIMER_FIRE     N3         
+t=60   DEBUG TIMER_SET      N3         fireAt=63
+t=60   INFO  TIMER_FIRE     N4         
+t=60   DEBUG TIMER_SET      N4         fireAt=63
+t=60   INFO  TIMER_FIRE     N5         
+t=60   DEBUG TIMER_SET      N5         fireAt=63
 t=60   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=60   INFO  TIMER_FIRE     N6         
 t=60   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -724,21 +734,21 @@ t=60   DEBUG MSG_SCHED      N6         to=N4 deliverAt=65 payload=HEARTBEAT(lead
 t=60   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=60   DEBUG MSG_SCHED      N6         to=N5 deliverAt=64 payload=HEARTBEAT(leader=N6)
 t=60   DEBUG TIMER_SET      N6         fireAt=63
-t=60   INFO  TIMER_FIRE     N1         
-t=60   DEBUG TIMER_SET      N1         fireAt=63
-t=60   INFO  TIMER_FIRE     N2         
-t=60   DEBUG TIMER_SET      N2         fireAt=63
-t=60   INFO  TIMER_FIRE     N3         
-t=60   DEBUG TIMER_SET      N3         fireAt=63
-t=60   INFO  TIMER_FIRE     N4         
-t=60   DEBUG TIMER_SET      N4         fireAt=63
-t=60   INFO  TIMER_FIRE     N5         
-t=60   DEBUG TIMER_SET      N5         fireAt=63
 t=61   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=61   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=62   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=62   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=62   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
+t=63   INFO  TIMER_FIRE     N1         
+t=63   DEBUG TIMER_SET      N1         fireAt=66
+t=63   INFO  TIMER_FIRE     N2         
+t=63   DEBUG TIMER_SET      N2         fireAt=66
+t=63   INFO  TIMER_FIRE     N3         
+t=63   DEBUG TIMER_SET      N3         fireAt=66
+t=63   INFO  TIMER_FIRE     N4         
+t=63   DEBUG TIMER_SET      N4         fireAt=66
+t=63   INFO  TIMER_FIRE     N5         
+t=63   DEBUG TIMER_SET      N5         fireAt=66
 t=63   INFO  TIMER_FIRE     N6         
 t=63   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=63   DEBUG MSG_SCHED      N6         to=N0 deliverAt=65 payload=HEARTBEAT(leader=N6)
@@ -753,22 +763,22 @@ t=63   DEBUG MSG_SCHED      N6         to=N4 deliverAt=73 payload=HEARTBEAT(lead
 t=63   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=63   DEBUG MSG_SCHED      N6         to=N5 deliverAt=68 payload=HEARTBEAT(leader=N6)
 t=63   DEBUG TIMER_SET      N6         fireAt=66
-t=63   INFO  TIMER_FIRE     N1         
-t=63   DEBUG TIMER_SET      N1         fireAt=66
-t=63   INFO  TIMER_FIRE     N2         
-t=63   DEBUG TIMER_SET      N2         fireAt=66
-t=63   INFO  TIMER_FIRE     N3         
-t=63   DEBUG TIMER_SET      N3         fireAt=66
-t=63   INFO  TIMER_FIRE     N4         
-t=63   DEBUG TIMER_SET      N4         fireAt=66
-t=63   INFO  TIMER_FIRE     N5         
-t=63   DEBUG TIMER_SET      N5         fireAt=66
 t=64   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=64   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=65   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=65   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=65   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=65   WARN  MSG_DROP       N0         from=N6 reason=node crashed
+t=66   INFO  TIMER_FIRE     N1         
+t=66   DEBUG TIMER_SET      N1         fireAt=69
+t=66   INFO  TIMER_FIRE     N2         
+t=66   DEBUG TIMER_SET      N2         fireAt=69
+t=66   INFO  TIMER_FIRE     N3         
+t=66   DEBUG TIMER_SET      N3         fireAt=69
+t=66   INFO  TIMER_FIRE     N4         
+t=66   DEBUG TIMER_SET      N4         fireAt=69
+t=66   INFO  TIMER_FIRE     N5         
+t=66   DEBUG TIMER_SET      N5         fireAt=69
 t=66   INFO  TIMER_FIRE     N6         
 t=66   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=66   DEBUG MSG_SCHED      N6         to=N0 deliverAt=72 payload=HEARTBEAT(leader=N6)
@@ -783,18 +793,18 @@ t=66   DEBUG MSG_SCHED      N6         to=N4 deliverAt=72 payload=HEARTBEAT(lead
 t=66   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=66   DEBUG MSG_SCHED      N6         to=N5 deliverAt=69 payload=HEARTBEAT(leader=N6)
 t=66   DEBUG TIMER_SET      N6         fireAt=69
-t=66   INFO  TIMER_FIRE     N1         
-t=66   DEBUG TIMER_SET      N1         fireAt=69
-t=66   INFO  TIMER_FIRE     N2         
-t=66   DEBUG TIMER_SET      N2         fireAt=69
-t=66   INFO  TIMER_FIRE     N3         
-t=66   DEBUG TIMER_SET      N3         fireAt=69
-t=66   INFO  TIMER_FIRE     N4         
-t=66   DEBUG TIMER_SET      N4         fireAt=69
-t=66   INFO  TIMER_FIRE     N5         
-t=66   DEBUG TIMER_SET      N5         fireAt=69
 t=68   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=69   WARN  MSG_DROP       N0         from=N6 reason=node crashed
+t=69   INFO  TIMER_FIRE     N1         
+t=69   DEBUG TIMER_SET      N1         fireAt=72
+t=69   INFO  TIMER_FIRE     N2         
+t=69   DEBUG TIMER_SET      N2         fireAt=72
+t=69   INFO  TIMER_FIRE     N3         
+t=69   DEBUG TIMER_SET      N3         fireAt=72
+t=69   INFO  TIMER_FIRE     N4         
+t=69   DEBUG TIMER_SET      N4         fireAt=72
+t=69   INFO  TIMER_FIRE     N5         
+t=69   DEBUG TIMER_SET      N5         fireAt=72
 t=69   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=69   INFO  TIMER_FIRE     N6         
 t=69   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -810,16 +820,6 @@ t=69   DEBUG MSG_SCHED      N6         to=N4 deliverAt=70 payload=HEARTBEAT(lead
 t=69   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=69   DEBUG MSG_SCHED      N6         to=N5 deliverAt=72 payload=HEARTBEAT(leader=N6)
 t=69   DEBUG TIMER_SET      N6         fireAt=72
-t=69   INFO  TIMER_FIRE     N1         
-t=69   DEBUG TIMER_SET      N1         fireAt=72
-t=69   INFO  TIMER_FIRE     N2         
-t=69   DEBUG TIMER_SET      N2         fireAt=72
-t=69   INFO  TIMER_FIRE     N3         
-t=69   DEBUG TIMER_SET      N3         fireAt=72
-t=69   INFO  TIMER_FIRE     N4         
-t=69   DEBUG TIMER_SET      N4         fireAt=72
-t=69   INFO  TIMER_FIRE     N5         
-t=69   DEBUG TIMER_SET      N5         fireAt=72
 t=70   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=70   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=71   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -827,6 +827,16 @@ t=71   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=72   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=72   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=72   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
+t=72   INFO  TIMER_FIRE     N1         
+t=72   DEBUG TIMER_SET      N1         fireAt=75
+t=72   INFO  TIMER_FIRE     N2         
+t=72   DEBUG TIMER_SET      N2         fireAt=75
+t=72   INFO  TIMER_FIRE     N3         
+t=72   DEBUG TIMER_SET      N3         fireAt=75
+t=72   INFO  TIMER_FIRE     N4         
+t=72   DEBUG TIMER_SET      N4         fireAt=75
+t=72   INFO  TIMER_FIRE     N5         
+t=72   DEBUG TIMER_SET      N5         fireAt=75
 t=72   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=72   INFO  TIMER_FIRE     N6         
 t=72   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -842,20 +852,20 @@ t=72   DEBUG MSG_SCHED      N6         to=N4 deliverAt=75 payload=HEARTBEAT(lead
 t=72   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=72   DEBUG MSG_SCHED      N6         to=N5 deliverAt=79 payload=HEARTBEAT(leader=N6)
 t=72   DEBUG TIMER_SET      N6         fireAt=75
-t=72   INFO  TIMER_FIRE     N1         
-t=72   DEBUG TIMER_SET      N1         fireAt=75
-t=72   INFO  TIMER_FIRE     N2         
-t=72   DEBUG TIMER_SET      N2         fireAt=75
-t=72   INFO  TIMER_FIRE     N3         
-t=72   DEBUG TIMER_SET      N3         fireAt=75
-t=72   INFO  TIMER_FIRE     N4         
-t=72   DEBUG TIMER_SET      N4         fireAt=75
-t=72   INFO  TIMER_FIRE     N5         
-t=72   DEBUG TIMER_SET      N5         fireAt=75
 t=73   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=73   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=73   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=75   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
+t=75   INFO  TIMER_FIRE     N1         
+t=75   DEBUG TIMER_SET      N1         fireAt=78
+t=75   INFO  TIMER_FIRE     N2         
+t=75   DEBUG TIMER_SET      N2         fireAt=78
+t=75   INFO  TIMER_FIRE     N3         
+t=75   DEBUG TIMER_SET      N3         fireAt=78
+t=75   INFO  TIMER_FIRE     N4         
+t=75   DEBUG TIMER_SET      N4         fireAt=78
+t=75   INFO  TIMER_FIRE     N5         
+t=75   DEBUG TIMER_SET      N5         fireAt=78
 t=75   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=75   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=75   INFO  TIMER_FIRE     N6         
@@ -872,21 +882,21 @@ t=75   DEBUG MSG_SCHED      N6         to=N4 deliverAt=80 payload=HEARTBEAT(lead
 t=75   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=75   DEBUG MSG_SCHED      N6         to=N5 deliverAt=78 payload=HEARTBEAT(leader=N6)
 t=75   DEBUG TIMER_SET      N6         fireAt=78
-t=75   INFO  TIMER_FIRE     N1         
-t=75   DEBUG TIMER_SET      N1         fireAt=78
-t=75   INFO  TIMER_FIRE     N2         
-t=75   DEBUG TIMER_SET      N2         fireAt=78
-t=75   INFO  TIMER_FIRE     N3         
-t=75   DEBUG TIMER_SET      N3         fireAt=78
-t=75   INFO  TIMER_FIRE     N4         
-t=75   DEBUG TIMER_SET      N4         fireAt=78
-t=75   INFO  TIMER_FIRE     N5         
-t=75   DEBUG TIMER_SET      N5         fireAt=78
 t=76   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=76   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=77   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=77   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=78   WARN  MSG_DROP       N0         from=N6 reason=node crashed
+t=78   INFO  TIMER_FIRE     N1         
+t=78   DEBUG TIMER_SET      N1         fireAt=81
+t=78   INFO  TIMER_FIRE     N2         
+t=78   DEBUG TIMER_SET      N2         fireAt=81
+t=78   INFO  TIMER_FIRE     N3         
+t=78   DEBUG TIMER_SET      N3         fireAt=81
+t=78   INFO  TIMER_FIRE     N4         
+t=78   DEBUG TIMER_SET      N4         fireAt=81
+t=78   INFO  TIMER_FIRE     N5         
+t=78   DEBUG TIMER_SET      N5         fireAt=81
 t=78   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=78   INFO  TIMER_FIRE     N6         
 t=78   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -902,16 +912,6 @@ t=78   DEBUG MSG_SCHED      N6         to=N4 deliverAt=86 payload=HEARTBEAT(lead
 t=78   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=78   DEBUG MSG_SCHED      N6         to=N5 deliverAt=82 payload=HEARTBEAT(leader=N6)
 t=78   DEBUG TIMER_SET      N6         fireAt=81
-t=78   INFO  TIMER_FIRE     N1         
-t=78   DEBUG TIMER_SET      N1         fireAt=81
-t=78   INFO  TIMER_FIRE     N2         
-t=78   DEBUG TIMER_SET      N2         fireAt=81
-t=78   INFO  TIMER_FIRE     N3         
-t=78   DEBUG TIMER_SET      N3         fireAt=81
-t=78   INFO  TIMER_FIRE     N4         
-t=78   DEBUG TIMER_SET      N4         fireAt=81
-t=78   INFO  TIMER_FIRE     N5         
-t=78   DEBUG TIMER_SET      N5         fireAt=81
 t=79   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=79   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=79   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
@@ -919,6 +919,16 @@ t=79   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=80   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=80   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=81   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
+t=81   INFO  TIMER_FIRE     N1         
+t=81   DEBUG TIMER_SET      N1         fireAt=84
+t=81   INFO  TIMER_FIRE     N2         
+t=81   DEBUG TIMER_SET      N2         fireAt=84
+t=81   INFO  TIMER_FIRE     N3         
+t=81   DEBUG TIMER_SET      N3         fireAt=84
+t=81   INFO  TIMER_FIRE     N4         
+t=81   DEBUG TIMER_SET      N4         fireAt=84
+t=81   INFO  TIMER_FIRE     N5         
+t=81   DEBUG TIMER_SET      N5         fireAt=84
 t=81   INFO  TIMER_FIRE     N6         
 t=81   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=81   DEBUG MSG_SCHED      N6         to=N0 deliverAt=85 payload=HEARTBEAT(leader=N6)
@@ -933,21 +943,21 @@ t=81   DEBUG MSG_SCHED      N6         to=N4 deliverAt=82 payload=HEARTBEAT(lead
 t=81   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=81   DEBUG MSG_SCHED      N6         to=N5 deliverAt=82 payload=HEARTBEAT(leader=N6)
 t=81   DEBUG TIMER_SET      N6         fireAt=84
-t=81   INFO  TIMER_FIRE     N1         
-t=81   DEBUG TIMER_SET      N1         fireAt=84
-t=81   INFO  TIMER_FIRE     N2         
-t=81   DEBUG TIMER_SET      N2         fireAt=84
-t=81   INFO  TIMER_FIRE     N3         
-t=81   DEBUG TIMER_SET      N3         fireAt=84
-t=81   INFO  TIMER_FIRE     N4         
-t=81   DEBUG TIMER_SET      N4         fireAt=84
-t=81   INFO  TIMER_FIRE     N5         
-t=81   DEBUG TIMER_SET      N5         fireAt=84
 t=82   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=82   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=82   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=82   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=83   WARN  MSG_DROP       N0         from=N6 reason=node crashed
+t=84   INFO  TIMER_FIRE     N1         
+t=84   DEBUG TIMER_SET      N1         fireAt=87
+t=84   INFO  TIMER_FIRE     N2         
+t=84   DEBUG TIMER_SET      N2         fireAt=87
+t=84   INFO  TIMER_FIRE     N3         
+t=84   DEBUG TIMER_SET      N3         fireAt=87
+t=84   INFO  TIMER_FIRE     N4         
+t=84   DEBUG TIMER_SET      N4         fireAt=87
+t=84   INFO  TIMER_FIRE     N5         
+t=84   DEBUG TIMER_SET      N5         fireAt=87
 t=84   INFO  TIMER_FIRE     N6         
 t=84   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=84   DEBUG MSG_SCHED      N6         to=N0 deliverAt=93 payload=HEARTBEAT(leader=N6)
@@ -962,22 +972,22 @@ t=84   DEBUG MSG_SCHED      N6         to=N4 deliverAt=85 payload=HEARTBEAT(lead
 t=84   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=84   DEBUG MSG_SCHED      N6         to=N5 deliverAt=94 payload=HEARTBEAT(leader=N6)
 t=84   DEBUG TIMER_SET      N6         fireAt=87
-t=84   INFO  TIMER_FIRE     N1         
-t=84   DEBUG TIMER_SET      N1         fireAt=87
-t=84   INFO  TIMER_FIRE     N2         
-t=84   DEBUG TIMER_SET      N2         fireAt=87
-t=84   INFO  TIMER_FIRE     N3         
-t=84   DEBUG TIMER_SET      N3         fireAt=87
-t=84   INFO  TIMER_FIRE     N4         
-t=84   DEBUG TIMER_SET      N4         fireAt=87
-t=84   INFO  TIMER_FIRE     N5         
-t=84   DEBUG TIMER_SET      N5         fireAt=87
 t=85   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=85   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=85   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=85   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=85   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=86   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
+t=87   INFO  TIMER_FIRE     N1         
+t=87   DEBUG TIMER_SET      N1         fireAt=90
+t=87   INFO  TIMER_FIRE     N2         
+t=87   DEBUG TIMER_SET      N2         fireAt=90
+t=87   INFO  TIMER_FIRE     N3         
+t=87   DEBUG TIMER_SET      N3         fireAt=90
+t=87   INFO  TIMER_FIRE     N4         
+t=87   DEBUG TIMER_SET      N4         fireAt=90
+t=87   INFO  TIMER_FIRE     N5         
+t=87   DEBUG TIMER_SET      N5         fireAt=90
 t=87   INFO  TIMER_FIRE     N6         
 t=87   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=87   DEBUG MSG_SCHED      N6         to=N0 deliverAt=89 payload=HEARTBEAT(leader=N6)
@@ -992,16 +1002,6 @@ t=87   DEBUG MSG_SCHED      N6         to=N4 deliverAt=96 payload=HEARTBEAT(lead
 t=87   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=87   DEBUG MSG_SCHED      N6         to=N5 deliverAt=90 payload=HEARTBEAT(leader=N6)
 t=87   DEBUG TIMER_SET      N6         fireAt=90
-t=87   INFO  TIMER_FIRE     N1         
-t=87   DEBUG TIMER_SET      N1         fireAt=90
-t=87   INFO  TIMER_FIRE     N2         
-t=87   DEBUG TIMER_SET      N2         fireAt=90
-t=87   INFO  TIMER_FIRE     N3         
-t=87   DEBUG TIMER_SET      N3         fireAt=90
-t=87   INFO  TIMER_FIRE     N4         
-t=87   DEBUG TIMER_SET      N4         fireAt=90
-t=87   INFO  TIMER_FIRE     N5         
-t=87   DEBUG TIMER_SET      N5         fireAt=90
 t=88   WARN  MSG_DROP       N0         from=N6 reason=node crashed
 t=88   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=88   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1024,6 +1024,16 @@ t=90   DEBUG MSG_SEND       N0         to=N6 payload=ELECTION(from=N0,pri=0)
 t=90   DEBUG MSG_SCHED      N0         to=N6 deliverAt=100 payload=ELECTION(from=N0,pri=0)
 t=90   DEBUG TIMER_SET      N0         fireAt=93
 t=90   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
+t=90   INFO  TIMER_FIRE     N1         
+t=90   DEBUG TIMER_SET      N1         fireAt=93
+t=90   INFO  TIMER_FIRE     N2         
+t=90   DEBUG TIMER_SET      N2         fireAt=93
+t=90   INFO  TIMER_FIRE     N3         
+t=90   DEBUG TIMER_SET      N3         fireAt=93
+t=90   INFO  TIMER_FIRE     N4         
+t=90   DEBUG TIMER_SET      N4         fireAt=93
+t=90   INFO  TIMER_FIRE     N5         
+t=90   DEBUG TIMER_SET      N5         fireAt=93
 t=90   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=90   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=90   INFO  TIMER_FIRE     N6         
@@ -1040,16 +1050,6 @@ t=90   DEBUG MSG_SCHED      N6         to=N4 deliverAt=93 payload=HEARTBEAT(lead
 t=90   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=90   DEBUG MSG_SCHED      N6         to=N5 deliverAt=97 payload=HEARTBEAT(leader=N6)
 t=90   DEBUG TIMER_SET      N6         fireAt=93
-t=90   INFO  TIMER_FIRE     N1         
-t=90   DEBUG TIMER_SET      N1         fireAt=93
-t=90   INFO  TIMER_FIRE     N2         
-t=90   DEBUG TIMER_SET      N2         fireAt=93
-t=90   INFO  TIMER_FIRE     N3         
-t=90   DEBUG TIMER_SET      N3         fireAt=93
-t=90   INFO  TIMER_FIRE     N4         
-t=90   DEBUG TIMER_SET      N4         fireAt=93
-t=90   INFO  TIMER_FIRE     N5         
-t=90   DEBUG TIMER_SET      N5         fireAt=93
 t=91   INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=92   INFO  MSG_DELIVER    N3         from=N0 payload=ELECTION(from=N0,pri=0)
 t=92   DEBUG MSG_SEND       N3         to=N0 payload=ANSWER(from=N3,pri=3)
@@ -1058,6 +1058,16 @@ t=93   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=93   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=93   INFO  TIMER_FIRE     N0         
 t=93   DEBUG TIMER_SET      N0         fireAt=96
+t=93   INFO  TIMER_FIRE     N1         
+t=93   DEBUG TIMER_SET      N1         fireAt=96
+t=93   INFO  TIMER_FIRE     N2         
+t=93   DEBUG TIMER_SET      N2         fireAt=96
+t=93   INFO  TIMER_FIRE     N3         
+t=93   DEBUG TIMER_SET      N3         fireAt=96
+t=93   INFO  TIMER_FIRE     N4         
+t=93   DEBUG TIMER_SET      N4         fireAt=96
+t=93   INFO  TIMER_FIRE     N5         
+t=93   DEBUG TIMER_SET      N5         fireAt=96
 t=93   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=93   INFO  TIMER_FIRE     N6         
 t=93   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1073,16 +1083,6 @@ t=93   DEBUG MSG_SCHED      N6         to=N4 deliverAt=96 payload=HEARTBEAT(lead
 t=93   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=93   DEBUG MSG_SCHED      N6         to=N5 deliverAt=101 payload=HEARTBEAT(leader=N6)
 t=93   DEBUG TIMER_SET      N6         fireAt=96
-t=93   INFO  TIMER_FIRE     N1         
-t=93   DEBUG TIMER_SET      N1         fireAt=96
-t=93   INFO  TIMER_FIRE     N2         
-t=93   DEBUG TIMER_SET      N2         fireAt=96
-t=93   INFO  TIMER_FIRE     N3         
-t=93   DEBUG TIMER_SET      N3         fireAt=96
-t=93   INFO  TIMER_FIRE     N4         
-t=93   DEBUG TIMER_SET      N4         fireAt=96
-t=93   INFO  TIMER_FIRE     N5         
-t=93   DEBUG TIMER_SET      N5         fireAt=96
 t=93   INFO  MSG_DELIVER    N0         from=N3 payload=ANSWER(from=N3,pri=3)
 t=94   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=94   INFO  MSG_DELIVER    N1         from=N0 payload=ELECTION(from=N0,pri=0)
@@ -1100,6 +1100,16 @@ t=96   DEBUG MSG_SEND       N4         to=N0 payload=ANSWER(from=N4,pri=4)
 t=96   DEBUG MSG_SCHED      N4         to=N0 deliverAt=103 payload=ANSWER(from=N4,pri=4)
 t=96   INFO  TIMER_FIRE     N0         
 t=96   DEBUG TIMER_SET      N0         fireAt=99
+t=96   INFO  TIMER_FIRE     N1         
+t=96   DEBUG TIMER_SET      N1         fireAt=99
+t=96   INFO  TIMER_FIRE     N2         
+t=96   DEBUG TIMER_SET      N2         fireAt=99
+t=96   INFO  TIMER_FIRE     N3         
+t=96   DEBUG TIMER_SET      N3         fireAt=99
+t=96   INFO  TIMER_FIRE     N4         
+t=96   DEBUG TIMER_SET      N4         fireAt=99
+t=96   INFO  TIMER_FIRE     N5         
+t=96   DEBUG TIMER_SET      N5         fireAt=99
 t=96   INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=96   INFO  TIMER_FIRE     N6         
 t=96   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1115,16 +1125,6 @@ t=96   DEBUG MSG_SCHED      N6         to=N4 deliverAt=106 payload=HEARTBEAT(lea
 t=96   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=96   DEBUG MSG_SCHED      N6         to=N5 deliverAt=106 payload=HEARTBEAT(leader=N6)
 t=96   DEBUG TIMER_SET      N6         fireAt=99
-t=96   INFO  TIMER_FIRE     N1         
-t=96   DEBUG TIMER_SET      N1         fireAt=99
-t=96   INFO  TIMER_FIRE     N2         
-t=96   DEBUG TIMER_SET      N2         fireAt=99
-t=96   INFO  TIMER_FIRE     N3         
-t=96   DEBUG TIMER_SET      N3         fireAt=99
-t=96   INFO  TIMER_FIRE     N4         
-t=96   DEBUG TIMER_SET      N4         fireAt=99
-t=96   INFO  TIMER_FIRE     N5         
-t=96   DEBUG TIMER_SET      N5         fireAt=99
 t=97   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=98   INFO  MSG_DELIVER    N5         from=N0 payload=ELECTION(from=N0,pri=0)
 t=98   DEBUG MSG_SEND       N5         to=N0 payload=ANSWER(from=N5,pri=5)
@@ -1135,6 +1135,16 @@ t=98   INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=99   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=99   INFO  TIMER_FIRE     N0         
 t=99   DEBUG TIMER_SET      N0         fireAt=102
+t=99   INFO  TIMER_FIRE     N1         
+t=99   DEBUG TIMER_SET      N1         fireAt=102
+t=99   INFO  TIMER_FIRE     N2         
+t=99   DEBUG TIMER_SET      N2         fireAt=102
+t=99   INFO  TIMER_FIRE     N3         
+t=99   DEBUG TIMER_SET      N3         fireAt=102
+t=99   INFO  TIMER_FIRE     N4         
+t=99   DEBUG TIMER_SET      N4         fireAt=102
+t=99   INFO  TIMER_FIRE     N5         
+t=99   DEBUG TIMER_SET      N5         fireAt=102
 t=99   INFO  TIMER_FIRE     N6         
 t=99   DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=99   DEBUG MSG_SCHED      N6         to=N0 deliverAt=104 payload=HEARTBEAT(leader=N6)
@@ -1149,16 +1159,6 @@ t=99   DEBUG MSG_SCHED      N6         to=N4 deliverAt=101 payload=HEARTBEAT(lea
 t=99   DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=99   DEBUG MSG_SCHED      N6         to=N5 deliverAt=105 payload=HEARTBEAT(leader=N6)
 t=99   DEBUG TIMER_SET      N6         fireAt=102
-t=99   INFO  TIMER_FIRE     N1         
-t=99   DEBUG TIMER_SET      N1         fireAt=102
-t=99   INFO  TIMER_FIRE     N2         
-t=99   DEBUG TIMER_SET      N2         fireAt=102
-t=99   INFO  TIMER_FIRE     N3         
-t=99   DEBUG TIMER_SET      N3         fireAt=102
-t=99   INFO  TIMER_FIRE     N4         
-t=99   DEBUG TIMER_SET      N4         fireAt=102
-t=99   INFO  TIMER_FIRE     N5         
-t=99   DEBUG TIMER_SET      N5         fireAt=102
 t=100  INFO  MSG_DELIVER    N6         from=N0 payload=ELECTION(from=N0,pri=0)
 t=100  DEBUG MSG_SEND       N6         to=N0 payload=ANSWER(from=N6,pri=6)
 t=100  DEBUG MSG_SCHED      N6         to=N0 deliverAt=109 payload=ANSWER(from=N6,pri=6)
@@ -1172,6 +1172,16 @@ t=101  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=102  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=102  INFO  TIMER_FIRE     N0         
 t=102  DEBUG TIMER_SET      N0         fireAt=105
+t=102  INFO  TIMER_FIRE     N1         
+t=102  DEBUG TIMER_SET      N1         fireAt=105
+t=102  INFO  TIMER_FIRE     N2         
+t=102  DEBUG TIMER_SET      N2         fireAt=105
+t=102  INFO  TIMER_FIRE     N3         
+t=102  DEBUG TIMER_SET      N3         fireAt=105
+t=102  INFO  TIMER_FIRE     N4         
+t=102  DEBUG TIMER_SET      N4         fireAt=105
+t=102  INFO  TIMER_FIRE     N5         
+t=102  DEBUG TIMER_SET      N5         fireAt=105
 t=102  INFO  TIMER_FIRE     N6         
 t=102  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=102  DEBUG MSG_SCHED      N6         to=N0 deliverAt=104 payload=HEARTBEAT(leader=N6)
@@ -1186,16 +1196,6 @@ t=102  DEBUG MSG_SCHED      N6         to=N4 deliverAt=105 payload=HEARTBEAT(lea
 t=102  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=102  DEBUG MSG_SCHED      N6         to=N5 deliverAt=106 payload=HEARTBEAT(leader=N6)
 t=102  DEBUG TIMER_SET      N6         fireAt=105
-t=102  INFO  TIMER_FIRE     N1         
-t=102  DEBUG TIMER_SET      N1         fireAt=105
-t=102  INFO  TIMER_FIRE     N2         
-t=102  DEBUG TIMER_SET      N2         fireAt=105
-t=102  INFO  TIMER_FIRE     N3         
-t=102  DEBUG TIMER_SET      N3         fireAt=105
-t=102  INFO  TIMER_FIRE     N4         
-t=102  DEBUG TIMER_SET      N4         fireAt=105
-t=102  INFO  TIMER_FIRE     N5         
-t=102  DEBUG TIMER_SET      N5         fireAt=105
 t=103  INFO  MSG_DELIVER    N0         from=N1 payload=ANSWER(from=N1,pri=1)
 t=103  INFO  MSG_DELIVER    N0         from=N4 payload=ANSWER(from=N4,pri=4)
 t=103  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1207,6 +1207,16 @@ t=105  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=105  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=105  INFO  TIMER_FIRE     N0         
 t=105  DEBUG TIMER_SET      N0         fireAt=108
+t=105  INFO  TIMER_FIRE     N1         
+t=105  DEBUG TIMER_SET      N1         fireAt=108
+t=105  INFO  TIMER_FIRE     N2         
+t=105  DEBUG TIMER_SET      N2         fireAt=108
+t=105  INFO  TIMER_FIRE     N3         
+t=105  DEBUG TIMER_SET      N3         fireAt=108
+t=105  INFO  TIMER_FIRE     N4         
+t=105  DEBUG TIMER_SET      N4         fireAt=108
+t=105  INFO  TIMER_FIRE     N5         
+t=105  DEBUG TIMER_SET      N5         fireAt=108
 t=105  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=105  INFO  TIMER_FIRE     N6         
 t=105  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1222,16 +1232,6 @@ t=105  DEBUG MSG_SCHED      N6         to=N4 deliverAt=111 payload=HEARTBEAT(lea
 t=105  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=105  DEBUG MSG_SCHED      N6         to=N5 deliverAt=108 payload=HEARTBEAT(leader=N6)
 t=105  DEBUG TIMER_SET      N6         fireAt=108
-t=105  INFO  TIMER_FIRE     N1         
-t=105  DEBUG TIMER_SET      N1         fireAt=108
-t=105  INFO  TIMER_FIRE     N2         
-t=105  DEBUG TIMER_SET      N2         fireAt=108
-t=105  INFO  TIMER_FIRE     N3         
-t=105  DEBUG TIMER_SET      N3         fireAt=108
-t=105  INFO  TIMER_FIRE     N4         
-t=105  DEBUG TIMER_SET      N4         fireAt=108
-t=105  INFO  TIMER_FIRE     N5         
-t=105  DEBUG TIMER_SET      N5         fireAt=108
 t=106  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=106  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=106  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1240,6 +1240,16 @@ t=108  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=108  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=108  INFO  TIMER_FIRE     N0         
 t=108  DEBUG TIMER_SET      N0         fireAt=111
+t=108  INFO  TIMER_FIRE     N1         
+t=108  DEBUG TIMER_SET      N1         fireAt=111
+t=108  INFO  TIMER_FIRE     N2         
+t=108  DEBUG TIMER_SET      N2         fireAt=111
+t=108  INFO  TIMER_FIRE     N3         
+t=108  DEBUG TIMER_SET      N3         fireAt=111
+t=108  INFO  TIMER_FIRE     N4         
+t=108  DEBUG TIMER_SET      N4         fireAt=111
+t=108  INFO  TIMER_FIRE     N5         
+t=108  DEBUG TIMER_SET      N5         fireAt=111
 t=108  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=108  INFO  TIMER_FIRE     N6         
 t=108  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1255,21 +1265,21 @@ t=108  DEBUG MSG_SCHED      N6         to=N4 deliverAt=117 payload=HEARTBEAT(lea
 t=108  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=108  DEBUG MSG_SCHED      N6         to=N5 deliverAt=111 payload=HEARTBEAT(leader=N6)
 t=108  DEBUG TIMER_SET      N6         fireAt=111
-t=108  INFO  TIMER_FIRE     N1         
-t=108  DEBUG TIMER_SET      N1         fireAt=111
-t=108  INFO  TIMER_FIRE     N2         
-t=108  DEBUG TIMER_SET      N2         fireAt=111
-t=108  INFO  TIMER_FIRE     N3         
-t=108  DEBUG TIMER_SET      N3         fireAt=111
-t=108  INFO  TIMER_FIRE     N4         
-t=108  DEBUG TIMER_SET      N4         fireAt=111
-t=108  INFO  TIMER_FIRE     N5         
-t=108  DEBUG TIMER_SET      N5         fireAt=111
 t=109  INFO  MSG_DELIVER    N0         from=N6 payload=ANSWER(from=N6,pri=6)
 t=110  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=111  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=111  INFO  TIMER_FIRE     N0         
 t=111  DEBUG TIMER_SET      N0         fireAt=114
+t=111  INFO  TIMER_FIRE     N1         
+t=111  DEBUG TIMER_SET      N1         fireAt=114
+t=111  INFO  TIMER_FIRE     N2         
+t=111  DEBUG TIMER_SET      N2         fireAt=114
+t=111  INFO  TIMER_FIRE     N3         
+t=111  DEBUG TIMER_SET      N3         fireAt=114
+t=111  INFO  TIMER_FIRE     N4         
+t=111  DEBUG TIMER_SET      N4         fireAt=114
+t=111  INFO  TIMER_FIRE     N5         
+t=111  DEBUG TIMER_SET      N5         fireAt=114
 t=111  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=111  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=111  INFO  TIMER_FIRE     N6         
@@ -1286,16 +1296,6 @@ t=111  DEBUG MSG_SCHED      N6         to=N4 deliverAt=120 payload=HEARTBEAT(lea
 t=111  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=111  DEBUG MSG_SCHED      N6         to=N5 deliverAt=113 payload=HEARTBEAT(leader=N6)
 t=111  DEBUG TIMER_SET      N6         fireAt=114
-t=111  INFO  TIMER_FIRE     N1         
-t=111  DEBUG TIMER_SET      N1         fireAt=114
-t=111  INFO  TIMER_FIRE     N2         
-t=111  DEBUG TIMER_SET      N2         fireAt=114
-t=111  INFO  TIMER_FIRE     N3         
-t=111  DEBUG TIMER_SET      N3         fireAt=114
-t=111  INFO  TIMER_FIRE     N4         
-t=111  DEBUG TIMER_SET      N4         fireAt=114
-t=111  INFO  TIMER_FIRE     N5         
-t=111  DEBUG TIMER_SET      N5         fireAt=114
 t=112  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=112  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=113  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1303,6 +1303,16 @@ t=113  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=114  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=114  INFO  TIMER_FIRE     N0         
 t=114  DEBUG TIMER_SET      N0         fireAt=117
+t=114  INFO  TIMER_FIRE     N1         
+t=114  DEBUG TIMER_SET      N1         fireAt=117
+t=114  INFO  TIMER_FIRE     N2         
+t=114  DEBUG TIMER_SET      N2         fireAt=117
+t=114  INFO  TIMER_FIRE     N3         
+t=114  DEBUG TIMER_SET      N3         fireAt=117
+t=114  INFO  TIMER_FIRE     N4         
+t=114  DEBUG TIMER_SET      N4         fireAt=117
+t=114  INFO  TIMER_FIRE     N5         
+t=114  DEBUG TIMER_SET      N5         fireAt=117
 t=114  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=114  INFO  TIMER_FIRE     N6         
 t=114  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1318,16 +1328,6 @@ t=114  DEBUG MSG_SCHED      N6         to=N4 deliverAt=115 payload=HEARTBEAT(lea
 t=114  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=114  DEBUG MSG_SCHED      N6         to=N5 deliverAt=124 payload=HEARTBEAT(leader=N6)
 t=114  DEBUG TIMER_SET      N6         fireAt=117
-t=114  INFO  TIMER_FIRE     N1         
-t=114  DEBUG TIMER_SET      N1         fireAt=117
-t=114  INFO  TIMER_FIRE     N2         
-t=114  DEBUG TIMER_SET      N2         fireAt=117
-t=114  INFO  TIMER_FIRE     N3         
-t=114  DEBUG TIMER_SET      N3         fireAt=117
-t=114  INFO  TIMER_FIRE     N4         
-t=114  DEBUG TIMER_SET      N4         fireAt=117
-t=114  INFO  TIMER_FIRE     N5         
-t=114  DEBUG TIMER_SET      N5         fireAt=117
 t=115  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=115  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=115  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1337,6 +1337,16 @@ t=117  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=117  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=117  INFO  TIMER_FIRE     N0         
 t=117  DEBUG TIMER_SET      N0         fireAt=120
+t=117  INFO  TIMER_FIRE     N1         
+t=117  DEBUG TIMER_SET      N1         fireAt=120
+t=117  INFO  TIMER_FIRE     N2         
+t=117  DEBUG TIMER_SET      N2         fireAt=120
+t=117  INFO  TIMER_FIRE     N3         
+t=117  DEBUG TIMER_SET      N3         fireAt=120
+t=117  INFO  TIMER_FIRE     N4         
+t=117  DEBUG TIMER_SET      N4         fireAt=120
+t=117  INFO  TIMER_FIRE     N5         
+t=117  DEBUG TIMER_SET      N5         fireAt=120
 t=117  INFO  TIMER_FIRE     N6         
 t=117  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=117  DEBUG MSG_SCHED      N6         to=N0 deliverAt=124 payload=HEARTBEAT(leader=N6)
@@ -1351,22 +1361,22 @@ t=117  DEBUG MSG_SCHED      N6         to=N4 deliverAt=118 payload=HEARTBEAT(lea
 t=117  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=117  DEBUG MSG_SCHED      N6         to=N5 deliverAt=123 payload=HEARTBEAT(leader=N6)
 t=117  DEBUG TIMER_SET      N6         fireAt=120
-t=117  INFO  TIMER_FIRE     N1         
-t=117  DEBUG TIMER_SET      N1         fireAt=120
-t=117  INFO  TIMER_FIRE     N2         
-t=117  DEBUG TIMER_SET      N2         fireAt=120
-t=117  INFO  TIMER_FIRE     N3         
-t=117  DEBUG TIMER_SET      N3         fireAt=120
-t=117  INFO  TIMER_FIRE     N4         
-t=117  DEBUG TIMER_SET      N4         fireAt=120
-t=117  INFO  TIMER_FIRE     N5         
-t=117  DEBUG TIMER_SET      N5         fireAt=120
 t=118  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=119  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=120  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=120  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=120  INFO  TIMER_FIRE     N0         
 t=120  DEBUG TIMER_SET      N0         fireAt=123
+t=120  INFO  TIMER_FIRE     N1         
+t=120  DEBUG TIMER_SET      N1         fireAt=123
+t=120  INFO  TIMER_FIRE     N2         
+t=120  DEBUG TIMER_SET      N2         fireAt=123
+t=120  INFO  TIMER_FIRE     N3         
+t=120  DEBUG TIMER_SET      N3         fireAt=123
+t=120  INFO  TIMER_FIRE     N4         
+t=120  DEBUG TIMER_SET      N4         fireAt=123
+t=120  INFO  TIMER_FIRE     N5         
+t=120  DEBUG TIMER_SET      N5         fireAt=123
 t=120  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=120  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=120  INFO  TIMER_FIRE     N6         
@@ -1383,16 +1393,6 @@ t=120  DEBUG MSG_SCHED      N6         to=N4 deliverAt=125 payload=HEARTBEAT(lea
 t=120  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=120  DEBUG MSG_SCHED      N6         to=N5 deliverAt=123 payload=HEARTBEAT(leader=N6)
 t=120  DEBUG TIMER_SET      N6         fireAt=123
-t=120  INFO  TIMER_FIRE     N1         
-t=120  DEBUG TIMER_SET      N1         fireAt=123
-t=120  INFO  TIMER_FIRE     N2         
-t=120  DEBUG TIMER_SET      N2         fireAt=123
-t=120  INFO  TIMER_FIRE     N3         
-t=120  DEBUG TIMER_SET      N3         fireAt=123
-t=120  INFO  TIMER_FIRE     N4         
-t=120  DEBUG TIMER_SET      N4         fireAt=123
-t=120  INFO  TIMER_FIRE     N5         
-t=120  DEBUG TIMER_SET      N5         fireAt=123
 t=121  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=122  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=123  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1400,6 +1400,16 @@ t=123  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=123  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=123  INFO  TIMER_FIRE     N0         
 t=123  DEBUG TIMER_SET      N0         fireAt=126
+t=123  INFO  TIMER_FIRE     N1         
+t=123  DEBUG TIMER_SET      N1         fireAt=126
+t=123  INFO  TIMER_FIRE     N2         
+t=123  DEBUG TIMER_SET      N2         fireAt=126
+t=123  INFO  TIMER_FIRE     N3         
+t=123  DEBUG TIMER_SET      N3         fireAt=126
+t=123  INFO  TIMER_FIRE     N4         
+t=123  DEBUG TIMER_SET      N4         fireAt=126
+t=123  INFO  TIMER_FIRE     N5         
+t=123  DEBUG TIMER_SET      N5         fireAt=126
 t=123  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=123  INFO  TIMER_FIRE     N6         
 t=123  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1415,16 +1425,6 @@ t=123  DEBUG MSG_SCHED      N6         to=N4 deliverAt=132 payload=HEARTBEAT(lea
 t=123  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=123  DEBUG MSG_SCHED      N6         to=N5 deliverAt=133 payload=HEARTBEAT(leader=N6)
 t=123  DEBUG TIMER_SET      N6         fireAt=126
-t=123  INFO  TIMER_FIRE     N1         
-t=123  DEBUG TIMER_SET      N1         fireAt=126
-t=123  INFO  TIMER_FIRE     N2         
-t=123  DEBUG TIMER_SET      N2         fireAt=126
-t=123  INFO  TIMER_FIRE     N3         
-t=123  DEBUG TIMER_SET      N3         fireAt=126
-t=123  INFO  TIMER_FIRE     N4         
-t=123  DEBUG TIMER_SET      N4         fireAt=126
-t=123  INFO  TIMER_FIRE     N5         
-t=123  DEBUG TIMER_SET      N5         fireAt=126
 t=124  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=124  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=124  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1432,6 +1432,16 @@ t=125  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=126  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=126  INFO  TIMER_FIRE     N0         
 t=126  DEBUG TIMER_SET      N0         fireAt=129
+t=126  INFO  TIMER_FIRE     N1         
+t=126  DEBUG TIMER_SET      N1         fireAt=129
+t=126  INFO  TIMER_FIRE     N2         
+t=126  DEBUG TIMER_SET      N2         fireAt=129
+t=126  INFO  TIMER_FIRE     N3         
+t=126  DEBUG TIMER_SET      N3         fireAt=129
+t=126  INFO  TIMER_FIRE     N4         
+t=126  DEBUG TIMER_SET      N4         fireAt=129
+t=126  INFO  TIMER_FIRE     N5         
+t=126  DEBUG TIMER_SET      N5         fireAt=129
 t=126  INFO  TIMER_FIRE     N6         
 t=126  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=126  DEBUG MSG_SCHED      N6         to=N0 deliverAt=133 payload=HEARTBEAT(leader=N6)
@@ -1446,18 +1456,18 @@ t=126  DEBUG MSG_SCHED      N6         to=N4 deliverAt=132 payload=HEARTBEAT(lea
 t=126  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=126  DEBUG MSG_SCHED      N6         to=N5 deliverAt=133 payload=HEARTBEAT(leader=N6)
 t=126  DEBUG TIMER_SET      N6         fireAt=129
-t=126  INFO  TIMER_FIRE     N1         
-t=126  DEBUG TIMER_SET      N1         fireAt=129
-t=126  INFO  TIMER_FIRE     N2         
-t=126  DEBUG TIMER_SET      N2         fireAt=129
-t=126  INFO  TIMER_FIRE     N3         
-t=126  DEBUG TIMER_SET      N3         fireAt=129
-t=126  INFO  TIMER_FIRE     N4         
-t=126  DEBUG TIMER_SET      N4         fireAt=129
-t=126  INFO  TIMER_FIRE     N5         
-t=126  DEBUG TIMER_SET      N5         fireAt=129
 t=129  INFO  TIMER_FIRE     N0         
 t=129  DEBUG TIMER_SET      N0         fireAt=132
+t=129  INFO  TIMER_FIRE     N1         
+t=129  DEBUG TIMER_SET      N1         fireAt=132
+t=129  INFO  TIMER_FIRE     N2         
+t=129  DEBUG TIMER_SET      N2         fireAt=132
+t=129  INFO  TIMER_FIRE     N3         
+t=129  DEBUG TIMER_SET      N3         fireAt=132
+t=129  INFO  TIMER_FIRE     N4         
+t=129  DEBUG TIMER_SET      N4         fireAt=132
+t=129  INFO  TIMER_FIRE     N5         
+t=129  DEBUG TIMER_SET      N5         fireAt=132
 t=129  INFO  TIMER_FIRE     N6         
 t=129  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=129  DEBUG MSG_SCHED      N6         to=N0 deliverAt=135 payload=HEARTBEAT(leader=N6)
@@ -1472,16 +1482,6 @@ t=129  DEBUG MSG_SCHED      N6         to=N4 deliverAt=132 payload=HEARTBEAT(lea
 t=129  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=129  DEBUG MSG_SCHED      N6         to=N5 deliverAt=137 payload=HEARTBEAT(leader=N6)
 t=129  DEBUG TIMER_SET      N6         fireAt=132
-t=129  INFO  TIMER_FIRE     N1         
-t=129  DEBUG TIMER_SET      N1         fireAt=132
-t=129  INFO  TIMER_FIRE     N2         
-t=129  DEBUG TIMER_SET      N2         fireAt=132
-t=129  INFO  TIMER_FIRE     N3         
-t=129  DEBUG TIMER_SET      N3         fireAt=132
-t=129  INFO  TIMER_FIRE     N4         
-t=129  DEBUG TIMER_SET      N4         fireAt=132
-t=129  INFO  TIMER_FIRE     N5         
-t=129  DEBUG TIMER_SET      N5         fireAt=132
 t=130  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=130  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=132  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1489,6 +1489,16 @@ t=132  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=132  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=132  INFO  TIMER_FIRE     N0         
 t=132  DEBUG TIMER_SET      N0         fireAt=135
+t=132  INFO  TIMER_FIRE     N1         
+t=132  DEBUG TIMER_SET      N1         fireAt=135
+t=132  INFO  TIMER_FIRE     N2         
+t=132  DEBUG TIMER_SET      N2         fireAt=135
+t=132  INFO  TIMER_FIRE     N3         
+t=132  DEBUG TIMER_SET      N3         fireAt=135
+t=132  INFO  TIMER_FIRE     N4         
+t=132  DEBUG TIMER_SET      N4         fireAt=135
+t=132  INFO  TIMER_FIRE     N5         
+t=132  DEBUG TIMER_SET      N5         fireAt=135
 t=132  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=132  INFO  TIMER_FIRE     N6         
 t=132  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1504,16 +1514,6 @@ t=132  DEBUG MSG_SCHED      N6         to=N4 deliverAt=133 payload=HEARTBEAT(lea
 t=132  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=132  DEBUG MSG_SCHED      N6         to=N5 deliverAt=138 payload=HEARTBEAT(leader=N6)
 t=132  DEBUG TIMER_SET      N6         fireAt=135
-t=132  INFO  TIMER_FIRE     N1         
-t=132  DEBUG TIMER_SET      N1         fireAt=135
-t=132  INFO  TIMER_FIRE     N2         
-t=132  DEBUG TIMER_SET      N2         fireAt=135
-t=132  INFO  TIMER_FIRE     N3         
-t=132  DEBUG TIMER_SET      N3         fireAt=135
-t=132  INFO  TIMER_FIRE     N4         
-t=132  DEBUG TIMER_SET      N4         fireAt=135
-t=132  INFO  TIMER_FIRE     N5         
-t=132  DEBUG TIMER_SET      N5         fireAt=135
 t=133  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=133  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=133  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1528,6 +1528,16 @@ t=134  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=135  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=135  INFO  TIMER_FIRE     N0         
 t=135  DEBUG TIMER_SET      N0         fireAt=138
+t=135  INFO  TIMER_FIRE     N1         
+t=135  DEBUG TIMER_SET      N1         fireAt=138
+t=135  INFO  TIMER_FIRE     N2         
+t=135  DEBUG TIMER_SET      N2         fireAt=138
+t=135  INFO  TIMER_FIRE     N3         
+t=135  DEBUG TIMER_SET      N3         fireAt=138
+t=135  INFO  TIMER_FIRE     N4         
+t=135  DEBUG TIMER_SET      N4         fireAt=138
+t=135  INFO  TIMER_FIRE     N5         
+t=135  DEBUG TIMER_SET      N5         fireAt=138
 t=135  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=135  INFO  TIMER_FIRE     N6         
 t=135  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1543,16 +1553,6 @@ t=135  DEBUG MSG_SCHED      N6         to=N4 deliverAt=140 payload=HEARTBEAT(lea
 t=135  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=135  DEBUG MSG_SCHED      N6         to=N5 deliverAt=143 payload=HEARTBEAT(leader=N6)
 t=135  DEBUG TIMER_SET      N6         fireAt=138
-t=135  INFO  TIMER_FIRE     N1         
-t=135  DEBUG TIMER_SET      N1         fireAt=138
-t=135  INFO  TIMER_FIRE     N2         
-t=135  DEBUG TIMER_SET      N2         fireAt=138
-t=135  INFO  TIMER_FIRE     N3         
-t=135  DEBUG TIMER_SET      N3         fireAt=138
-t=135  INFO  TIMER_FIRE     N4         
-t=135  DEBUG TIMER_SET      N4         fireAt=138
-t=135  INFO  TIMER_FIRE     N5         
-t=135  DEBUG TIMER_SET      N5         fireAt=138
 t=136  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=137  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=137  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1560,6 +1560,16 @@ t=138  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=138  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=138  INFO  TIMER_FIRE     N0         
 t=138  DEBUG TIMER_SET      N0         fireAt=141
+t=138  INFO  TIMER_FIRE     N1         
+t=138  DEBUG TIMER_SET      N1         fireAt=141
+t=138  INFO  TIMER_FIRE     N2         
+t=138  DEBUG TIMER_SET      N2         fireAt=141
+t=138  INFO  TIMER_FIRE     N3         
+t=138  DEBUG TIMER_SET      N3         fireAt=141
+t=138  INFO  TIMER_FIRE     N4         
+t=138  DEBUG TIMER_SET      N4         fireAt=141
+t=138  INFO  TIMER_FIRE     N5         
+t=138  DEBUG TIMER_SET      N5         fireAt=141
 t=138  INFO  TIMER_FIRE     N6         
 t=138  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=138  DEBUG MSG_SCHED      N6         to=N0 deliverAt=147 payload=HEARTBEAT(leader=N6)
@@ -1574,22 +1584,22 @@ t=138  DEBUG MSG_SCHED      N6         to=N4 deliverAt=139 payload=HEARTBEAT(lea
 t=138  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=138  DEBUG MSG_SCHED      N6         to=N5 deliverAt=144 payload=HEARTBEAT(leader=N6)
 t=138  DEBUG TIMER_SET      N6         fireAt=141
-t=138  INFO  TIMER_FIRE     N1         
-t=138  DEBUG TIMER_SET      N1         fireAt=141
-t=138  INFO  TIMER_FIRE     N2         
-t=138  DEBUG TIMER_SET      N2         fireAt=141
-t=138  INFO  TIMER_FIRE     N3         
-t=138  DEBUG TIMER_SET      N3         fireAt=141
-t=138  INFO  TIMER_FIRE     N4         
-t=138  DEBUG TIMER_SET      N4         fireAt=141
-t=138  INFO  TIMER_FIRE     N5         
-t=138  DEBUG TIMER_SET      N5         fireAt=141
 t=139  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=139  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=139  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=140  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=141  INFO  TIMER_FIRE     N0         
 t=141  DEBUG TIMER_SET      N0         fireAt=144
+t=141  INFO  TIMER_FIRE     N1         
+t=141  DEBUG TIMER_SET      N1         fireAt=144
+t=141  INFO  TIMER_FIRE     N2         
+t=141  DEBUG TIMER_SET      N2         fireAt=144
+t=141  INFO  TIMER_FIRE     N3         
+t=141  DEBUG TIMER_SET      N3         fireAt=144
+t=141  INFO  TIMER_FIRE     N4         
+t=141  DEBUG TIMER_SET      N4         fireAt=144
+t=141  INFO  TIMER_FIRE     N5         
+t=141  DEBUG TIMER_SET      N5         fireAt=144
 t=141  INFO  TIMER_FIRE     N6         
 t=141  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=141  DEBUG MSG_SCHED      N6         to=N0 deliverAt=145 payload=HEARTBEAT(leader=N6)
@@ -1604,16 +1614,6 @@ t=141  DEBUG MSG_SCHED      N6         to=N4 deliverAt=142 payload=HEARTBEAT(lea
 t=141  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=141  DEBUG MSG_SCHED      N6         to=N5 deliverAt=144 payload=HEARTBEAT(leader=N6)
 t=141  DEBUG TIMER_SET      N6         fireAt=144
-t=141  INFO  TIMER_FIRE     N1         
-t=141  DEBUG TIMER_SET      N1         fireAt=144
-t=141  INFO  TIMER_FIRE     N2         
-t=141  DEBUG TIMER_SET      N2         fireAt=144
-t=141  INFO  TIMER_FIRE     N3         
-t=141  DEBUG TIMER_SET      N3         fireAt=144
-t=141  INFO  TIMER_FIRE     N4         
-t=141  DEBUG TIMER_SET      N4         fireAt=144
-t=141  INFO  TIMER_FIRE     N5         
-t=141  DEBUG TIMER_SET      N5         fireAt=144
 t=142  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=142  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=142  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1624,6 +1624,16 @@ t=144  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=144  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=144  INFO  TIMER_FIRE     N0         
 t=144  DEBUG TIMER_SET      N0         fireAt=147
+t=144  INFO  TIMER_FIRE     N1         
+t=144  DEBUG TIMER_SET      N1         fireAt=147
+t=144  INFO  TIMER_FIRE     N2         
+t=144  DEBUG TIMER_SET      N2         fireAt=147
+t=144  INFO  TIMER_FIRE     N3         
+t=144  DEBUG TIMER_SET      N3         fireAt=147
+t=144  INFO  TIMER_FIRE     N4         
+t=144  DEBUG TIMER_SET      N4         fireAt=147
+t=144  INFO  TIMER_FIRE     N5         
+t=144  DEBUG TIMER_SET      N5         fireAt=147
 t=144  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=144  INFO  TIMER_FIRE     N6         
 t=144  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1639,16 +1649,6 @@ t=144  DEBUG MSG_SCHED      N6         to=N4 deliverAt=146 payload=HEARTBEAT(lea
 t=144  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=144  DEBUG MSG_SCHED      N6         to=N5 deliverAt=150 payload=HEARTBEAT(leader=N6)
 t=144  DEBUG TIMER_SET      N6         fireAt=147
-t=144  INFO  TIMER_FIRE     N1         
-t=144  DEBUG TIMER_SET      N1         fireAt=147
-t=144  INFO  TIMER_FIRE     N2         
-t=144  DEBUG TIMER_SET      N2         fireAt=147
-t=144  INFO  TIMER_FIRE     N3         
-t=144  DEBUG TIMER_SET      N3         fireAt=147
-t=144  INFO  TIMER_FIRE     N4         
-t=144  DEBUG TIMER_SET      N4         fireAt=147
-t=144  INFO  TIMER_FIRE     N5         
-t=144  DEBUG TIMER_SET      N5         fireAt=147
 t=145  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=145  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=146  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1656,6 +1656,16 @@ t=147  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=147  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=147  INFO  TIMER_FIRE     N0         
 t=147  DEBUG TIMER_SET      N0         fireAt=150
+t=147  INFO  TIMER_FIRE     N1         
+t=147  DEBUG TIMER_SET      N1         fireAt=150
+t=147  INFO  TIMER_FIRE     N2         
+t=147  DEBUG TIMER_SET      N2         fireAt=150
+t=147  INFO  TIMER_FIRE     N3         
+t=147  DEBUG TIMER_SET      N3         fireAt=150
+t=147  INFO  TIMER_FIRE     N4         
+t=147  DEBUG TIMER_SET      N4         fireAt=150
+t=147  INFO  TIMER_FIRE     N5         
+t=147  DEBUG TIMER_SET      N5         fireAt=150
 t=147  INFO  TIMER_FIRE     N6         
 t=147  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=147  DEBUG MSG_SCHED      N6         to=N0 deliverAt=152 payload=HEARTBEAT(leader=N6)
@@ -1670,16 +1680,6 @@ t=147  DEBUG MSG_SCHED      N6         to=N4 deliverAt=152 payload=HEARTBEAT(lea
 t=147  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=147  DEBUG MSG_SCHED      N6         to=N5 deliverAt=152 payload=HEARTBEAT(leader=N6)
 t=147  DEBUG TIMER_SET      N6         fireAt=150
-t=147  INFO  TIMER_FIRE     N1         
-t=147  DEBUG TIMER_SET      N1         fireAt=150
-t=147  INFO  TIMER_FIRE     N2         
-t=147  DEBUG TIMER_SET      N2         fireAt=150
-t=147  INFO  TIMER_FIRE     N3         
-t=147  DEBUG TIMER_SET      N3         fireAt=150
-t=147  INFO  TIMER_FIRE     N4         
-t=147  DEBUG TIMER_SET      N4         fireAt=150
-t=147  INFO  TIMER_FIRE     N5         
-t=147  DEBUG TIMER_SET      N5         fireAt=150
 t=148  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=148  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=149  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1688,6 +1688,16 @@ t=149  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=150  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=150  INFO  TIMER_FIRE     N0         
 t=150  DEBUG TIMER_SET      N0         fireAt=153
+t=150  INFO  TIMER_FIRE     N1         
+t=150  DEBUG TIMER_SET      N1         fireAt=153
+t=150  INFO  TIMER_FIRE     N2         
+t=150  DEBUG TIMER_SET      N2         fireAt=153
+t=150  INFO  TIMER_FIRE     N3         
+t=150  DEBUG TIMER_SET      N3         fireAt=153
+t=150  INFO  TIMER_FIRE     N4         
+t=150  DEBUG TIMER_SET      N4         fireAt=153
+t=150  INFO  TIMER_FIRE     N5         
+t=150  DEBUG TIMER_SET      N5         fireAt=153
 t=150  INFO  TIMER_FIRE     N6         
 t=150  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=150  DEBUG MSG_SCHED      N6         to=N0 deliverAt=155 payload=HEARTBEAT(leader=N6)
@@ -1702,22 +1712,22 @@ t=150  DEBUG MSG_SCHED      N6         to=N4 deliverAt=155 payload=HEARTBEAT(lea
 t=150  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=150  DEBUG MSG_SCHED      N6         to=N5 deliverAt=154 payload=HEARTBEAT(leader=N6)
 t=150  DEBUG TIMER_SET      N6         fireAt=153
-t=150  INFO  TIMER_FIRE     N1         
-t=150  DEBUG TIMER_SET      N1         fireAt=153
-t=150  INFO  TIMER_FIRE     N2         
-t=150  DEBUG TIMER_SET      N2         fireAt=153
-t=150  INFO  TIMER_FIRE     N3         
-t=150  DEBUG TIMER_SET      N3         fireAt=153
-t=150  INFO  TIMER_FIRE     N4         
-t=150  DEBUG TIMER_SET      N4         fireAt=153
-t=150  INFO  TIMER_FIRE     N5         
-t=150  DEBUG TIMER_SET      N5         fireAt=153
 t=152  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=152  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=152  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=153  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=153  INFO  TIMER_FIRE     N0         
 t=153  DEBUG TIMER_SET      N0         fireAt=156
+t=153  INFO  TIMER_FIRE     N1         
+t=153  DEBUG TIMER_SET      N1         fireAt=156
+t=153  INFO  TIMER_FIRE     N2         
+t=153  DEBUG TIMER_SET      N2         fireAt=156
+t=153  INFO  TIMER_FIRE     N3         
+t=153  DEBUG TIMER_SET      N3         fireAt=156
+t=153  INFO  TIMER_FIRE     N4         
+t=153  DEBUG TIMER_SET      N4         fireAt=156
+t=153  INFO  TIMER_FIRE     N5         
+t=153  DEBUG TIMER_SET      N5         fireAt=156
 t=153  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=153  INFO  TIMER_FIRE     N6         
 t=153  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1733,16 +1743,6 @@ t=153  DEBUG MSG_SCHED      N6         to=N4 deliverAt=161 payload=HEARTBEAT(lea
 t=153  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=153  DEBUG MSG_SCHED      N6         to=N5 deliverAt=157 payload=HEARTBEAT(leader=N6)
 t=153  DEBUG TIMER_SET      N6         fireAt=156
-t=153  INFO  TIMER_FIRE     N1         
-t=153  DEBUG TIMER_SET      N1         fireAt=156
-t=153  INFO  TIMER_FIRE     N2         
-t=153  DEBUG TIMER_SET      N2         fireAt=156
-t=153  INFO  TIMER_FIRE     N3         
-t=153  DEBUG TIMER_SET      N3         fireAt=156
-t=153  INFO  TIMER_FIRE     N4         
-t=153  DEBUG TIMER_SET      N4         fireAt=156
-t=153  INFO  TIMER_FIRE     N5         
-t=153  DEBUG TIMER_SET      N5         fireAt=156
 t=154  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=154  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=154  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1753,6 +1753,16 @@ t=155  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=155  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=156  INFO  TIMER_FIRE     N0         
 t=156  DEBUG TIMER_SET      N0         fireAt=159
+t=156  INFO  TIMER_FIRE     N1         
+t=156  DEBUG TIMER_SET      N1         fireAt=159
+t=156  INFO  TIMER_FIRE     N2         
+t=156  DEBUG TIMER_SET      N2         fireAt=159
+t=156  INFO  TIMER_FIRE     N3         
+t=156  DEBUG TIMER_SET      N3         fireAt=159
+t=156  INFO  TIMER_FIRE     N4         
+t=156  DEBUG TIMER_SET      N4         fireAt=159
+t=156  INFO  TIMER_FIRE     N5         
+t=156  DEBUG TIMER_SET      N5         fireAt=159
 t=156  INFO  TIMER_FIRE     N6         
 t=156  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=156  DEBUG MSG_SCHED      N6         to=N0 deliverAt=165 payload=HEARTBEAT(leader=N6)
@@ -1767,16 +1777,6 @@ t=156  DEBUG MSG_SCHED      N6         to=N4 deliverAt=165 payload=HEARTBEAT(lea
 t=156  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=156  DEBUG MSG_SCHED      N6         to=N5 deliverAt=162 payload=HEARTBEAT(leader=N6)
 t=156  DEBUG TIMER_SET      N6         fireAt=159
-t=156  INFO  TIMER_FIRE     N1         
-t=156  DEBUG TIMER_SET      N1         fireAt=159
-t=156  INFO  TIMER_FIRE     N2         
-t=156  DEBUG TIMER_SET      N2         fireAt=159
-t=156  INFO  TIMER_FIRE     N3         
-t=156  DEBUG TIMER_SET      N3         fireAt=159
-t=156  INFO  TIMER_FIRE     N4         
-t=156  DEBUG TIMER_SET      N4         fireAt=159
-t=156  INFO  TIMER_FIRE     N5         
-t=156  DEBUG TIMER_SET      N5         fireAt=159
 t=157  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=157  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=157  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1784,6 +1784,16 @@ t=158  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=158  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=159  INFO  TIMER_FIRE     N0         
 t=159  DEBUG TIMER_SET      N0         fireAt=162
+t=159  INFO  TIMER_FIRE     N1         
+t=159  DEBUG TIMER_SET      N1         fireAt=162
+t=159  INFO  TIMER_FIRE     N2         
+t=159  DEBUG TIMER_SET      N2         fireAt=162
+t=159  INFO  TIMER_FIRE     N3         
+t=159  DEBUG TIMER_SET      N3         fireAt=162
+t=159  INFO  TIMER_FIRE     N4         
+t=159  DEBUG TIMER_SET      N4         fireAt=162
+t=159  INFO  TIMER_FIRE     N5         
+t=159  DEBUG TIMER_SET      N5         fireAt=162
 t=159  INFO  TIMER_FIRE     N6         
 t=159  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=159  DEBUG MSG_SCHED      N6         to=N0 deliverAt=165 payload=HEARTBEAT(leader=N6)
@@ -1798,20 +1808,20 @@ t=159  DEBUG MSG_SCHED      N6         to=N4 deliverAt=165 payload=HEARTBEAT(lea
 t=159  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=159  DEBUG MSG_SCHED      N6         to=N5 deliverAt=164 payload=HEARTBEAT(leader=N6)
 t=159  DEBUG TIMER_SET      N6         fireAt=162
-t=159  INFO  TIMER_FIRE     N1         
-t=159  DEBUG TIMER_SET      N1         fireAt=162
-t=159  INFO  TIMER_FIRE     N2         
-t=159  DEBUG TIMER_SET      N2         fireAt=162
-t=159  INFO  TIMER_FIRE     N3         
-t=159  DEBUG TIMER_SET      N3         fireAt=162
-t=159  INFO  TIMER_FIRE     N4         
-t=159  DEBUG TIMER_SET      N4         fireAt=162
-t=159  INFO  TIMER_FIRE     N5         
-t=159  DEBUG TIMER_SET      N5         fireAt=162
 t=161  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=162  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=162  INFO  TIMER_FIRE     N0         
 t=162  DEBUG TIMER_SET      N0         fireAt=165
+t=162  INFO  TIMER_FIRE     N1         
+t=162  DEBUG TIMER_SET      N1         fireAt=165
+t=162  INFO  TIMER_FIRE     N2         
+t=162  DEBUG TIMER_SET      N2         fireAt=165
+t=162  INFO  TIMER_FIRE     N3         
+t=162  DEBUG TIMER_SET      N3         fireAt=165
+t=162  INFO  TIMER_FIRE     N4         
+t=162  DEBUG TIMER_SET      N4         fireAt=165
+t=162  INFO  TIMER_FIRE     N5         
+t=162  DEBUG TIMER_SET      N5         fireAt=165
 t=162  INFO  TIMER_FIRE     N6         
 t=162  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=162  DEBUG MSG_SCHED      N6         to=N0 deliverAt=166 payload=HEARTBEAT(leader=N6)
@@ -1826,16 +1836,6 @@ t=162  DEBUG MSG_SCHED      N6         to=N4 deliverAt=167 payload=HEARTBEAT(lea
 t=162  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=162  DEBUG MSG_SCHED      N6         to=N5 deliverAt=171 payload=HEARTBEAT(leader=N6)
 t=162  DEBUG TIMER_SET      N6         fireAt=165
-t=162  INFO  TIMER_FIRE     N1         
-t=162  DEBUG TIMER_SET      N1         fireAt=165
-t=162  INFO  TIMER_FIRE     N2         
-t=162  DEBUG TIMER_SET      N2         fireAt=165
-t=162  INFO  TIMER_FIRE     N3         
-t=162  DEBUG TIMER_SET      N3         fireAt=165
-t=162  INFO  TIMER_FIRE     N4         
-t=162  DEBUG TIMER_SET      N4         fireAt=165
-t=162  INFO  TIMER_FIRE     N5         
-t=162  DEBUG TIMER_SET      N5         fireAt=165
 t=163  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=163  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=164  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1847,6 +1847,16 @@ t=165  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=165  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=165  INFO  TIMER_FIRE     N0         
 t=165  DEBUG TIMER_SET      N0         fireAt=168
+t=165  INFO  TIMER_FIRE     N1         
+t=165  DEBUG TIMER_SET      N1         fireAt=168
+t=165  INFO  TIMER_FIRE     N2         
+t=165  DEBUG TIMER_SET      N2         fireAt=168
+t=165  INFO  TIMER_FIRE     N3         
+t=165  DEBUG TIMER_SET      N3         fireAt=168
+t=165  INFO  TIMER_FIRE     N4         
+t=165  DEBUG TIMER_SET      N4         fireAt=168
+t=165  INFO  TIMER_FIRE     N5         
+t=165  DEBUG TIMER_SET      N5         fireAt=168
 t=165  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=165  INFO  TIMER_FIRE     N6         
 t=165  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1862,16 +1872,6 @@ t=165  DEBUG MSG_SCHED      N6         to=N4 deliverAt=166 payload=HEARTBEAT(lea
 t=165  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=165  DEBUG MSG_SCHED      N6         to=N5 deliverAt=167 payload=HEARTBEAT(leader=N6)
 t=165  DEBUG TIMER_SET      N6         fireAt=168
-t=165  INFO  TIMER_FIRE     N1         
-t=165  DEBUG TIMER_SET      N1         fireAt=168
-t=165  INFO  TIMER_FIRE     N2         
-t=165  DEBUG TIMER_SET      N2         fireAt=168
-t=165  INFO  TIMER_FIRE     N3         
-t=165  DEBUG TIMER_SET      N3         fireAt=168
-t=165  INFO  TIMER_FIRE     N4         
-t=165  DEBUG TIMER_SET      N4         fireAt=168
-t=165  INFO  TIMER_FIRE     N5         
-t=165  DEBUG TIMER_SET      N5         fireAt=168
 t=166  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=166  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=166  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1881,6 +1881,16 @@ t=167  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=168  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=168  INFO  TIMER_FIRE     N0         
 t=168  DEBUG TIMER_SET      N0         fireAt=171
+t=168  INFO  TIMER_FIRE     N1         
+t=168  DEBUG TIMER_SET      N1         fireAt=171
+t=168  INFO  TIMER_FIRE     N2         
+t=168  DEBUG TIMER_SET      N2         fireAt=171
+t=168  INFO  TIMER_FIRE     N3         
+t=168  DEBUG TIMER_SET      N3         fireAt=171
+t=168  INFO  TIMER_FIRE     N4         
+t=168  DEBUG TIMER_SET      N4         fireAt=171
+t=168  INFO  TIMER_FIRE     N5         
+t=168  DEBUG TIMER_SET      N5         fireAt=171
 t=168  INFO  TIMER_FIRE     N6         
 t=168  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=168  DEBUG MSG_SCHED      N6         to=N0 deliverAt=173 payload=HEARTBEAT(leader=N6)
@@ -1895,16 +1905,6 @@ t=168  DEBUG MSG_SCHED      N6         to=N4 deliverAt=172 payload=HEARTBEAT(lea
 t=168  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=168  DEBUG MSG_SCHED      N6         to=N5 deliverAt=174 payload=HEARTBEAT(leader=N6)
 t=168  DEBUG TIMER_SET      N6         fireAt=171
-t=168  INFO  TIMER_FIRE     N1         
-t=168  DEBUG TIMER_SET      N1         fireAt=171
-t=168  INFO  TIMER_FIRE     N2         
-t=168  DEBUG TIMER_SET      N2         fireAt=171
-t=168  INFO  TIMER_FIRE     N3         
-t=168  DEBUG TIMER_SET      N3         fireAt=171
-t=168  INFO  TIMER_FIRE     N4         
-t=168  DEBUG TIMER_SET      N4         fireAt=171
-t=168  INFO  TIMER_FIRE     N5         
-t=168  DEBUG TIMER_SET      N5         fireAt=171
 t=169  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=169  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=170  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1913,6 +1913,16 @@ t=171  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=171  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=171  INFO  TIMER_FIRE     N0         
 t=171  DEBUG TIMER_SET      N0         fireAt=174
+t=171  INFO  TIMER_FIRE     N1         
+t=171  DEBUG TIMER_SET      N1         fireAt=174
+t=171  INFO  TIMER_FIRE     N2         
+t=171  DEBUG TIMER_SET      N2         fireAt=174
+t=171  INFO  TIMER_FIRE     N3         
+t=171  DEBUG TIMER_SET      N3         fireAt=174
+t=171  INFO  TIMER_FIRE     N4         
+t=171  DEBUG TIMER_SET      N4         fireAt=174
+t=171  INFO  TIMER_FIRE     N5         
+t=171  DEBUG TIMER_SET      N5         fireAt=174
 t=171  INFO  TIMER_FIRE     N6         
 t=171  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=171  DEBUG MSG_SCHED      N6         to=N0 deliverAt=173 payload=HEARTBEAT(leader=N6)
@@ -1927,16 +1937,6 @@ t=171  DEBUG MSG_SCHED      N6         to=N4 deliverAt=180 payload=HEARTBEAT(lea
 t=171  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=171  DEBUG MSG_SCHED      N6         to=N5 deliverAt=174 payload=HEARTBEAT(leader=N6)
 t=171  DEBUG TIMER_SET      N6         fireAt=174
-t=171  INFO  TIMER_FIRE     N1         
-t=171  DEBUG TIMER_SET      N1         fireAt=174
-t=171  INFO  TIMER_FIRE     N2         
-t=171  DEBUG TIMER_SET      N2         fireAt=174
-t=171  INFO  TIMER_FIRE     N3         
-t=171  DEBUG TIMER_SET      N3         fireAt=174
-t=171  INFO  TIMER_FIRE     N4         
-t=171  DEBUG TIMER_SET      N4         fireAt=174
-t=171  INFO  TIMER_FIRE     N5         
-t=171  DEBUG TIMER_SET      N5         fireAt=174
 t=172  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=172  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=173  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1946,6 +1946,16 @@ t=174  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=174  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=174  INFO  TIMER_FIRE     N0         
 t=174  DEBUG TIMER_SET      N0         fireAt=177
+t=174  INFO  TIMER_FIRE     N1         
+t=174  DEBUG TIMER_SET      N1         fireAt=177
+t=174  INFO  TIMER_FIRE     N2         
+t=174  DEBUG TIMER_SET      N2         fireAt=177
+t=174  INFO  TIMER_FIRE     N3         
+t=174  DEBUG TIMER_SET      N3         fireAt=177
+t=174  INFO  TIMER_FIRE     N4         
+t=174  DEBUG TIMER_SET      N4         fireAt=177
+t=174  INFO  TIMER_FIRE     N5         
+t=174  DEBUG TIMER_SET      N5         fireAt=177
 t=174  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=174  INFO  TIMER_FIRE     N6         
 t=174  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1961,16 +1971,6 @@ t=174  DEBUG MSG_SCHED      N6         to=N4 deliverAt=180 payload=HEARTBEAT(lea
 t=174  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=174  DEBUG MSG_SCHED      N6         to=N5 deliverAt=175 payload=HEARTBEAT(leader=N6)
 t=174  DEBUG TIMER_SET      N6         fireAt=177
-t=174  INFO  TIMER_FIRE     N1         
-t=174  DEBUG TIMER_SET      N1         fireAt=177
-t=174  INFO  TIMER_FIRE     N2         
-t=174  DEBUG TIMER_SET      N2         fireAt=177
-t=174  INFO  TIMER_FIRE     N3         
-t=174  DEBUG TIMER_SET      N3         fireAt=177
-t=174  INFO  TIMER_FIRE     N4         
-t=174  DEBUG TIMER_SET      N4         fireAt=177
-t=174  INFO  TIMER_FIRE     N5         
-t=174  DEBUG TIMER_SET      N5         fireAt=177
 t=175  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=175  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=175  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -1978,6 +1978,16 @@ t=175  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=175  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=177  INFO  TIMER_FIRE     N0         
 t=177  DEBUG TIMER_SET      N0         fireAt=180
+t=177  INFO  TIMER_FIRE     N1         
+t=177  DEBUG TIMER_SET      N1         fireAt=180
+t=177  INFO  TIMER_FIRE     N2         
+t=177  DEBUG TIMER_SET      N2         fireAt=180
+t=177  INFO  TIMER_FIRE     N3         
+t=177  DEBUG TIMER_SET      N3         fireAt=180
+t=177  INFO  TIMER_FIRE     N4         
+t=177  DEBUG TIMER_SET      N4         fireAt=180
+t=177  INFO  TIMER_FIRE     N5         
+t=177  DEBUG TIMER_SET      N5         fireAt=180
 t=177  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=177  INFO  TIMER_FIRE     N6         
 t=177  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -1993,22 +2003,22 @@ t=177  DEBUG MSG_SCHED      N6         to=N4 deliverAt=186 payload=HEARTBEAT(lea
 t=177  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=177  DEBUG MSG_SCHED      N6         to=N5 deliverAt=183 payload=HEARTBEAT(leader=N6)
 t=177  DEBUG TIMER_SET      N6         fireAt=180
-t=177  INFO  TIMER_FIRE     N1         
-t=177  DEBUG TIMER_SET      N1         fireAt=180
-t=177  INFO  TIMER_FIRE     N2         
-t=177  DEBUG TIMER_SET      N2         fireAt=180
-t=177  INFO  TIMER_FIRE     N3         
-t=177  DEBUG TIMER_SET      N3         fireAt=180
-t=177  INFO  TIMER_FIRE     N4         
-t=177  DEBUG TIMER_SET      N4         fireAt=180
-t=177  INFO  TIMER_FIRE     N5         
-t=177  DEBUG TIMER_SET      N5         fireAt=180
 t=178  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=178  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=180  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=180  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=180  INFO  TIMER_FIRE     N0         
 t=180  DEBUG TIMER_SET      N0         fireAt=183
+t=180  INFO  TIMER_FIRE     N1         
+t=180  DEBUG TIMER_SET      N1         fireAt=183
+t=180  INFO  TIMER_FIRE     N2         
+t=180  DEBUG TIMER_SET      N2         fireAt=183
+t=180  INFO  TIMER_FIRE     N3         
+t=180  DEBUG TIMER_SET      N3         fireAt=183
+t=180  INFO  TIMER_FIRE     N4         
+t=180  DEBUG TIMER_SET      N4         fireAt=183
+t=180  INFO  TIMER_FIRE     N5         
+t=180  DEBUG TIMER_SET      N5         fireAt=183
 t=180  INFO  TIMER_FIRE     N6         
 t=180  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=180  DEBUG MSG_SCHED      N6         to=N0 deliverAt=183 payload=HEARTBEAT(leader=N6)
@@ -2023,22 +2033,22 @@ t=180  DEBUG MSG_SCHED      N6         to=N4 deliverAt=188 payload=HEARTBEAT(lea
 t=180  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=180  DEBUG MSG_SCHED      N6         to=N5 deliverAt=190 payload=HEARTBEAT(leader=N6)
 t=180  DEBUG TIMER_SET      N6         fireAt=183
-t=180  INFO  TIMER_FIRE     N1         
-t=180  DEBUG TIMER_SET      N1         fireAt=183
-t=180  INFO  TIMER_FIRE     N2         
-t=180  DEBUG TIMER_SET      N2         fireAt=183
-t=180  INFO  TIMER_FIRE     N3         
-t=180  DEBUG TIMER_SET      N3         fireAt=183
-t=180  INFO  TIMER_FIRE     N4         
-t=180  DEBUG TIMER_SET      N4         fireAt=183
-t=180  INFO  TIMER_FIRE     N5         
-t=180  DEBUG TIMER_SET      N5         fireAt=183
 t=181  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=181  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=182  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=183  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=183  INFO  TIMER_FIRE     N0         
 t=183  DEBUG TIMER_SET      N0         fireAt=186
+t=183  INFO  TIMER_FIRE     N1         
+t=183  DEBUG TIMER_SET      N1         fireAt=186
+t=183  INFO  TIMER_FIRE     N2         
+t=183  DEBUG TIMER_SET      N2         fireAt=186
+t=183  INFO  TIMER_FIRE     N3         
+t=183  DEBUG TIMER_SET      N3         fireAt=186
+t=183  INFO  TIMER_FIRE     N4         
+t=183  DEBUG TIMER_SET      N4         fireAt=186
+t=183  INFO  TIMER_FIRE     N5         
+t=183  DEBUG TIMER_SET      N5         fireAt=186
 t=183  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=183  INFO  TIMER_FIRE     N6         
 t=183  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2054,22 +2064,22 @@ t=183  DEBUG MSG_SCHED      N6         to=N4 deliverAt=191 payload=HEARTBEAT(lea
 t=183  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=183  DEBUG MSG_SCHED      N6         to=N5 deliverAt=190 payload=HEARTBEAT(leader=N6)
 t=183  DEBUG TIMER_SET      N6         fireAt=186
-t=183  INFO  TIMER_FIRE     N1         
-t=183  DEBUG TIMER_SET      N1         fireAt=186
-t=183  INFO  TIMER_FIRE     N2         
-t=183  DEBUG TIMER_SET      N2         fireAt=186
-t=183  INFO  TIMER_FIRE     N3         
-t=183  DEBUG TIMER_SET      N3         fireAt=186
-t=183  INFO  TIMER_FIRE     N4         
-t=183  DEBUG TIMER_SET      N4         fireAt=186
-t=183  INFO  TIMER_FIRE     N5         
-t=183  DEBUG TIMER_SET      N5         fireAt=186
 t=184  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=185  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=185  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=186  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=186  INFO  TIMER_FIRE     N0         
 t=186  DEBUG TIMER_SET      N0         fireAt=189
+t=186  INFO  TIMER_FIRE     N1         
+t=186  DEBUG TIMER_SET      N1         fireAt=189
+t=186  INFO  TIMER_FIRE     N2         
+t=186  DEBUG TIMER_SET      N2         fireAt=189
+t=186  INFO  TIMER_FIRE     N3         
+t=186  DEBUG TIMER_SET      N3         fireAt=189
+t=186  INFO  TIMER_FIRE     N4         
+t=186  DEBUG TIMER_SET      N4         fireAt=189
+t=186  INFO  TIMER_FIRE     N5         
+t=186  DEBUG TIMER_SET      N5         fireAt=189
 t=186  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=186  INFO  TIMER_FIRE     N6         
 t=186  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2085,16 +2095,6 @@ t=186  DEBUG MSG_SCHED      N6         to=N4 deliverAt=194 payload=HEARTBEAT(lea
 t=186  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=186  DEBUG MSG_SCHED      N6         to=N5 deliverAt=191 payload=HEARTBEAT(leader=N6)
 t=186  DEBUG TIMER_SET      N6         fireAt=189
-t=186  INFO  TIMER_FIRE     N1         
-t=186  DEBUG TIMER_SET      N1         fireAt=189
-t=186  INFO  TIMER_FIRE     N2         
-t=186  DEBUG TIMER_SET      N2         fireAt=189
-t=186  INFO  TIMER_FIRE     N3         
-t=186  DEBUG TIMER_SET      N3         fireAt=189
-t=186  INFO  TIMER_FIRE     N4         
-t=186  DEBUG TIMER_SET      N4         fireAt=189
-t=186  INFO  TIMER_FIRE     N5         
-t=186  DEBUG TIMER_SET      N5         fireAt=189
 t=187  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=187  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=188  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2103,6 +2103,16 @@ t=188  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=189  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=189  INFO  TIMER_FIRE     N0         
 t=189  DEBUG TIMER_SET      N0         fireAt=192
+t=189  INFO  TIMER_FIRE     N1         
+t=189  DEBUG TIMER_SET      N1         fireAt=192
+t=189  INFO  TIMER_FIRE     N2         
+t=189  DEBUG TIMER_SET      N2         fireAt=192
+t=189  INFO  TIMER_FIRE     N3         
+t=189  DEBUG TIMER_SET      N3         fireAt=192
+t=189  INFO  TIMER_FIRE     N4         
+t=189  DEBUG TIMER_SET      N4         fireAt=192
+t=189  INFO  TIMER_FIRE     N5         
+t=189  DEBUG TIMER_SET      N5         fireAt=192
 t=189  INFO  TIMER_FIRE     N6         
 t=189  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=189  DEBUG MSG_SCHED      N6         to=N0 deliverAt=190 payload=HEARTBEAT(leader=N6)
@@ -2117,16 +2127,6 @@ t=189  DEBUG MSG_SCHED      N6         to=N4 deliverAt=190 payload=HEARTBEAT(lea
 t=189  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=189  DEBUG MSG_SCHED      N6         to=N5 deliverAt=199 payload=HEARTBEAT(leader=N6)
 t=189  DEBUG TIMER_SET      N6         fireAt=192
-t=189  INFO  TIMER_FIRE     N1         
-t=189  DEBUG TIMER_SET      N1         fireAt=192
-t=189  INFO  TIMER_FIRE     N2         
-t=189  DEBUG TIMER_SET      N2         fireAt=192
-t=189  INFO  TIMER_FIRE     N3         
-t=189  DEBUG TIMER_SET      N3         fireAt=192
-t=189  INFO  TIMER_FIRE     N4         
-t=189  DEBUG TIMER_SET      N4         fireAt=192
-t=189  INFO  TIMER_FIRE     N5         
-t=189  DEBUG TIMER_SET      N5         fireAt=192
 t=190  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=190  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=190  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2139,6 +2139,16 @@ t=191  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=192  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=192  INFO  TIMER_FIRE     N0         
 t=192  DEBUG TIMER_SET      N0         fireAt=195
+t=192  INFO  TIMER_FIRE     N1         
+t=192  DEBUG TIMER_SET      N1         fireAt=195
+t=192  INFO  TIMER_FIRE     N2         
+t=192  DEBUG TIMER_SET      N2         fireAt=195
+t=192  INFO  TIMER_FIRE     N3         
+t=192  DEBUG TIMER_SET      N3         fireAt=195
+t=192  INFO  TIMER_FIRE     N4         
+t=192  DEBUG TIMER_SET      N4         fireAt=195
+t=192  INFO  TIMER_FIRE     N5         
+t=192  DEBUG TIMER_SET      N5         fireAt=195
 t=192  INFO  TIMER_FIRE     N6         
 t=192  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=192  DEBUG MSG_SCHED      N6         to=N0 deliverAt=202 payload=HEARTBEAT(leader=N6)
@@ -2153,20 +2163,20 @@ t=192  DEBUG MSG_SCHED      N6         to=N4 deliverAt=197 payload=HEARTBEAT(lea
 t=192  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=192  DEBUG MSG_SCHED      N6         to=N5 deliverAt=193 payload=HEARTBEAT(leader=N6)
 t=192  DEBUG TIMER_SET      N6         fireAt=195
-t=192  INFO  TIMER_FIRE     N1         
-t=192  DEBUG TIMER_SET      N1         fireAt=195
-t=192  INFO  TIMER_FIRE     N2         
-t=192  DEBUG TIMER_SET      N2         fireAt=195
-t=192  INFO  TIMER_FIRE     N3         
-t=192  DEBUG TIMER_SET      N3         fireAt=195
-t=192  INFO  TIMER_FIRE     N4         
-t=192  DEBUG TIMER_SET      N4         fireAt=195
-t=192  INFO  TIMER_FIRE     N5         
-t=192  DEBUG TIMER_SET      N5         fireAt=195
 t=193  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=194  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=195  INFO  TIMER_FIRE     N0         
 t=195  DEBUG TIMER_SET      N0         fireAt=198
+t=195  INFO  TIMER_FIRE     N1         
+t=195  DEBUG TIMER_SET      N1         fireAt=198
+t=195  INFO  TIMER_FIRE     N2         
+t=195  DEBUG TIMER_SET      N2         fireAt=198
+t=195  INFO  TIMER_FIRE     N3         
+t=195  DEBUG TIMER_SET      N3         fireAt=198
+t=195  INFO  TIMER_FIRE     N4         
+t=195  DEBUG TIMER_SET      N4         fireAt=198
+t=195  INFO  TIMER_FIRE     N5         
+t=195  DEBUG TIMER_SET      N5         fireAt=198
 t=195  INFO  TIMER_FIRE     N6         
 t=195  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=195  DEBUG MSG_SCHED      N6         to=N0 deliverAt=199 payload=HEARTBEAT(leader=N6)
@@ -2181,22 +2191,22 @@ t=195  DEBUG MSG_SCHED      N6         to=N4 deliverAt=202 payload=HEARTBEAT(lea
 t=195  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=195  DEBUG MSG_SCHED      N6         to=N5 deliverAt=202 payload=HEARTBEAT(leader=N6)
 t=195  DEBUG TIMER_SET      N6         fireAt=198
-t=195  INFO  TIMER_FIRE     N1         
-t=195  DEBUG TIMER_SET      N1         fireAt=198
-t=195  INFO  TIMER_FIRE     N2         
-t=195  DEBUG TIMER_SET      N2         fireAt=198
-t=195  INFO  TIMER_FIRE     N3         
-t=195  DEBUG TIMER_SET      N3         fireAt=198
-t=195  INFO  TIMER_FIRE     N4         
-t=195  DEBUG TIMER_SET      N4         fireAt=198
-t=195  INFO  TIMER_FIRE     N5         
-t=195  DEBUG TIMER_SET      N5         fireAt=198
 t=196  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=197  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=198  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=198  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=198  INFO  TIMER_FIRE     N0         
 t=198  DEBUG TIMER_SET      N0         fireAt=201
+t=198  INFO  TIMER_FIRE     N1         
+t=198  DEBUG TIMER_SET      N1         fireAt=201
+t=198  INFO  TIMER_FIRE     N2         
+t=198  DEBUG TIMER_SET      N2         fireAt=201
+t=198  INFO  TIMER_FIRE     N3         
+t=198  DEBUG TIMER_SET      N3         fireAt=201
+t=198  INFO  TIMER_FIRE     N4         
+t=198  DEBUG TIMER_SET      N4         fireAt=201
+t=198  INFO  TIMER_FIRE     N5         
+t=198  DEBUG TIMER_SET      N5         fireAt=201
 t=198  INFO  TIMER_FIRE     N6         
 t=198  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=198  DEBUG MSG_SCHED      N6         to=N0 deliverAt=201 payload=HEARTBEAT(leader=N6)
@@ -2211,16 +2221,6 @@ t=198  DEBUG MSG_SCHED      N6         to=N4 deliverAt=206 payload=HEARTBEAT(lea
 t=198  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=198  DEBUG MSG_SCHED      N6         to=N5 deliverAt=200 payload=HEARTBEAT(leader=N6)
 t=198  DEBUG TIMER_SET      N6         fireAt=201
-t=198  INFO  TIMER_FIRE     N1         
-t=198  DEBUG TIMER_SET      N1         fireAt=201
-t=198  INFO  TIMER_FIRE     N2         
-t=198  DEBUG TIMER_SET      N2         fireAt=201
-t=198  INFO  TIMER_FIRE     N3         
-t=198  DEBUG TIMER_SET      N3         fireAt=201
-t=198  INFO  TIMER_FIRE     N4         
-t=198  DEBUG TIMER_SET      N4         fireAt=201
-t=198  INFO  TIMER_FIRE     N5         
-t=198  DEBUG TIMER_SET      N5         fireAt=201
 t=199  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=199  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=199  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2229,6 +2229,16 @@ t=200  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=201  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=201  INFO  TIMER_FIRE     N0         
 t=201  DEBUG TIMER_SET      N0         fireAt=204
+t=201  INFO  TIMER_FIRE     N1         
+t=201  DEBUG TIMER_SET      N1         fireAt=204
+t=201  INFO  TIMER_FIRE     N2         
+t=201  DEBUG TIMER_SET      N2         fireAt=204
+t=201  INFO  TIMER_FIRE     N3         
+t=201  DEBUG TIMER_SET      N3         fireAt=204
+t=201  INFO  TIMER_FIRE     N4         
+t=201  DEBUG TIMER_SET      N4         fireAt=204
+t=201  INFO  TIMER_FIRE     N5         
+t=201  DEBUG TIMER_SET      N5         fireAt=204
 t=201  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=201  INFO  TIMER_FIRE     N6         
 t=201  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2244,16 +2254,6 @@ t=201  DEBUG MSG_SCHED      N6         to=N4 deliverAt=210 payload=HEARTBEAT(lea
 t=201  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=201  DEBUG MSG_SCHED      N6         to=N5 deliverAt=209 payload=HEARTBEAT(leader=N6)
 t=201  DEBUG TIMER_SET      N6         fireAt=204
-t=201  INFO  TIMER_FIRE     N1         
-t=201  DEBUG TIMER_SET      N1         fireAt=204
-t=201  INFO  TIMER_FIRE     N2         
-t=201  DEBUG TIMER_SET      N2         fireAt=204
-t=201  INFO  TIMER_FIRE     N3         
-t=201  DEBUG TIMER_SET      N3         fireAt=204
-t=201  INFO  TIMER_FIRE     N4         
-t=201  DEBUG TIMER_SET      N4         fireAt=204
-t=201  INFO  TIMER_FIRE     N5         
-t=201  DEBUG TIMER_SET      N5         fireAt=204
 t=202  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=202  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=202  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2265,6 +2265,16 @@ t=203  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=203  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=204  INFO  TIMER_FIRE     N0         
 t=204  DEBUG TIMER_SET      N0         fireAt=207
+t=204  INFO  TIMER_FIRE     N1         
+t=204  DEBUG TIMER_SET      N1         fireAt=207
+t=204  INFO  TIMER_FIRE     N2         
+t=204  DEBUG TIMER_SET      N2         fireAt=207
+t=204  INFO  TIMER_FIRE     N3         
+t=204  DEBUG TIMER_SET      N3         fireAt=207
+t=204  INFO  TIMER_FIRE     N4         
+t=204  DEBUG TIMER_SET      N4         fireAt=207
+t=204  INFO  TIMER_FIRE     N5         
+t=204  DEBUG TIMER_SET      N5         fireAt=207
 t=204  INFO  TIMER_FIRE     N6         
 t=204  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=204  DEBUG MSG_SCHED      N6         to=N0 deliverAt=206 payload=HEARTBEAT(leader=N6)
@@ -2279,22 +2289,22 @@ t=204  DEBUG MSG_SCHED      N6         to=N4 deliverAt=213 payload=HEARTBEAT(lea
 t=204  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=204  DEBUG MSG_SCHED      N6         to=N5 deliverAt=209 payload=HEARTBEAT(leader=N6)
 t=204  DEBUG TIMER_SET      N6         fireAt=207
-t=204  INFO  TIMER_FIRE     N1         
-t=204  DEBUG TIMER_SET      N1         fireAt=207
-t=204  INFO  TIMER_FIRE     N2         
-t=204  DEBUG TIMER_SET      N2         fireAt=207
-t=204  INFO  TIMER_FIRE     N3         
-t=204  DEBUG TIMER_SET      N3         fireAt=207
-t=204  INFO  TIMER_FIRE     N4         
-t=204  DEBUG TIMER_SET      N4         fireAt=207
-t=204  INFO  TIMER_FIRE     N5         
-t=204  DEBUG TIMER_SET      N5         fireAt=207
 t=205  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=206  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=206  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=207  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=207  INFO  TIMER_FIRE     N0         
 t=207  DEBUG TIMER_SET      N0         fireAt=210
+t=207  INFO  TIMER_FIRE     N1         
+t=207  DEBUG TIMER_SET      N1         fireAt=210
+t=207  INFO  TIMER_FIRE     N2         
+t=207  DEBUG TIMER_SET      N2         fireAt=210
+t=207  INFO  TIMER_FIRE     N3         
+t=207  DEBUG TIMER_SET      N3         fireAt=210
+t=207  INFO  TIMER_FIRE     N4         
+t=207  DEBUG TIMER_SET      N4         fireAt=210
+t=207  INFO  TIMER_FIRE     N5         
+t=207  DEBUG TIMER_SET      N5         fireAt=210
 t=207  INFO  TIMER_FIRE     N6         
 t=207  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=207  DEBUG MSG_SCHED      N6         to=N0 deliverAt=217 payload=HEARTBEAT(leader=N6)
@@ -2309,16 +2319,6 @@ t=207  DEBUG MSG_SCHED      N6         to=N4 deliverAt=213 payload=HEARTBEAT(lea
 t=207  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=207  DEBUG MSG_SCHED      N6         to=N5 deliverAt=214 payload=HEARTBEAT(leader=N6)
 t=207  DEBUG TIMER_SET      N6         fireAt=210
-t=207  INFO  TIMER_FIRE     N1         
-t=207  DEBUG TIMER_SET      N1         fireAt=210
-t=207  INFO  TIMER_FIRE     N2         
-t=207  DEBUG TIMER_SET      N2         fireAt=210
-t=207  INFO  TIMER_FIRE     N3         
-t=207  DEBUG TIMER_SET      N3         fireAt=210
-t=207  INFO  TIMER_FIRE     N4         
-t=207  DEBUG TIMER_SET      N4         fireAt=210
-t=207  INFO  TIMER_FIRE     N5         
-t=207  DEBUG TIMER_SET      N5         fireAt=210
 t=208  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=209  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=209  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2328,6 +2328,16 @@ t=210  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=210  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=210  INFO  TIMER_FIRE     N0         
 t=210  DEBUG TIMER_SET      N0         fireAt=213
+t=210  INFO  TIMER_FIRE     N1         
+t=210  DEBUG TIMER_SET      N1         fireAt=213
+t=210  INFO  TIMER_FIRE     N2         
+t=210  DEBUG TIMER_SET      N2         fireAt=213
+t=210  INFO  TIMER_FIRE     N3         
+t=210  DEBUG TIMER_SET      N3         fireAt=213
+t=210  INFO  TIMER_FIRE     N4         
+t=210  DEBUG TIMER_SET      N4         fireAt=213
+t=210  INFO  TIMER_FIRE     N5         
+t=210  DEBUG TIMER_SET      N5         fireAt=213
 t=210  INFO  TIMER_FIRE     N6         
 t=210  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=210  DEBUG MSG_SCHED      N6         to=N0 deliverAt=215 payload=HEARTBEAT(leader=N6)
@@ -2342,16 +2352,6 @@ t=210  DEBUG MSG_SCHED      N6         to=N4 deliverAt=215 payload=HEARTBEAT(lea
 t=210  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=210  DEBUG MSG_SCHED      N6         to=N5 deliverAt=214 payload=HEARTBEAT(leader=N6)
 t=210  DEBUG TIMER_SET      N6         fireAt=213
-t=210  INFO  TIMER_FIRE     N1         
-t=210  DEBUG TIMER_SET      N1         fireAt=213
-t=210  INFO  TIMER_FIRE     N2         
-t=210  DEBUG TIMER_SET      N2         fireAt=213
-t=210  INFO  TIMER_FIRE     N3         
-t=210  DEBUG TIMER_SET      N3         fireAt=213
-t=210  INFO  TIMER_FIRE     N4         
-t=210  DEBUG TIMER_SET      N4         fireAt=213
-t=210  INFO  TIMER_FIRE     N5         
-t=210  DEBUG TIMER_SET      N5         fireAt=213
 t=211  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=212  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=213  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2359,6 +2359,16 @@ t=213  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=213  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=213  INFO  TIMER_FIRE     N0         
 t=213  DEBUG TIMER_SET      N0         fireAt=216
+t=213  INFO  TIMER_FIRE     N1         
+t=213  DEBUG TIMER_SET      N1         fireAt=216
+t=213  INFO  TIMER_FIRE     N2         
+t=213  DEBUG TIMER_SET      N2         fireAt=216
+t=213  INFO  TIMER_FIRE     N3         
+t=213  DEBUG TIMER_SET      N3         fireAt=216
+t=213  INFO  TIMER_FIRE     N4         
+t=213  DEBUG TIMER_SET      N4         fireAt=216
+t=213  INFO  TIMER_FIRE     N5         
+t=213  DEBUG TIMER_SET      N5         fireAt=216
 t=213  INFO  TIMER_FIRE     N6         
 t=213  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=213  DEBUG MSG_SCHED      N6         to=N0 deliverAt=217 payload=HEARTBEAT(leader=N6)
@@ -2373,16 +2383,6 @@ t=213  DEBUG MSG_SCHED      N6         to=N4 deliverAt=221 payload=HEARTBEAT(lea
 t=213  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=213  DEBUG MSG_SCHED      N6         to=N5 deliverAt=222 payload=HEARTBEAT(leader=N6)
 t=213  DEBUG TIMER_SET      N6         fireAt=216
-t=213  INFO  TIMER_FIRE     N1         
-t=213  DEBUG TIMER_SET      N1         fireAt=216
-t=213  INFO  TIMER_FIRE     N2         
-t=213  DEBUG TIMER_SET      N2         fireAt=216
-t=213  INFO  TIMER_FIRE     N3         
-t=213  DEBUG TIMER_SET      N3         fireAt=216
-t=213  INFO  TIMER_FIRE     N4         
-t=213  DEBUG TIMER_SET      N4         fireAt=216
-t=213  INFO  TIMER_FIRE     N5         
-t=213  DEBUG TIMER_SET      N5         fireAt=216
 t=214  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=214  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=215  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2390,6 +2390,16 @@ t=215  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=216  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=216  INFO  TIMER_FIRE     N0         
 t=216  DEBUG TIMER_SET      N0         fireAt=219
+t=216  INFO  TIMER_FIRE     N1         
+t=216  DEBUG TIMER_SET      N1         fireAt=219
+t=216  INFO  TIMER_FIRE     N2         
+t=216  DEBUG TIMER_SET      N2         fireAt=219
+t=216  INFO  TIMER_FIRE     N3         
+t=216  DEBUG TIMER_SET      N3         fireAt=219
+t=216  INFO  TIMER_FIRE     N4         
+t=216  DEBUG TIMER_SET      N4         fireAt=219
+t=216  INFO  TIMER_FIRE     N5         
+t=216  DEBUG TIMER_SET      N5         fireAt=219
 t=216  INFO  TIMER_FIRE     N6         
 t=216  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=216  DEBUG MSG_SCHED      N6         to=N0 deliverAt=222 payload=HEARTBEAT(leader=N6)
@@ -2404,16 +2414,6 @@ t=216  DEBUG MSG_SCHED      N6         to=N4 deliverAt=217 payload=HEARTBEAT(lea
 t=216  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=216  DEBUG MSG_SCHED      N6         to=N5 deliverAt=222 payload=HEARTBEAT(leader=N6)
 t=216  DEBUG TIMER_SET      N6         fireAt=219
-t=216  INFO  TIMER_FIRE     N1         
-t=216  DEBUG TIMER_SET      N1         fireAt=219
-t=216  INFO  TIMER_FIRE     N2         
-t=216  DEBUG TIMER_SET      N2         fireAt=219
-t=216  INFO  TIMER_FIRE     N3         
-t=216  DEBUG TIMER_SET      N3         fireAt=219
-t=216  INFO  TIMER_FIRE     N4         
-t=216  DEBUG TIMER_SET      N4         fireAt=219
-t=216  INFO  TIMER_FIRE     N5         
-t=216  DEBUG TIMER_SET      N5         fireAt=219
 t=217  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=217  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=217  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2421,6 +2421,16 @@ t=218  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=219  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=219  INFO  TIMER_FIRE     N0         
 t=219  DEBUG TIMER_SET      N0         fireAt=222
+t=219  INFO  TIMER_FIRE     N1         
+t=219  DEBUG TIMER_SET      N1         fireAt=222
+t=219  INFO  TIMER_FIRE     N2         
+t=219  DEBUG TIMER_SET      N2         fireAt=222
+t=219  INFO  TIMER_FIRE     N3         
+t=219  DEBUG TIMER_SET      N3         fireAt=222
+t=219  INFO  TIMER_FIRE     N4         
+t=219  DEBUG TIMER_SET      N4         fireAt=222
+t=219  INFO  TIMER_FIRE     N5         
+t=219  DEBUG TIMER_SET      N5         fireAt=222
 t=219  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=219  INFO  TIMER_FIRE     N6         
 t=219  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2436,16 +2446,6 @@ t=219  DEBUG MSG_SCHED      N6         to=N4 deliverAt=224 payload=HEARTBEAT(lea
 t=219  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=219  DEBUG MSG_SCHED      N6         to=N5 deliverAt=221 payload=HEARTBEAT(leader=N6)
 t=219  DEBUG TIMER_SET      N6         fireAt=222
-t=219  INFO  TIMER_FIRE     N1         
-t=219  DEBUG TIMER_SET      N1         fireAt=222
-t=219  INFO  TIMER_FIRE     N2         
-t=219  DEBUG TIMER_SET      N2         fireAt=222
-t=219  INFO  TIMER_FIRE     N3         
-t=219  DEBUG TIMER_SET      N3         fireAt=222
-t=219  INFO  TIMER_FIRE     N4         
-t=219  DEBUG TIMER_SET      N4         fireAt=222
-t=219  INFO  TIMER_FIRE     N5         
-t=219  DEBUG TIMER_SET      N5         fireAt=222
 t=220  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=221  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=221  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2456,6 +2456,16 @@ t=222  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=222  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=222  INFO  TIMER_FIRE     N0         
 t=222  DEBUG TIMER_SET      N0         fireAt=225
+t=222  INFO  TIMER_FIRE     N1         
+t=222  DEBUG TIMER_SET      N1         fireAt=225
+t=222  INFO  TIMER_FIRE     N2         
+t=222  DEBUG TIMER_SET      N2         fireAt=225
+t=222  INFO  TIMER_FIRE     N3         
+t=222  DEBUG TIMER_SET      N3         fireAt=225
+t=222  INFO  TIMER_FIRE     N4         
+t=222  DEBUG TIMER_SET      N4         fireAt=225
+t=222  INFO  TIMER_FIRE     N5         
+t=222  DEBUG TIMER_SET      N5         fireAt=225
 t=222  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=222  INFO  TIMER_FIRE     N6         
 t=222  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2471,16 +2481,6 @@ t=222  DEBUG MSG_SCHED      N6         to=N4 deliverAt=223 payload=HEARTBEAT(lea
 t=222  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=222  DEBUG MSG_SCHED      N6         to=N5 deliverAt=227 payload=HEARTBEAT(leader=N6)
 t=222  DEBUG TIMER_SET      N6         fireAt=225
-t=222  INFO  TIMER_FIRE     N1         
-t=222  DEBUG TIMER_SET      N1         fireAt=225
-t=222  INFO  TIMER_FIRE     N2         
-t=222  DEBUG TIMER_SET      N2         fireAt=225
-t=222  INFO  TIMER_FIRE     N3         
-t=222  DEBUG TIMER_SET      N3         fireAt=225
-t=222  INFO  TIMER_FIRE     N4         
-t=222  DEBUG TIMER_SET      N4         fireAt=225
-t=222  INFO  TIMER_FIRE     N5         
-t=222  DEBUG TIMER_SET      N5         fireAt=225
 t=223  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=223  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=223  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2489,6 +2489,16 @@ t=224  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=224  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=225  INFO  TIMER_FIRE     N0         
 t=225  DEBUG TIMER_SET      N0         fireAt=228
+t=225  INFO  TIMER_FIRE     N1         
+t=225  DEBUG TIMER_SET      N1         fireAt=228
+t=225  INFO  TIMER_FIRE     N2         
+t=225  DEBUG TIMER_SET      N2         fireAt=228
+t=225  INFO  TIMER_FIRE     N3         
+t=225  DEBUG TIMER_SET      N3         fireAt=228
+t=225  INFO  TIMER_FIRE     N4         
+t=225  DEBUG TIMER_SET      N4         fireAt=228
+t=225  INFO  TIMER_FIRE     N5         
+t=225  DEBUG TIMER_SET      N5         fireAt=228
 t=225  INFO  TIMER_FIRE     N6         
 t=225  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=225  DEBUG MSG_SCHED      N6         to=N0 deliverAt=234 payload=HEARTBEAT(leader=N6)
@@ -2503,22 +2513,22 @@ t=225  DEBUG MSG_SCHED      N6         to=N4 deliverAt=229 payload=HEARTBEAT(lea
 t=225  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=225  DEBUG MSG_SCHED      N6         to=N5 deliverAt=227 payload=HEARTBEAT(leader=N6)
 t=225  DEBUG TIMER_SET      N6         fireAt=228
-t=225  INFO  TIMER_FIRE     N1         
-t=225  DEBUG TIMER_SET      N1         fireAt=228
-t=225  INFO  TIMER_FIRE     N2         
-t=225  DEBUG TIMER_SET      N2         fireAt=228
-t=225  INFO  TIMER_FIRE     N3         
-t=225  DEBUG TIMER_SET      N3         fireAt=228
-t=225  INFO  TIMER_FIRE     N4         
-t=225  DEBUG TIMER_SET      N4         fireAt=228
-t=225  INFO  TIMER_FIRE     N5         
-t=225  DEBUG TIMER_SET      N5         fireAt=228
 t=226  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=227  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=227  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=228  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=228  INFO  TIMER_FIRE     N0         
 t=228  DEBUG TIMER_SET      N0         fireAt=231
+t=228  INFO  TIMER_FIRE     N1         
+t=228  DEBUG TIMER_SET      N1         fireAt=231
+t=228  INFO  TIMER_FIRE     N2         
+t=228  DEBUG TIMER_SET      N2         fireAt=231
+t=228  INFO  TIMER_FIRE     N3         
+t=228  DEBUG TIMER_SET      N3         fireAt=231
+t=228  INFO  TIMER_FIRE     N4         
+t=228  DEBUG TIMER_SET      N4         fireAt=231
+t=228  INFO  TIMER_FIRE     N5         
+t=228  DEBUG TIMER_SET      N5         fireAt=231
 t=228  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=228  INFO  TIMER_FIRE     N6         
 t=228  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2534,16 +2544,6 @@ t=228  DEBUG MSG_SCHED      N6         to=N4 deliverAt=231 payload=HEARTBEAT(lea
 t=228  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=228  DEBUG MSG_SCHED      N6         to=N5 deliverAt=235 payload=HEARTBEAT(leader=N6)
 t=228  DEBUG TIMER_SET      N6         fireAt=231
-t=228  INFO  TIMER_FIRE     N1         
-t=228  DEBUG TIMER_SET      N1         fireAt=231
-t=228  INFO  TIMER_FIRE     N2         
-t=228  DEBUG TIMER_SET      N2         fireAt=231
-t=228  INFO  TIMER_FIRE     N3         
-t=228  DEBUG TIMER_SET      N3         fireAt=231
-t=228  INFO  TIMER_FIRE     N4         
-t=228  DEBUG TIMER_SET      N4         fireAt=231
-t=228  INFO  TIMER_FIRE     N5         
-t=228  DEBUG TIMER_SET      N5         fireAt=231
 t=229  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=229  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=229  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2552,6 +2552,16 @@ t=230  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=231  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=231  INFO  TIMER_FIRE     N0         
 t=231  DEBUG TIMER_SET      N0         fireAt=234
+t=231  INFO  TIMER_FIRE     N1         
+t=231  DEBUG TIMER_SET      N1         fireAt=234
+t=231  INFO  TIMER_FIRE     N2         
+t=231  DEBUG TIMER_SET      N2         fireAt=234
+t=231  INFO  TIMER_FIRE     N3         
+t=231  DEBUG TIMER_SET      N3         fireAt=234
+t=231  INFO  TIMER_FIRE     N4         
+t=231  DEBUG TIMER_SET      N4         fireAt=234
+t=231  INFO  TIMER_FIRE     N5         
+t=231  DEBUG TIMER_SET      N5         fireAt=234
 t=231  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=231  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=231  INFO  TIMER_FIRE     N6         
@@ -2568,20 +2578,20 @@ t=231  DEBUG MSG_SCHED      N6         to=N4 deliverAt=236 payload=HEARTBEAT(lea
 t=231  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=231  DEBUG MSG_SCHED      N6         to=N5 deliverAt=235 payload=HEARTBEAT(leader=N6)
 t=231  DEBUG TIMER_SET      N6         fireAt=234
-t=231  INFO  TIMER_FIRE     N1         
-t=231  DEBUG TIMER_SET      N1         fireAt=234
-t=231  INFO  TIMER_FIRE     N2         
-t=231  DEBUG TIMER_SET      N2         fireAt=234
-t=231  INFO  TIMER_FIRE     N3         
-t=231  DEBUG TIMER_SET      N3         fireAt=234
-t=231  INFO  TIMER_FIRE     N4         
-t=231  DEBUG TIMER_SET      N4         fireAt=234
-t=231  INFO  TIMER_FIRE     N5         
-t=231  DEBUG TIMER_SET      N5         fireAt=234
 t=233  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=234  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=234  INFO  TIMER_FIRE     N0         
 t=234  DEBUG TIMER_SET      N0         fireAt=237
+t=234  INFO  TIMER_FIRE     N1         
+t=234  DEBUG TIMER_SET      N1         fireAt=237
+t=234  INFO  TIMER_FIRE     N2         
+t=234  DEBUG TIMER_SET      N2         fireAt=237
+t=234  INFO  TIMER_FIRE     N3         
+t=234  DEBUG TIMER_SET      N3         fireAt=237
+t=234  INFO  TIMER_FIRE     N4         
+t=234  DEBUG TIMER_SET      N4         fireAt=237
+t=234  INFO  TIMER_FIRE     N5         
+t=234  DEBUG TIMER_SET      N5         fireAt=237
 t=234  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=234  INFO  TIMER_FIRE     N6         
 t=234  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2597,16 +2607,6 @@ t=234  DEBUG MSG_SCHED      N6         to=N4 deliverAt=236 payload=HEARTBEAT(lea
 t=234  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=234  DEBUG MSG_SCHED      N6         to=N5 deliverAt=235 payload=HEARTBEAT(leader=N6)
 t=234  DEBUG TIMER_SET      N6         fireAt=237
-t=234  INFO  TIMER_FIRE     N1         
-t=234  DEBUG TIMER_SET      N1         fireAt=237
-t=234  INFO  TIMER_FIRE     N2         
-t=234  DEBUG TIMER_SET      N2         fireAt=237
-t=234  INFO  TIMER_FIRE     N3         
-t=234  DEBUG TIMER_SET      N3         fireAt=237
-t=234  INFO  TIMER_FIRE     N4         
-t=234  DEBUG TIMER_SET      N4         fireAt=237
-t=234  INFO  TIMER_FIRE     N5         
-t=234  DEBUG TIMER_SET      N5         fireAt=237
 t=235  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=235  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=235  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2618,6 +2618,16 @@ t=236  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=237  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=237  INFO  TIMER_FIRE     N0         
 t=237  DEBUG TIMER_SET      N0         fireAt=240
+t=237  INFO  TIMER_FIRE     N1         
+t=237  DEBUG TIMER_SET      N1         fireAt=240
+t=237  INFO  TIMER_FIRE     N2         
+t=237  DEBUG TIMER_SET      N2         fireAt=240
+t=237  INFO  TIMER_FIRE     N3         
+t=237  DEBUG TIMER_SET      N3         fireAt=240
+t=237  INFO  TIMER_FIRE     N4         
+t=237  DEBUG TIMER_SET      N4         fireAt=240
+t=237  INFO  TIMER_FIRE     N5         
+t=237  DEBUG TIMER_SET      N5         fireAt=240
 t=237  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=237  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=237  INFO  TIMER_FIRE     N6         
@@ -2634,16 +2644,6 @@ t=237  DEBUG MSG_SCHED      N6         to=N4 deliverAt=241 payload=HEARTBEAT(lea
 t=237  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=237  DEBUG MSG_SCHED      N6         to=N5 deliverAt=239 payload=HEARTBEAT(leader=N6)
 t=237  DEBUG TIMER_SET      N6         fireAt=240
-t=237  INFO  TIMER_FIRE     N1         
-t=237  DEBUG TIMER_SET      N1         fireAt=240
-t=237  INFO  TIMER_FIRE     N2         
-t=237  DEBUG TIMER_SET      N2         fireAt=240
-t=237  INFO  TIMER_FIRE     N3         
-t=237  DEBUG TIMER_SET      N3         fireAt=240
-t=237  INFO  TIMER_FIRE     N4         
-t=237  DEBUG TIMER_SET      N4         fireAt=240
-t=237  INFO  TIMER_FIRE     N5         
-t=237  DEBUG TIMER_SET      N5         fireAt=240
 t=238  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=239  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=239  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2651,6 +2651,16 @@ t=239  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=239  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=240  INFO  TIMER_FIRE     N0         
 t=240  DEBUG TIMER_SET      N0         fireAt=243
+t=240  INFO  TIMER_FIRE     N1         
+t=240  DEBUG TIMER_SET      N1         fireAt=243
+t=240  INFO  TIMER_FIRE     N2         
+t=240  DEBUG TIMER_SET      N2         fireAt=243
+t=240  INFO  TIMER_FIRE     N3         
+t=240  DEBUG TIMER_SET      N3         fireAt=243
+t=240  INFO  TIMER_FIRE     N4         
+t=240  DEBUG TIMER_SET      N4         fireAt=243
+t=240  INFO  TIMER_FIRE     N5         
+t=240  DEBUG TIMER_SET      N5         fireAt=243
 t=240  INFO  TIMER_FIRE     N6         
 t=240  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=240  DEBUG MSG_SCHED      N6         to=N0 deliverAt=241 payload=HEARTBEAT(leader=N6)
@@ -2665,16 +2675,6 @@ t=240  DEBUG MSG_SCHED      N6         to=N4 deliverAt=246 payload=HEARTBEAT(lea
 t=240  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=240  DEBUG MSG_SCHED      N6         to=N5 deliverAt=248 payload=HEARTBEAT(leader=N6)
 t=240  DEBUG TIMER_SET      N6         fireAt=243
-t=240  INFO  TIMER_FIRE     N1         
-t=240  DEBUG TIMER_SET      N1         fireAt=243
-t=240  INFO  TIMER_FIRE     N2         
-t=240  DEBUG TIMER_SET      N2         fireAt=243
-t=240  INFO  TIMER_FIRE     N3         
-t=240  DEBUG TIMER_SET      N3         fireAt=243
-t=240  INFO  TIMER_FIRE     N4         
-t=240  DEBUG TIMER_SET      N4         fireAt=243
-t=240  INFO  TIMER_FIRE     N5         
-t=240  DEBUG TIMER_SET      N5         fireAt=243
 t=241  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=241  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=242  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2682,6 +2682,16 @@ t=243  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=243  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=243  INFO  TIMER_FIRE     N0         
 t=243  DEBUG TIMER_SET      N0         fireAt=246
+t=243  INFO  TIMER_FIRE     N1         
+t=243  DEBUG TIMER_SET      N1         fireAt=246
+t=243  INFO  TIMER_FIRE     N2         
+t=243  DEBUG TIMER_SET      N2         fireAt=246
+t=243  INFO  TIMER_FIRE     N3         
+t=243  DEBUG TIMER_SET      N3         fireAt=246
+t=243  INFO  TIMER_FIRE     N4         
+t=243  DEBUG TIMER_SET      N4         fireAt=246
+t=243  INFO  TIMER_FIRE     N5         
+t=243  DEBUG TIMER_SET      N5         fireAt=246
 t=243  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=243  INFO  TIMER_FIRE     N6         
 t=243  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2697,22 +2707,22 @@ t=243  DEBUG MSG_SCHED      N6         to=N4 deliverAt=244 payload=HEARTBEAT(lea
 t=243  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=243  DEBUG MSG_SCHED      N6         to=N5 deliverAt=247 payload=HEARTBEAT(leader=N6)
 t=243  DEBUG TIMER_SET      N6         fireAt=246
-t=243  INFO  TIMER_FIRE     N1         
-t=243  DEBUG TIMER_SET      N1         fireAt=246
-t=243  INFO  TIMER_FIRE     N2         
-t=243  DEBUG TIMER_SET      N2         fireAt=246
-t=243  INFO  TIMER_FIRE     N3         
-t=243  DEBUG TIMER_SET      N3         fireAt=246
-t=243  INFO  TIMER_FIRE     N4         
-t=243  DEBUG TIMER_SET      N4         fireAt=246
-t=243  INFO  TIMER_FIRE     N5         
-t=243  DEBUG TIMER_SET      N5         fireAt=246
 t=244  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=245  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=246  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=246  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=246  INFO  TIMER_FIRE     N0         
 t=246  DEBUG TIMER_SET      N0         fireAt=249
+t=246  INFO  TIMER_FIRE     N1         
+t=246  DEBUG TIMER_SET      N1         fireAt=249
+t=246  INFO  TIMER_FIRE     N2         
+t=246  DEBUG TIMER_SET      N2         fireAt=249
+t=246  INFO  TIMER_FIRE     N3         
+t=246  DEBUG TIMER_SET      N3         fireAt=249
+t=246  INFO  TIMER_FIRE     N4         
+t=246  DEBUG TIMER_SET      N4         fireAt=249
+t=246  INFO  TIMER_FIRE     N5         
+t=246  DEBUG TIMER_SET      N5         fireAt=249
 t=246  INFO  TIMER_FIRE     N6         
 t=246  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=246  DEBUG MSG_SCHED      N6         to=N0 deliverAt=256 payload=HEARTBEAT(leader=N6)
@@ -2727,20 +2737,20 @@ t=246  DEBUG MSG_SCHED      N6         to=N4 deliverAt=250 payload=HEARTBEAT(lea
 t=246  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=246  DEBUG MSG_SCHED      N6         to=N5 deliverAt=251 payload=HEARTBEAT(leader=N6)
 t=246  DEBUG TIMER_SET      N6         fireAt=249
-t=246  INFO  TIMER_FIRE     N1         
-t=246  DEBUG TIMER_SET      N1         fireAt=249
-t=246  INFO  TIMER_FIRE     N2         
-t=246  DEBUG TIMER_SET      N2         fireAt=249
-t=246  INFO  TIMER_FIRE     N3         
-t=246  DEBUG TIMER_SET      N3         fireAt=249
-t=246  INFO  TIMER_FIRE     N4         
-t=246  DEBUG TIMER_SET      N4         fireAt=249
-t=246  INFO  TIMER_FIRE     N5         
-t=246  DEBUG TIMER_SET      N5         fireAt=249
 t=247  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=248  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=249  INFO  TIMER_FIRE     N0         
 t=249  DEBUG TIMER_SET      N0         fireAt=252
+t=249  INFO  TIMER_FIRE     N1         
+t=249  DEBUG TIMER_SET      N1         fireAt=252
+t=249  INFO  TIMER_FIRE     N2         
+t=249  DEBUG TIMER_SET      N2         fireAt=252
+t=249  INFO  TIMER_FIRE     N3         
+t=249  DEBUG TIMER_SET      N3         fireAt=252
+t=249  INFO  TIMER_FIRE     N4         
+t=249  DEBUG TIMER_SET      N4         fireAt=252
+t=249  INFO  TIMER_FIRE     N5         
+t=249  DEBUG TIMER_SET      N5         fireAt=252
 t=249  INFO  TIMER_FIRE     N6         
 t=249  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=249  DEBUG MSG_SCHED      N6         to=N0 deliverAt=250 payload=HEARTBEAT(leader=N6)
@@ -2755,16 +2765,6 @@ t=249  DEBUG MSG_SCHED      N6         to=N4 deliverAt=253 payload=HEARTBEAT(lea
 t=249  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=249  DEBUG MSG_SCHED      N6         to=N5 deliverAt=251 payload=HEARTBEAT(leader=N6)
 t=249  DEBUG TIMER_SET      N6         fireAt=252
-t=249  INFO  TIMER_FIRE     N1         
-t=249  DEBUG TIMER_SET      N1         fireAt=252
-t=249  INFO  TIMER_FIRE     N2         
-t=249  DEBUG TIMER_SET      N2         fireAt=252
-t=249  INFO  TIMER_FIRE     N3         
-t=249  DEBUG TIMER_SET      N3         fireAt=252
-t=249  INFO  TIMER_FIRE     N4         
-t=249  DEBUG TIMER_SET      N4         fireAt=252
-t=249  INFO  TIMER_FIRE     N5         
-t=249  DEBUG TIMER_SET      N5         fireAt=252
 t=250  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=250  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=250  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2773,6 +2773,16 @@ t=251  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=252  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=252  INFO  TIMER_FIRE     N0         
 t=252  DEBUG TIMER_SET      N0         fireAt=255
+t=252  INFO  TIMER_FIRE     N1         
+t=252  DEBUG TIMER_SET      N1         fireAt=255
+t=252  INFO  TIMER_FIRE     N2         
+t=252  DEBUG TIMER_SET      N2         fireAt=255
+t=252  INFO  TIMER_FIRE     N3         
+t=252  DEBUG TIMER_SET      N3         fireAt=255
+t=252  INFO  TIMER_FIRE     N4         
+t=252  DEBUG TIMER_SET      N4         fireAt=255
+t=252  INFO  TIMER_FIRE     N5         
+t=252  DEBUG TIMER_SET      N5         fireAt=255
 t=252  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=252  INFO  TIMER_FIRE     N6         
 t=252  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2788,16 +2798,6 @@ t=252  DEBUG MSG_SCHED      N6         to=N4 deliverAt=259 payload=HEARTBEAT(lea
 t=252  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=252  DEBUG MSG_SCHED      N6         to=N5 deliverAt=259 payload=HEARTBEAT(leader=N6)
 t=252  DEBUG TIMER_SET      N6         fireAt=255
-t=252  INFO  TIMER_FIRE     N1         
-t=252  DEBUG TIMER_SET      N1         fireAt=255
-t=252  INFO  TIMER_FIRE     N2         
-t=252  DEBUG TIMER_SET      N2         fireAt=255
-t=252  INFO  TIMER_FIRE     N3         
-t=252  DEBUG TIMER_SET      N3         fireAt=255
-t=252  INFO  TIMER_FIRE     N4         
-t=252  DEBUG TIMER_SET      N4         fireAt=255
-t=252  INFO  TIMER_FIRE     N5         
-t=252  DEBUG TIMER_SET      N5         fireAt=255
 t=253  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=253  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=253  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2805,6 +2805,16 @@ t=253  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=255  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=255  INFO  TIMER_FIRE     N0         
 t=255  DEBUG TIMER_SET      N0         fireAt=258
+t=255  INFO  TIMER_FIRE     N1         
+t=255  DEBUG TIMER_SET      N1         fireAt=258
+t=255  INFO  TIMER_FIRE     N2         
+t=255  DEBUG TIMER_SET      N2         fireAt=258
+t=255  INFO  TIMER_FIRE     N3         
+t=255  DEBUG TIMER_SET      N3         fireAt=258
+t=255  INFO  TIMER_FIRE     N4         
+t=255  DEBUG TIMER_SET      N4         fireAt=258
+t=255  INFO  TIMER_FIRE     N5         
+t=255  DEBUG TIMER_SET      N5         fireAt=258
 t=255  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=255  INFO  TIMER_FIRE     N6         
 t=255  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2820,16 +2830,6 @@ t=255  DEBUG MSG_SCHED      N6         to=N4 deliverAt=259 payload=HEARTBEAT(lea
 t=255  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=255  DEBUG MSG_SCHED      N6         to=N5 deliverAt=256 payload=HEARTBEAT(leader=N6)
 t=255  DEBUG TIMER_SET      N6         fireAt=258
-t=255  INFO  TIMER_FIRE     N1         
-t=255  DEBUG TIMER_SET      N1         fireAt=258
-t=255  INFO  TIMER_FIRE     N2         
-t=255  DEBUG TIMER_SET      N2         fireAt=258
-t=255  INFO  TIMER_FIRE     N3         
-t=255  DEBUG TIMER_SET      N3         fireAt=258
-t=255  INFO  TIMER_FIRE     N4         
-t=255  DEBUG TIMER_SET      N4         fireAt=258
-t=255  INFO  TIMER_FIRE     N5         
-t=255  DEBUG TIMER_SET      N5         fireAt=258
 t=256  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=256  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=256  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2838,6 +2838,16 @@ t=257  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=258  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=258  INFO  TIMER_FIRE     N0         
 t=258  DEBUG TIMER_SET      N0         fireAt=261
+t=258  INFO  TIMER_FIRE     N1         
+t=258  DEBUG TIMER_SET      N1         fireAt=261
+t=258  INFO  TIMER_FIRE     N2         
+t=258  DEBUG TIMER_SET      N2         fireAt=261
+t=258  INFO  TIMER_FIRE     N3         
+t=258  DEBUG TIMER_SET      N3         fireAt=261
+t=258  INFO  TIMER_FIRE     N4         
+t=258  DEBUG TIMER_SET      N4         fireAt=261
+t=258  INFO  TIMER_FIRE     N5         
+t=258  DEBUG TIMER_SET      N5         fireAt=261
 t=258  INFO  TIMER_FIRE     N6         
 t=258  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=258  DEBUG MSG_SCHED      N6         to=N0 deliverAt=264 payload=HEARTBEAT(leader=N6)
@@ -2852,16 +2862,6 @@ t=258  DEBUG MSG_SCHED      N6         to=N4 deliverAt=267 payload=HEARTBEAT(lea
 t=258  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=258  DEBUG MSG_SCHED      N6         to=N5 deliverAt=264 payload=HEARTBEAT(leader=N6)
 t=258  DEBUG TIMER_SET      N6         fireAt=261
-t=258  INFO  TIMER_FIRE     N1         
-t=258  DEBUG TIMER_SET      N1         fireAt=261
-t=258  INFO  TIMER_FIRE     N2         
-t=258  DEBUG TIMER_SET      N2         fireAt=261
-t=258  INFO  TIMER_FIRE     N3         
-t=258  DEBUG TIMER_SET      N3         fireAt=261
-t=258  INFO  TIMER_FIRE     N4         
-t=258  DEBUG TIMER_SET      N4         fireAt=261
-t=258  INFO  TIMER_FIRE     N5         
-t=258  DEBUG TIMER_SET      N5         fireAt=261
 t=259  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=259  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=259  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2872,6 +2872,16 @@ t=260  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=261  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=261  INFO  TIMER_FIRE     N0         
 t=261  DEBUG TIMER_SET      N0         fireAt=264
+t=261  INFO  TIMER_FIRE     N1         
+t=261  DEBUG TIMER_SET      N1         fireAt=264
+t=261  INFO  TIMER_FIRE     N2         
+t=261  DEBUG TIMER_SET      N2         fireAt=264
+t=261  INFO  TIMER_FIRE     N3         
+t=261  DEBUG TIMER_SET      N3         fireAt=264
+t=261  INFO  TIMER_FIRE     N4         
+t=261  DEBUG TIMER_SET      N4         fireAt=264
+t=261  INFO  TIMER_FIRE     N5         
+t=261  DEBUG TIMER_SET      N5         fireAt=264
 t=261  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=261  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=261  INFO  TIMER_FIRE     N6         
@@ -2888,16 +2898,6 @@ t=261  DEBUG MSG_SCHED      N6         to=N4 deliverAt=262 payload=HEARTBEAT(lea
 t=261  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=261  DEBUG MSG_SCHED      N6         to=N5 deliverAt=271 payload=HEARTBEAT(leader=N6)
 t=261  DEBUG TIMER_SET      N6         fireAt=264
-t=261  INFO  TIMER_FIRE     N1         
-t=261  DEBUG TIMER_SET      N1         fireAt=264
-t=261  INFO  TIMER_FIRE     N2         
-t=261  DEBUG TIMER_SET      N2         fireAt=264
-t=261  INFO  TIMER_FIRE     N3         
-t=261  DEBUG TIMER_SET      N3         fireAt=264
-t=261  INFO  TIMER_FIRE     N4         
-t=261  DEBUG TIMER_SET      N4         fireAt=264
-t=261  INFO  TIMER_FIRE     N5         
-t=261  DEBUG TIMER_SET      N5         fireAt=264
 t=262  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=263  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=263  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2907,6 +2907,16 @@ t=264  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=264  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=264  INFO  TIMER_FIRE     N0         
 t=264  DEBUG TIMER_SET      N0         fireAt=267
+t=264  INFO  TIMER_FIRE     N1         
+t=264  DEBUG TIMER_SET      N1         fireAt=267
+t=264  INFO  TIMER_FIRE     N2         
+t=264  DEBUG TIMER_SET      N2         fireAt=267
+t=264  INFO  TIMER_FIRE     N3         
+t=264  DEBUG TIMER_SET      N3         fireAt=267
+t=264  INFO  TIMER_FIRE     N4         
+t=264  DEBUG TIMER_SET      N4         fireAt=267
+t=264  INFO  TIMER_FIRE     N5         
+t=264  DEBUG TIMER_SET      N5         fireAt=267
 t=264  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=264  INFO  TIMER_FIRE     N6         
 t=264  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -2922,22 +2932,22 @@ t=264  DEBUG MSG_SCHED      N6         to=N4 deliverAt=266 payload=HEARTBEAT(lea
 t=264  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=264  DEBUG MSG_SCHED      N6         to=N5 deliverAt=271 payload=HEARTBEAT(leader=N6)
 t=264  DEBUG TIMER_SET      N6         fireAt=267
-t=264  INFO  TIMER_FIRE     N1         
-t=264  DEBUG TIMER_SET      N1         fireAt=267
-t=264  INFO  TIMER_FIRE     N2         
-t=264  DEBUG TIMER_SET      N2         fireAt=267
-t=264  INFO  TIMER_FIRE     N3         
-t=264  DEBUG TIMER_SET      N3         fireAt=267
-t=264  INFO  TIMER_FIRE     N4         
-t=264  DEBUG TIMER_SET      N4         fireAt=267
-t=264  INFO  TIMER_FIRE     N5         
-t=264  DEBUG TIMER_SET      N5         fireAt=267
 t=266  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=266  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=267  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=267  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=267  INFO  TIMER_FIRE     N0         
 t=267  DEBUG TIMER_SET      N0         fireAt=270
+t=267  INFO  TIMER_FIRE     N1         
+t=267  DEBUG TIMER_SET      N1         fireAt=270
+t=267  INFO  TIMER_FIRE     N2         
+t=267  DEBUG TIMER_SET      N2         fireAt=270
+t=267  INFO  TIMER_FIRE     N3         
+t=267  DEBUG TIMER_SET      N3         fireAt=270
+t=267  INFO  TIMER_FIRE     N4         
+t=267  DEBUG TIMER_SET      N4         fireAt=270
+t=267  INFO  TIMER_FIRE     N5         
+t=267  DEBUG TIMER_SET      N5         fireAt=270
 t=267  INFO  TIMER_FIRE     N6         
 t=267  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=267  DEBUG MSG_SCHED      N6         to=N0 deliverAt=272 payload=HEARTBEAT(leader=N6)
@@ -2952,20 +2962,20 @@ t=267  DEBUG MSG_SCHED      N6         to=N4 deliverAt=268 payload=HEARTBEAT(lea
 t=267  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=267  DEBUG MSG_SCHED      N6         to=N5 deliverAt=273 payload=HEARTBEAT(leader=N6)
 t=267  DEBUG TIMER_SET      N6         fireAt=270
-t=267  INFO  TIMER_FIRE     N1         
-t=267  DEBUG TIMER_SET      N1         fireAt=270
-t=267  INFO  TIMER_FIRE     N2         
-t=267  DEBUG TIMER_SET      N2         fireAt=270
-t=267  INFO  TIMER_FIRE     N3         
-t=267  DEBUG TIMER_SET      N3         fireAt=270
-t=267  INFO  TIMER_FIRE     N4         
-t=267  DEBUG TIMER_SET      N4         fireAt=270
-t=267  INFO  TIMER_FIRE     N5         
-t=267  DEBUG TIMER_SET      N5         fireAt=270
 t=268  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=270  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=270  INFO  TIMER_FIRE     N0         
 t=270  DEBUG TIMER_SET      N0         fireAt=273
+t=270  INFO  TIMER_FIRE     N1         
+t=270  DEBUG TIMER_SET      N1         fireAt=273
+t=270  INFO  TIMER_FIRE     N2         
+t=270  DEBUG TIMER_SET      N2         fireAt=273
+t=270  INFO  TIMER_FIRE     N3         
+t=270  DEBUG TIMER_SET      N3         fireAt=273
+t=270  INFO  TIMER_FIRE     N4         
+t=270  DEBUG TIMER_SET      N4         fireAt=273
+t=270  INFO  TIMER_FIRE     N5         
+t=270  DEBUG TIMER_SET      N5         fireAt=273
 t=270  INFO  TIMER_FIRE     N6         
 t=270  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=270  DEBUG MSG_SCHED      N6         to=N0 deliverAt=274 payload=HEARTBEAT(leader=N6)
@@ -2980,16 +2990,6 @@ t=270  DEBUG MSG_SCHED      N6         to=N4 deliverAt=278 payload=HEARTBEAT(lea
 t=270  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=270  DEBUG MSG_SCHED      N6         to=N5 deliverAt=279 payload=HEARTBEAT(leader=N6)
 t=270  DEBUG TIMER_SET      N6         fireAt=273
-t=270  INFO  TIMER_FIRE     N1         
-t=270  DEBUG TIMER_SET      N1         fireAt=273
-t=270  INFO  TIMER_FIRE     N2         
-t=270  DEBUG TIMER_SET      N2         fireAt=273
-t=270  INFO  TIMER_FIRE     N3         
-t=270  DEBUG TIMER_SET      N3         fireAt=273
-t=270  INFO  TIMER_FIRE     N4         
-t=270  DEBUG TIMER_SET      N4         fireAt=273
-t=270  INFO  TIMER_FIRE     N5         
-t=270  DEBUG TIMER_SET      N5         fireAt=273
 t=271  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=271  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=272  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
@@ -2999,6 +2999,16 @@ t=273  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=273  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=273  INFO  TIMER_FIRE     N0         
 t=273  DEBUG TIMER_SET      N0         fireAt=276
+t=273  INFO  TIMER_FIRE     N1         
+t=273  DEBUG TIMER_SET      N1         fireAt=276
+t=273  INFO  TIMER_FIRE     N2         
+t=273  DEBUG TIMER_SET      N2         fireAt=276
+t=273  INFO  TIMER_FIRE     N3         
+t=273  DEBUG TIMER_SET      N3         fireAt=276
+t=273  INFO  TIMER_FIRE     N4         
+t=273  DEBUG TIMER_SET      N4         fireAt=276
+t=273  INFO  TIMER_FIRE     N5         
+t=273  DEBUG TIMER_SET      N5         fireAt=276
 t=273  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=273  INFO  TIMER_FIRE     N6         
 t=273  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -3014,16 +3024,6 @@ t=273  DEBUG MSG_SCHED      N6         to=N4 deliverAt=274 payload=HEARTBEAT(lea
 t=273  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=273  DEBUG MSG_SCHED      N6         to=N5 deliverAt=274 payload=HEARTBEAT(leader=N6)
 t=273  DEBUG TIMER_SET      N6         fireAt=276
-t=273  INFO  TIMER_FIRE     N1         
-t=273  DEBUG TIMER_SET      N1         fireAt=276
-t=273  INFO  TIMER_FIRE     N2         
-t=273  DEBUG TIMER_SET      N2         fireAt=276
-t=273  INFO  TIMER_FIRE     N3         
-t=273  DEBUG TIMER_SET      N3         fireAt=276
-t=273  INFO  TIMER_FIRE     N4         
-t=273  DEBUG TIMER_SET      N4         fireAt=276
-t=273  INFO  TIMER_FIRE     N5         
-t=273  DEBUG TIMER_SET      N5         fireAt=276
 t=274  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=274  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=274  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -3032,6 +3032,16 @@ t=274  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=275  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=276  INFO  TIMER_FIRE     N0         
 t=276  DEBUG TIMER_SET      N0         fireAt=279
+t=276  INFO  TIMER_FIRE     N1         
+t=276  DEBUG TIMER_SET      N1         fireAt=279
+t=276  INFO  TIMER_FIRE     N2         
+t=276  DEBUG TIMER_SET      N2         fireAt=279
+t=276  INFO  TIMER_FIRE     N3         
+t=276  DEBUG TIMER_SET      N3         fireAt=279
+t=276  INFO  TIMER_FIRE     N4         
+t=276  DEBUG TIMER_SET      N4         fireAt=279
+t=276  INFO  TIMER_FIRE     N5         
+t=276  DEBUG TIMER_SET      N5         fireAt=279
 t=276  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=276  INFO  TIMER_FIRE     N6         
 t=276  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -3047,16 +3057,6 @@ t=276  DEBUG MSG_SCHED      N6         to=N4 deliverAt=281 payload=HEARTBEAT(lea
 t=276  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=276  DEBUG MSG_SCHED      N6         to=N5 deliverAt=282 payload=HEARTBEAT(leader=N6)
 t=276  DEBUG TIMER_SET      N6         fireAt=279
-t=276  INFO  TIMER_FIRE     N1         
-t=276  DEBUG TIMER_SET      N1         fireAt=279
-t=276  INFO  TIMER_FIRE     N2         
-t=276  DEBUG TIMER_SET      N2         fireAt=279
-t=276  INFO  TIMER_FIRE     N3         
-t=276  DEBUG TIMER_SET      N3         fireAt=279
-t=276  INFO  TIMER_FIRE     N4         
-t=276  DEBUG TIMER_SET      N4         fireAt=279
-t=276  INFO  TIMER_FIRE     N5         
-t=276  DEBUG TIMER_SET      N5         fireAt=279
 t=277  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=278  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=278  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -3068,6 +3068,16 @@ t=279  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=279  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=279  INFO  TIMER_FIRE     N0         
 t=279  DEBUG TIMER_SET      N0         fireAt=282
+t=279  INFO  TIMER_FIRE     N1         
+t=279  DEBUG TIMER_SET      N1         fireAt=282
+t=279  INFO  TIMER_FIRE     N2         
+t=279  DEBUG TIMER_SET      N2         fireAt=282
+t=279  INFO  TIMER_FIRE     N3         
+t=279  DEBUG TIMER_SET      N3         fireAt=282
+t=279  INFO  TIMER_FIRE     N4         
+t=279  DEBUG TIMER_SET      N4         fireAt=282
+t=279  INFO  TIMER_FIRE     N5         
+t=279  DEBUG TIMER_SET      N5         fireAt=282
 t=279  INFO  TIMER_FIRE     N6         
 t=279  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=279  DEBUG MSG_SCHED      N6         to=N0 deliverAt=282 payload=HEARTBEAT(leader=N6)
@@ -3082,21 +3092,21 @@ t=279  DEBUG MSG_SCHED      N6         to=N4 deliverAt=283 payload=HEARTBEAT(lea
 t=279  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=279  DEBUG MSG_SCHED      N6         to=N5 deliverAt=285 payload=HEARTBEAT(leader=N6)
 t=279  DEBUG TIMER_SET      N6         fireAt=282
-t=279  INFO  TIMER_FIRE     N1         
-t=279  DEBUG TIMER_SET      N1         fireAt=282
-t=279  INFO  TIMER_FIRE     N2         
-t=279  DEBUG TIMER_SET      N2         fireAt=282
-t=279  INFO  TIMER_FIRE     N3         
-t=279  DEBUG TIMER_SET      N3         fireAt=282
-t=279  INFO  TIMER_FIRE     N4         
-t=279  DEBUG TIMER_SET      N4         fireAt=282
-t=279  INFO  TIMER_FIRE     N5         
-t=279  DEBUG TIMER_SET      N5         fireAt=282
 t=280  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=281  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=282  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=282  INFO  TIMER_FIRE     N0         
 t=282  DEBUG TIMER_SET      N0         fireAt=285
+t=282  INFO  TIMER_FIRE     N1         
+t=282  DEBUG TIMER_SET      N1         fireAt=285
+t=282  INFO  TIMER_FIRE     N2         
+t=282  DEBUG TIMER_SET      N2         fireAt=285
+t=282  INFO  TIMER_FIRE     N3         
+t=282  DEBUG TIMER_SET      N3         fireAt=285
+t=282  INFO  TIMER_FIRE     N4         
+t=282  DEBUG TIMER_SET      N4         fireAt=285
+t=282  INFO  TIMER_FIRE     N5         
+t=282  DEBUG TIMER_SET      N5         fireAt=285
 t=282  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=282  INFO  TIMER_FIRE     N6         
 t=282  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -3112,22 +3122,22 @@ t=282  DEBUG MSG_SCHED      N6         to=N4 deliverAt=289 payload=HEARTBEAT(lea
 t=282  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=282  DEBUG MSG_SCHED      N6         to=N5 deliverAt=284 payload=HEARTBEAT(leader=N6)
 t=282  DEBUG TIMER_SET      N6         fireAt=285
-t=282  INFO  TIMER_FIRE     N1         
-t=282  DEBUG TIMER_SET      N1         fireAt=285
-t=282  INFO  TIMER_FIRE     N2         
-t=282  DEBUG TIMER_SET      N2         fireAt=285
-t=282  INFO  TIMER_FIRE     N3         
-t=282  DEBUG TIMER_SET      N3         fireAt=285
-t=282  INFO  TIMER_FIRE     N4         
-t=282  DEBUG TIMER_SET      N4         fireAt=285
-t=282  INFO  TIMER_FIRE     N5         
-t=282  DEBUG TIMER_SET      N5         fireAt=285
 t=283  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=284  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=285  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=285  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=285  INFO  TIMER_FIRE     N0         
 t=285  DEBUG TIMER_SET      N0         fireAt=288
+t=285  INFO  TIMER_FIRE     N1         
+t=285  DEBUG TIMER_SET      N1         fireAt=288
+t=285  INFO  TIMER_FIRE     N2         
+t=285  DEBUG TIMER_SET      N2         fireAt=288
+t=285  INFO  TIMER_FIRE     N3         
+t=285  DEBUG TIMER_SET      N3         fireAt=288
+t=285  INFO  TIMER_FIRE     N4         
+t=285  DEBUG TIMER_SET      N4         fireAt=288
+t=285  INFO  TIMER_FIRE     N5         
+t=285  DEBUG TIMER_SET      N5         fireAt=288
 t=285  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=285  INFO  TIMER_FIRE     N6         
 t=285  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -3143,21 +3153,21 @@ t=285  DEBUG MSG_SCHED      N6         to=N4 deliverAt=289 payload=HEARTBEAT(lea
 t=285  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=285  DEBUG MSG_SCHED      N6         to=N5 deliverAt=292 payload=HEARTBEAT(leader=N6)
 t=285  DEBUG TIMER_SET      N6         fireAt=288
-t=285  INFO  TIMER_FIRE     N1         
-t=285  DEBUG TIMER_SET      N1         fireAt=288
-t=285  INFO  TIMER_FIRE     N2         
-t=285  DEBUG TIMER_SET      N2         fireAt=288
-t=285  INFO  TIMER_FIRE     N3         
-t=285  DEBUG TIMER_SET      N3         fireAt=288
-t=285  INFO  TIMER_FIRE     N4         
-t=285  DEBUG TIMER_SET      N4         fireAt=288
-t=285  INFO  TIMER_FIRE     N5         
-t=285  DEBUG TIMER_SET      N5         fireAt=288
 t=286  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=287  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=287  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=288  INFO  TIMER_FIRE     N0         
 t=288  DEBUG TIMER_SET      N0         fireAt=291
+t=288  INFO  TIMER_FIRE     N1         
+t=288  DEBUG TIMER_SET      N1         fireAt=291
+t=288  INFO  TIMER_FIRE     N2         
+t=288  DEBUG TIMER_SET      N2         fireAt=291
+t=288  INFO  TIMER_FIRE     N3         
+t=288  DEBUG TIMER_SET      N3         fireAt=291
+t=288  INFO  TIMER_FIRE     N4         
+t=288  DEBUG TIMER_SET      N4         fireAt=291
+t=288  INFO  TIMER_FIRE     N5         
+t=288  DEBUG TIMER_SET      N5         fireAt=291
 t=288  INFO  TIMER_FIRE     N6         
 t=288  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=288  DEBUG MSG_SCHED      N6         to=N0 deliverAt=295 payload=HEARTBEAT(leader=N6)
@@ -3172,16 +3182,6 @@ t=288  DEBUG MSG_SCHED      N6         to=N4 deliverAt=297 payload=HEARTBEAT(lea
 t=288  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=288  DEBUG MSG_SCHED      N6         to=N5 deliverAt=292 payload=HEARTBEAT(leader=N6)
 t=288  DEBUG TIMER_SET      N6         fireAt=291
-t=288  INFO  TIMER_FIRE     N1         
-t=288  DEBUG TIMER_SET      N1         fireAt=291
-t=288  INFO  TIMER_FIRE     N2         
-t=288  DEBUG TIMER_SET      N2         fireAt=291
-t=288  INFO  TIMER_FIRE     N3         
-t=288  DEBUG TIMER_SET      N3         fireAt=291
-t=288  INFO  TIMER_FIRE     N4         
-t=288  DEBUG TIMER_SET      N4         fireAt=291
-t=288  INFO  TIMER_FIRE     N5         
-t=288  DEBUG TIMER_SET      N5         fireAt=291
 t=289  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=289  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=289  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
@@ -3192,6 +3192,16 @@ t=290  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=291  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=291  INFO  TIMER_FIRE     N0         
 t=291  DEBUG TIMER_SET      N0         fireAt=294
+t=291  INFO  TIMER_FIRE     N1         
+t=291  DEBUG TIMER_SET      N1         fireAt=294
+t=291  INFO  TIMER_FIRE     N2         
+t=291  DEBUG TIMER_SET      N2         fireAt=294
+t=291  INFO  TIMER_FIRE     N3         
+t=291  DEBUG TIMER_SET      N3         fireAt=294
+t=291  INFO  TIMER_FIRE     N4         
+t=291  DEBUG TIMER_SET      N4         fireAt=294
+t=291  INFO  TIMER_FIRE     N5         
+t=291  DEBUG TIMER_SET      N5         fireAt=294
 t=291  INFO  TIMER_FIRE     N6         
 t=291  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=291  DEBUG MSG_SCHED      N6         to=N0 deliverAt=294 payload=HEARTBEAT(leader=N6)
@@ -3206,16 +3216,6 @@ t=291  DEBUG MSG_SCHED      N6         to=N4 deliverAt=295 payload=HEARTBEAT(lea
 t=291  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=291  DEBUG MSG_SCHED      N6         to=N5 deliverAt=292 payload=HEARTBEAT(leader=N6)
 t=291  DEBUG TIMER_SET      N6         fireAt=294
-t=291  INFO  TIMER_FIRE     N1         
-t=291  DEBUG TIMER_SET      N1         fireAt=294
-t=291  INFO  TIMER_FIRE     N2         
-t=291  DEBUG TIMER_SET      N2         fireAt=294
-t=291  INFO  TIMER_FIRE     N3         
-t=291  DEBUG TIMER_SET      N3         fireAt=294
-t=291  INFO  TIMER_FIRE     N4         
-t=291  DEBUG TIMER_SET      N4         fireAt=294
-t=291  INFO  TIMER_FIRE     N5         
-t=291  DEBUG TIMER_SET      N5         fireAt=294
 t=292  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=292  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=292  INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
@@ -3223,6 +3223,16 @@ t=293  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=294  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
 t=294  INFO  TIMER_FIRE     N0         
 t=294  DEBUG TIMER_SET      N0         fireAt=297
+t=294  INFO  TIMER_FIRE     N1         
+t=294  DEBUG TIMER_SET      N1         fireAt=297
+t=294  INFO  TIMER_FIRE     N2         
+t=294  DEBUG TIMER_SET      N2         fireAt=297
+t=294  INFO  TIMER_FIRE     N3         
+t=294  DEBUG TIMER_SET      N3         fireAt=297
+t=294  INFO  TIMER_FIRE     N4         
+t=294  DEBUG TIMER_SET      N4         fireAt=297
+t=294  INFO  TIMER_FIRE     N5         
+t=294  DEBUG TIMER_SET      N5         fireAt=297
 t=294  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=294  INFO  TIMER_FIRE     N6         
 t=294  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
@@ -3238,21 +3248,21 @@ t=294  DEBUG MSG_SCHED      N6         to=N4 deliverAt=299 payload=HEARTBEAT(lea
 t=294  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=294  DEBUG MSG_SCHED      N6         to=N5 deliverAt=298 payload=HEARTBEAT(leader=N6)
 t=294  DEBUG TIMER_SET      N6         fireAt=297
-t=294  INFO  TIMER_FIRE     N1         
-t=294  DEBUG TIMER_SET      N1         fireAt=297
-t=294  INFO  TIMER_FIRE     N2         
-t=294  DEBUG TIMER_SET      N2         fireAt=297
-t=294  INFO  TIMER_FIRE     N3         
-t=294  DEBUG TIMER_SET      N3         fireAt=297
-t=294  INFO  TIMER_FIRE     N4         
-t=294  DEBUG TIMER_SET      N4         fireAt=297
-t=294  INFO  TIMER_FIRE     N5         
-t=294  DEBUG TIMER_SET      N5         fireAt=297
 t=295  INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=295  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=297  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=297  INFO  TIMER_FIRE     N0         
 t=297  DEBUG TIMER_SET      N0         fireAt=300
+t=297  INFO  TIMER_FIRE     N1         
+t=297  DEBUG TIMER_SET      N1         fireAt=300
+t=297  INFO  TIMER_FIRE     N2         
+t=297  DEBUG TIMER_SET      N2         fireAt=300
+t=297  INFO  TIMER_FIRE     N3         
+t=297  DEBUG TIMER_SET      N3         fireAt=300
+t=297  INFO  TIMER_FIRE     N4         
+t=297  DEBUG TIMER_SET      N4         fireAt=300
+t=297  INFO  TIMER_FIRE     N5         
+t=297  DEBUG TIMER_SET      N5         fireAt=300
 t=297  INFO  TIMER_FIRE     N6         
 t=297  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=297  DEBUG MSG_SCHED      N6         to=N0 deliverAt=307 payload=HEARTBEAT(leader=N6)
@@ -3267,16 +3277,6 @@ t=297  DEBUG MSG_SCHED      N6         to=N4 deliverAt=303 payload=HEARTBEAT(lea
 t=297  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=297  DEBUG MSG_SCHED      N6         to=N5 deliverAt=305 payload=HEARTBEAT(leader=N6)
 t=297  DEBUG TIMER_SET      N6         fireAt=300
-t=297  INFO  TIMER_FIRE     N1         
-t=297  DEBUG TIMER_SET      N1         fireAt=300
-t=297  INFO  TIMER_FIRE     N2         
-t=297  DEBUG TIMER_SET      N2         fireAt=300
-t=297  INFO  TIMER_FIRE     N3         
-t=297  DEBUG TIMER_SET      N3         fireAt=300
-t=297  INFO  TIMER_FIRE     N4         
-t=297  DEBUG TIMER_SET      N4         fireAt=300
-t=297  INFO  TIMER_FIRE     N5         
-t=297  DEBUG TIMER_SET      N5         fireAt=300
 t=298  INFO  MSG_DELIVER    N1         from=N6 payload=HEARTBEAT(leader=N6)
 t=298  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=298  INFO  MSG_DELIVER    N2         from=N6 payload=HEARTBEAT(leader=N6)
@@ -3285,6 +3285,16 @@ t=299  INFO  MSG_DELIVER    N4         from=N6 payload=HEARTBEAT(leader=N6)
 t=300  INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT(leader=N6)
 t=300  INFO  TIMER_FIRE     N0         
 t=300  DEBUG TIMER_SET      N0         fireAt=303
+t=300  INFO  TIMER_FIRE     N1         
+t=300  DEBUG TIMER_SET      N1         fireAt=303
+t=300  INFO  TIMER_FIRE     N2         
+t=300  DEBUG TIMER_SET      N2         fireAt=303
+t=300  INFO  TIMER_FIRE     N3         
+t=300  DEBUG TIMER_SET      N3         fireAt=303
+t=300  INFO  TIMER_FIRE     N4         
+t=300  DEBUG TIMER_SET      N4         fireAt=303
+t=300  INFO  TIMER_FIRE     N5         
+t=300  DEBUG TIMER_SET      N5         fireAt=303
 t=300  INFO  TIMER_FIRE     N6         
 t=300  DEBUG MSG_SEND       N6         to=N0 payload=HEARTBEAT(leader=N6)
 t=300  DEBUG MSG_SCHED      N6         to=N0 deliverAt=308 payload=HEARTBEAT(leader=N6)
@@ -3299,14 +3309,4 @@ t=300  DEBUG MSG_SCHED      N6         to=N4 deliverAt=305 payload=HEARTBEAT(lea
 t=300  DEBUG MSG_SEND       N6         to=N5 payload=HEARTBEAT(leader=N6)
 t=300  DEBUG MSG_SCHED      N6         to=N5 deliverAt=301 payload=HEARTBEAT(leader=N6)
 t=300  DEBUG TIMER_SET      N6         fireAt=303
-t=300  INFO  TIMER_FIRE     N1         
-t=300  DEBUG TIMER_SET      N1         fireAt=303
-t=300  INFO  TIMER_FIRE     N2         
-t=300  DEBUG TIMER_SET      N2         fireAt=303
-t=300  INFO  TIMER_FIRE     N3         
-t=300  DEBUG TIMER_SET      N3         fireAt=303
-t=300  INFO  TIMER_FIRE     N4         
-t=300  DEBUG TIMER_SET      N4         fireAt=303
-t=300  INFO  TIMER_FIRE     N5         
-t=300  DEBUG TIMER_SET      N5         fireAt=303
 t=300  INFO  SIM_END        SIMULATOR  steps=1278

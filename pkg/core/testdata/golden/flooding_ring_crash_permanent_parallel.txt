@@ -578,8 +578,8 @@ t=35   DEBUG TIMER_SET      N0         fireAt=40
 t=35   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_ACK
 t=35   INFO  TIMER_FIRE     N0         
 t=36   WARN  MSG_DROP       N2         from=N3 reason=node crashed
-t=37   DEBUG MSG_SCHED      N3         to=N2 deliverAt=47 payload=FLOOD(x)
-t=37   DEBUG MSG_SCHED      N3         to=N4 deliverAt=40 payload=FLOOD_ACK
+t=37   DEBUG MSG_SCHED      N3         to=N2 deliverAt=40 payload=FLOOD(x)
+t=37   DEBUG MSG_SCHED      N3         to=N4 deliverAt=47 payload=FLOOD_ACK
 t=37   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
 t=37   DEBUG MSG_SEND       N3         to=N4 payload=FLOOD_ACK
 t=37   DEBUG TIMER_SET      N3         fireAt=42
@@ -590,8 +590,8 @@ t=38   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=40   DEBUG MSG_SCHED      N0         to=N1 deliverAt=50 payload=FLOOD(x)
 t=40   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
 t=40   DEBUG TIMER_SET      N0         fireAt=45
-t=40   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_ACK
 t=40   INFO  TIMER_FIRE     N0         
+t=40   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=42   DEBUG MSG_SCHED      N3         to=N2 deliverAt=50 payload=FLOOD(x)
 t=42   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
 t=42   DEBUG TIMER_SET      N3         fireAt=47
@@ -603,8 +603,8 @@ t=45   INFO  TIMER_FIRE     N0
 t=47   DEBUG MSG_SCHED      N3         to=N2 deliverAt=56 payload=FLOOD(x)
 t=47   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
 t=47   DEBUG TIMER_SET      N3         fireAt=52
+t=47   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_ACK
 t=47   INFO  TIMER_FIRE     N3         
-t=47   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=5    DEBUG MSG_SCHED      N0         to=N1 deliverAt=14 payload=FLOOD(x)
 t=5    DEBUG MSG_SCHED      N0         to=N6 deliverAt=10 payload=FLOOD(x)
 t=5    DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
