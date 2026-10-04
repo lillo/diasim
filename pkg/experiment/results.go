@@ -167,6 +167,13 @@ func columns(m Measure) []string {
 
 func (st Stat) cells() []string {
 	f := func(x float64) string { return fmt.Sprintf("%.4f", x) }
+	if st.N == 0 { // the measure does not apply to the point
+		blank := make([]string, len(columns(Measure{Kind: st.Kind})))
+		if st.Kind != Value && st.Kind != Count {
+			blank[len(blank)-1] = "0"
+		}
+		return blank
+	}
 	switch st.Kind {
 	case Proportion:
 		return []string{f(st.Prop.P), f(st.Prop.Lo), f(st.Prop.Hi), fmt.Sprint(st.N)}
@@ -240,6 +247,9 @@ func (res *Results) WriteSummary(w io.Writer) error {
 func (res *Results) Print(w io.Writer) { res.WriteSummary(w) }
 
 func (st Stat) short() string {
+	if st.N == 0 {
+		return "n/a" // the measure does not apply to the point
+	}
 	switch st.Kind {
 	case Proportion:
 		return fmt.Sprintf("%.2f [%.2f, %.2f]", st.Prop.P, st.Prop.Lo, st.Prop.Hi)
@@ -367,8 +377,11 @@ func (t Threshold) analyze(res *Results) []Finding {
 			fstar, found = c.Point.Int(t.Over), true
 		}
 		f := Finding{Analysis: "threshold " + t.Measure, Group: k, Values: map[string]float64{}}
-		if !found {
-			f.Text = fmt.Sprintf("%s* undefined: %s fails already at %s=%d", t.Over, t.Measure, t.Over, cells[0].Point.Int(t.Over))
+		if st := cells[0].Stats[t.Measure]; st.N == 0 {
+			continue // the measure does not apply to the group
+		} else if !found {
+			f.Text = fmt.Sprintf("%s* undefined: at %s=%d the lower bound of %s is %.3f < %.2f (%d/%d runs)",
+				t.Over, t.Over, cells[0].Point.Int(t.Over), t.Measure, st.Prop.Lo, t.level(), st.Prop.Successes, st.N)
 			f.Values["fstar"] = -1
 		} else {
 			f.Text = fmt.Sprintf("%s* = %d", t.Over, fstar)
@@ -412,6 +425,9 @@ func (c Coverage) analyze(res *Results) []Finding {
 				s += st.Prop.Successes
 				n += st.Prop.N
 			}
+		}
+		if n == 0 {
+			continue // the measure does not apply to the runs with faults
 		}
 		w := stats.Wilson(s, n, conf)
 		out = append(out, Finding{Analysis: "coverage " + c.Measure, Group: k,

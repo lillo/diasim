@@ -249,3 +249,25 @@ func TestComposition(t *testing.T) {
 		t.Errorf("campaign.json: %s", data)
 	}
 }
+
+// A measure that does not apply to a point (every observation missing) is
+// shown as n/a, not as an empty interval.
+func TestMeasureNotApplicable(t *testing.T) {
+	c := simple()
+	c.Factors = []experiment.Factor{experiment.Ints("n", 5), experiment.Ints("f", 0)}
+	c.Replications = experiment.Replications{Min: 3}
+	c.Measures = []experiment.Measure{experiment.ProportionWhere("never", func(experiment.Run) (bool, bool) { return false, false })}
+	res, err := c.Run(experiment.Options{Workers: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var md, csv bytes.Buffer
+	res.WriteSummary(&md)
+	res.WriteSummaryCSV(&csv)
+	if !strings.Contains(md.String(), "| 5 | 0 | 3 | n/a |") {
+		t.Errorf("summary:\n%s", md.String())
+	}
+	if !strings.HasSuffix(strings.TrimSpace(csv.String()), "5,0,3,,,,0") {
+		t.Errorf("csv:\n%s", csv.String())
+	}
+}

@@ -59,6 +59,24 @@ func sizeOf(p experiment.Point) int {
 func skipF(p experiment.Point) bool { return p.Int("f") > 2*sizeOf(p)/3 }
 
 // terminated is the thesis criterion: the run was not cut by its step limit.
+// elected: at the end every correct node recognises the same leader, and
+// that leader is correct.
+func elected(r experiment.Run) bool {
+	correct := metrics.Correct(r.Sim, r.Nodes)
+	leaders := metrics.Leaders(r.Sim, r.Nodes)
+	if len(correct) == 0 || len(leaders) != len(correct) {
+		return false
+	}
+	var l core.NodeID
+	for _, x := range leaders {
+		if l != "" && x != l {
+			return false
+		}
+		l = x
+	}
+	return r.Sim.IsCorrect(l)
+}
+
 func terminated(r experiment.Run) bool {
 	return r.Config.MaxSteps == 0 || r.Steps < r.Config.MaxSteps
 }
@@ -172,19 +190,40 @@ func ElectionCampaign(name string, algos []string, m Mode) experiment.Campaign {
 		}
 		return c
 	}
-	ordered := func(p experiment.Point) bool { return p.String("algorithm") != "bully" }
+	// Bully elects a leader; Raft elects a leader and replicates Values.
+	// The replication measures apply to Raft only, and success is each
+	// algorithm's goal: the election for Bully, the replication for Raft.
+	replicates := func(p experiment.Point) bool { return p.String("algorithm") != "bully" }
+	raftOnly := func(m experiment.Measure) experiment.Measure {
+		eval := m.Eval
+		m.Eval = func(r experiment.Run) experiment.Obs {
+			if !replicates(r.Point) {
+				return experiment.Obs{Missing: true}
+			}
+			return eval(r)
+		}
+		return m
+	}
+	committed := func(r experiment.Run) bool {
+		return terminated(r) && metrics.ValuesCorrectRate(r.Sim, r.Nodes, Values, false) == 1
+	}
 	c.Measures = []experiment.Measure{
 		experiment.ProportionOf("success", func(r experiment.Run) bool {
-			return terminated(r) && metrics.ValuesCorrectRate(r.Sim, r.Nodes, Values, ordered(r.Point)) == 1
+			if replicates(r.Point) {
+				return committed(r)
+			}
+			return elected(r)
 		}),
-		experiment.ValueOf("values_correct", func(r experiment.Run) float64 {
-			return metrics.ValuesCorrectRate(r.Sim, r.Nodes, Values, ordered(r.Point))
-		}),
+		experiment.ProportionOf("elected", elected),
 		metrics.LeaderAgreementOf(),
 		metrics.Election(),
-		metrics.CommitLatency(Values),
-		metrics.LogSafe(),
-		metrics.FirstLogViolation(),
+		raftOnly(experiment.ProportionOf("committed", committed)),
+		raftOnly(experiment.ValueOf("values_correct", func(r experiment.Run) float64 {
+			return metrics.ValuesCorrectRate(r.Sim, r.Nodes, Values, false)
+		})),
+		raftOnly(metrics.CommitLatency(Values)),
+		raftOnly(metrics.LogSafe()),
+		raftOnly(metrics.FirstLogViolation()),
 		experiment.Messages(),
 		experiment.ProportionOf("terminated", terminated),
 	}
