@@ -630,7 +630,8 @@ func AgreedLeader(sim *core.Simulator, ids []core.NodeID) (core.NodeID, int, int
 	bestLeader := core.NodeID("")
 	bestCount := 0
 	for l, c := range votes {
-		if c > bestCount {
+		// Ties go to the smallest ID, independently of map iteration order.
+		if c > bestCount || (c == bestCount && l < bestLeader) {
 			bestLeader = l
 			bestCount = c
 		}

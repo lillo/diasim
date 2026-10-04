@@ -45,8 +45,13 @@ type SimConfig struct {
 	// MaxSteps limits the total number of events processed. If > 0, the
 	// simulation stops after this many steps even if events remain.
 	// Used to prevent non-terminating simulations (e.g. flooding ACK
-	// retrying forever under Byzantine failures).
+	// retrying forever under Byzantine failures). Only the sequential
+	// engine honours it; use MaxTime to bound a run in both engines.
 	MaxSteps int
+	// MaxTime, if > 0, is the simulation horizon: events scheduled after
+	// this logical time are not processed and the run ends. Both engines
+	// honour it and process exactly the same events.
+	MaxTime int64
 	// CheckPayloadIsolation enables a debug check of the rule that message
 	// payloads are immutable once sent: a payload changed after the send (by
 	// the sender, or by another receiver of the same object) or changed by
@@ -302,6 +307,9 @@ func (s *Simulator) runSequential() int {
 		if s.cfg.MaxSteps > 0 && s.steps >= s.cfg.MaxSteps {
 			break
 		}
+		if s.beyondHorizon(s.queue.Peek().Time) {
+			break
+		}
 
 		results := make([]computeResult, 0, batchSize)
 		currentTime := s.queue.Peek().Time
@@ -324,6 +332,11 @@ func (s *Simulator) runSequential() int {
 
 	s.log.simEnd(s.time, s.steps)
 	return s.steps
+}
+
+// beyondHorizon reports whether an event at time t is after SimConfig.MaxTime.
+func (s *Simulator) beyondHorizon(t int64) bool {
+	return s.cfg.MaxTime > 0 && t > s.cfg.MaxTime
 }
 
 func (s *Simulator) compute(ev *Event) computeResult {

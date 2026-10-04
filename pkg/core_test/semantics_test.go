@@ -478,3 +478,62 @@ func TestPayloadIsolationCheck(t *testing.T) {
 		})
 	}
 }
+
+// TestMaxTimeHorizon: a node that ticks forever stops at the horizon, in
+// both engines, after processing exactly the events up to MaxTime.
+func TestMaxTimeHorizon(t *testing.T) {
+	for _, mode := range bothModes {
+		t.Run(string(mode), func(t *testing.T) {
+			ids := nodeIDs("A", "B")
+			rec := newHandlerRecorder()
+			sim := core.New(core.SimConfig{
+				Nodes: ids, Topology: topology.FullMesh(ids),
+				Algorithm: &foreverTicker{rec: rec, period: 7},
+				LogOutput: io.Discard, Mode: mode, MaxTime: 50,
+			})
+			steps := sim.Run()
+			// Per node: 1 start + ticks at 7, 14, ..., 49.
+			if want := 2 * (1 + 7); steps != want {
+				t.Errorf("steps = %d, want %d", steps, want)
+			}
+			for _, e := range sim.Logger().Entries() {
+				if e.Time > 50 {
+					t.Fatalf("event after the horizon: %v", e)
+				}
+			}
+			if got := rec.get("A"); len(got) != 8 || got[len(got)-1] != "tick@49" {
+				t.Errorf("handlers on A = %v, want start and ticks up to 49", got)
+			}
+		})
+	}
+}
+
+// foreverTicker sets a periodic timer that never stops.
+type foreverTicker struct {
+	rec    *handlerRecorder
+	period int64
+	mu     sync.Mutex
+	now    map[core.NodeID]int64
+}
+
+func (a *foreverTicker) OnStart(n *core.Node) {
+	a.mu.Lock()
+	if a.now == nil {
+		a.now = map[core.NodeID]int64{}
+	}
+	a.now[n.ID()] = 0
+	a.mu.Unlock()
+	a.rec.add(n.ID(), "start")
+	n.SetTimer(a.period)
+}
+
+func (a *foreverTicker) OnMessage(*core.Node, core.Message) {}
+
+func (a *foreverTicker) OnTick(n *core.Node) {
+	a.mu.Lock()
+	a.now[n.ID()] += a.period
+	at := a.now[n.ID()]
+	a.mu.Unlock()
+	a.rec.add(n.ID(), fmt.Sprintf("tick@%d", at))
+	n.SetTimer(a.period)
+}

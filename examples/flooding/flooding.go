@@ -89,9 +89,14 @@ func (a *Algorithm) OnTick(n *core.Node) {
 		return
 	}
 
+	// Retransmit in neighbor order, not by ranging over the map: Go's map
+	// iteration order is random, and the order of sends decides which delay
+	// each message draws, so the run would not be reproducible.
 	v, _ := n.Get(stateValue)
-	for nb := range pending {
-		n.Send(nb, Msg{Kind: kindFlood, Value: v})
+	for _, nb := range n.Neighbors() {
+		if pending[nb] {
+			n.Send(nb, Msg{Kind: kindFlood, Value: v})
+		}
 	}
 	n.SetTimer(retryInterval)
 }

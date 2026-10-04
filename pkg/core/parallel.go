@@ -63,6 +63,7 @@ func (s *Simulator) runParallel() int {
 			lpLA,
 		)
 		lp.checkPayloads = s.cfg.CheckPayloadIsolation
+		lp.maxTime = s.cfg.MaxTime
 		// Byzantine adversary: each LP gets its own RNG (not goroutine-safe
 		// to share), derived from the seed and the LP index with an offset
 		// distinct from the delay streams. To be replaced by the

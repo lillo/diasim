@@ -75,6 +75,9 @@ type LogicalProcess struct {
 	// checkPayloads mirrors SimConfig.CheckPayloadIsolation.
 	checkPayloads bool
 
+	// maxTime mirrors SimConfig.MaxTime: events after it are never processed.
+	maxTime int64
+
 	// stepCount tracks how many events this LP processed (for global total).
 	stepCount int
 
@@ -177,7 +180,7 @@ func (lp *LogicalProcess) run(wg *sync.WaitGroup) {
 		// Process all events whose timestamp is ≤ LBTS. These are
 		// guaranteed to be safe: no future message from any LP can
 		// have a timestamp ≤ LBTS because delay ≥ lookahead > 0.
-		for lp.localQueue.Len() > 0 && lp.localQueue.Peek().Time <= lbts {
+		for lp.localQueue.Len() > 0 && lp.localQueue.Peek().Time <= lbts && !lp.beyondHorizon(lp.localQueue.Peek().Time) {
 			ev := lp.localQueue.Pop()
 			lp.clock = ev.Time
 			lp.stepCount++
@@ -201,11 +204,16 @@ func (lp *LogicalProcess) drainInbox() {
 
 // nextEventTime returns the timestamp of the next event in the local queue,
 // or math.MaxInt64 if the queue is empty.
+// Events after the horizon (SimConfig.MaxTime) count as no event.
 func (lp *LogicalProcess) nextEventTime() int64 {
-	if lp.localQueue.Len() == 0 {
+	if lp.localQueue.Len() == 0 || lp.beyondHorizon(lp.localQueue.Peek().Time) {
 		return math.MaxInt64
 	}
 	return lp.localQueue.Peek().Time
+}
+
+func (lp *LogicalProcess) beyondHorizon(t int64) bool {
+	return lp.maxTime > 0 && t > lp.maxTime
 }
 
 // minLookahead returns the minimum lookahead across all outgoing links
