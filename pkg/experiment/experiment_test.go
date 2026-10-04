@@ -1,0 +1,251 @@
+package experiment_test
+
+import (
+	"bytes"
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"diasim/examples/flooding_naive"
+	"diasim/pkg/core"
+	"diasim/pkg/experiment"
+	"diasim/pkg/faults"
+	"diasim/pkg/outputs"
+	"diasim/pkg/topology"
+)
+
+// scenario is the simulation a student would have written first: flooding
+// on n nodes, the last f crash at t=1.
+func scenario(n, f int) core.SimConfig {
+	ids := core.IDs("N", n)
+	return core.SimConfig{
+		Nodes: ids, Topology: topology.FullMesh(ids),
+		Algorithm: &flooding_naive.Algorithm{Initiator: "N0", Value: "v"},
+		Delay:     &core.SeededDelay{Min: 1, Max: 6},
+		ScheduledCrashes: faults.Crash(faults.Net{IDs: ids}.Last(f), 1).Crashes,
+	}
+}
+
+// everyone: every correct node delivered "v".
+func everyone() experiment.Measure {
+	return experiment.ProportionOf("everyone", func(r experiment.Run) bool {
+		got := outputs.Deliver.Last(r.Sim)
+		for _, id := range r.Correct() {
+			if got[id] != "v" {
+				return false
+			}
+		}
+		return true
+	})
+}
+
+func latency() experiment.Measure {
+	return experiment.TimeOf("last_delivery", func(r experiment.Run) (float64, bool) {
+		last := -1.0
+		for _, id := range r.Correct() {
+			for _, e := range r.Sim.Emissions(id) {
+				if e.Name == "deliver" && float64(e.Time) > last {
+					last = float64(e.Time)
+				}
+			}
+		}
+		return last, last >= 0
+	})
+}
+
+func simple() experiment.Campaign {
+	return experiment.Campaign{
+		Name:    "flooding",
+		Seed:    7,
+		Factors: []experiment.Factor{experiment.Ints("n", 5, 9), experiment.Range("f", 0, 3)},
+		Skip:    func(p experiment.Point) bool { return p.Int("f") >= p.Int("n") },
+		Build:   func(p experiment.Point) core.SimConfig { return scenario(p.Int("n"), p.Int("f")) },
+		Measures: []experiment.Measure{everyone(), latency(), experiment.Messages(), experiment.Terminated()},
+		Replications: experiment.Replications{Min: 20},
+	}
+}
+
+func TestDesignAndRuns(t *testing.T) {
+	c := simple()
+	res, err := c.Run(experiment.Options{Workers: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Cells) != 8 || len(res.Runs) != 160 {
+		t.Fatalf("%d cells, %d runs", len(res.Cells), len(res.Runs))
+	}
+	first := res.Cells[0].Point
+	if first.Int("n") != 5 || first.Int("f") != 0 || res.Cells[1].Point.Int("f") != 1 {
+		t.Errorf("design order: %v, %v", first, res.Cells[1].Point)
+	}
+	cell := res.Cell(experiment.Point{"n": 9, "f": 0})
+	if st := cell.Stats["everyone"]; st.Prop.P != 1 || st.N != 20 {
+		t.Errorf("no faults: everyone %+v", st.Prop)
+	}
+	if st := cell.Stats["messages"]; st.Sum.Mean != 8+8*7 { // the initiator to all, every other node to all but the sender
+		t.Errorf("messages = %v, want 64", st.Sum.Mean)
+	}
+	if m, ok := cell.Stats["last_delivery"].Median(); !ok || m < 1 || m > 12 {
+		t.Errorf("median last delivery %v %v", m, ok)
+	}
+	// The same campaign on 8 workers gives the same runs.
+	var a, b bytes.Buffer
+	res.WriteRuns(&a)
+	c2 := simple()
+	res2, _ := c2.Run(experiment.Options{Workers: 8})
+	res2.WriteRuns(&b)
+	if a.String() != b.String() {
+		t.Errorf("results depend on the number of workers")
+	}
+}
+
+func TestOneReopensARun(t *testing.T) {
+	c := simple()
+	res, _ := c.Run(experiment.Options{})
+	p := experiment.Point{"n": 9, "f": 3}
+	for _, r := range res.Runs {
+		if r.Point.Int("n") == 9 && r.Point.Int("f") == 3 && r.Replica == 13 {
+			sim := c.One(p, 13)
+			if sim.Time() != r.End || len(sim.Logger().Records()) == 0 {
+				t.Errorf("One: end %d, campaign %d", sim.Time(), r.End)
+			}
+			return
+		}
+	}
+	t.Fatal("replica 13 not found")
+}
+
+func TestSeedsAndSequentialStopping(t *testing.T) {
+	c := simple()
+	c.Replications = experiment.Seeds(42, 59, 76)
+	res, _ := c.Run(experiment.Options{})
+	if res.Runs[0].Seed != 42 || res.Runs[2].Seed != 76 || len(res.Runs) != 24 {
+		t.Errorf("seeds: %d runs, first seed %d", len(res.Runs), res.Runs[0].Seed)
+	}
+	// A coin: half the runs succeed. Sequential stopping keeps adding
+	// replicas (batches of 20) until the interval is within ±0.1, or 400.
+	coin := experiment.Campaign{
+		Name: "coin", Seed: 1,
+		Factors: []experiment.Factor{experiment.Ints("n", 3)},
+		Build:   func(p experiment.Point) core.SimConfig { return scenario(3, 0) },
+		Measures: []experiment.Measure{
+			experiment.ProportionOf("heads", func(r experiment.Run) bool { return r.Replica%2 == 0 }),
+		},
+		Replications: experiment.Replications{Min: 20, Max: 400, HalfWidth: 0.1},
+	}
+	res, _ = coin.Run(experiment.Options{})
+	n := len(res.Runs)
+	if n < 80 || n > 120 {
+		t.Errorf("coin: %d replicas, want about 100", n)
+	}
+	sure := simple()
+	sure.Replications = experiment.Replications{Min: 20, Max: 400, HalfWidth: 0.1}
+	sure.Skip = func(p experiment.Point) bool { return p.Int("f") > 0 }
+	res, _ = sure.Run(experiment.Options{})
+	if len(res.Runs) != 2*20 { // two points, f = 0 always succeeds: Wilson(20/20) is [0.84, 1], half-width 0.08
+		t.Errorf("certain outcome: %d replicas", len(res.Runs))
+	}
+}
+
+func TestAnalyses(t *testing.T) {
+	c := experiment.Campaign{
+		Name: "thresholds", Seed: 3,
+		Factors: []experiment.Factor{experiment.Strings("variant", "strong", "weak"), experiment.Range("f", 0, 6)},
+		Build:   func(p experiment.Point) core.SimConfig { return scenario(4, 0) },
+		Measures: []experiment.Measure{
+			// strong holds up to f = 4, weak up to f = 2 and then half of the time
+			experiment.ProportionOf("ok", func(r experiment.Run) bool {
+				f := r.Point.Int("f")
+				if r.Point.String("variant") == "strong" {
+					return f <= 4
+				}
+				return f <= 2 || r.Replica%2 == 0
+			}),
+			experiment.ValueOf("cost", func(r experiment.Run) float64 {
+				if r.Point.String("variant") == "strong" {
+					return 10
+				}
+				return 5
+			}),
+		},
+		Replications: experiment.Replications{Min: 100},
+		Analyses: []experiment.Analysis{
+			experiment.Threshold{Measure: "ok", Over: "f", Theory: func(p experiment.Point) int { return 3 }},
+			experiment.Coverage{Measure: "ok", Over: "f"},
+			experiment.Paired{Measure: "ok", Factor: "variant", A: "strong", B: "weak"},
+			experiment.Paired{Measure: "cost", Factor: "variant", A: "strong", B: "weak"},
+		},
+	}
+	res, _ := c.Run(experiment.Options{})
+	got := map[string]string{}
+	for _, f := range res.Findings {
+		got[f.Analysis+" "+f.Group] = f.Text
+	}
+	want := map[string]string{
+		"threshold ok variant=strong": "f* = 4, theory 3, gap +1",
+		"threshold ok variant=weak":   "f* = 2, theory 3, gap -1",
+		"coverage ok variant=strong":  "0.667 [0.628, 0.703] (400/600 runs with faults)",
+		"coverage ok variant=weak":    "0.667 [0.628, 0.703] (400/600 runs with faults)",
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s: %q, want %q", k, got[k], v)
+		}
+	}
+	paired := got["paired strong vs weak ok f=5"]
+	if !strings.Contains(paired, "only strong holds in 0, only weak in 50; McNemar p = 4.219e-12") {
+		t.Errorf("paired ok at f=5: %s", paired)
+	}
+	if !strings.Contains(got["paired strong vs weak cost f=0"], "strong higher in 100") {
+		t.Errorf("paired cost: %s", got["paired strong vs weak cost f=0"])
+	}
+}
+
+// TestComposition: the pieces of a run, chosen by factors.
+func TestComposition(t *testing.T) {
+	algorithm := experiment.Algorithms("algorithm",
+		experiment.Option("naive", func(p experiment.Point) core.Algorithm {
+			return &flooding_naive.Algorithm{Initiator: "N0", Value: "v"}
+		}))
+	failure := experiment.Faultloads("failure",
+		experiment.Option("none", func(p experiment.Point, net faults.Net) faults.Faultload { return faults.None() }),
+		experiment.Option("crash", func(p experiment.Point, net faults.Net) faults.Faultload {
+			return faults.Crash(net.Last(p.Int("f")), 1)
+		}))
+	c := experiment.Campaign{
+		Name: "composed", Seed: 5,
+		Factors:   []experiment.Factor{algorithm, failure, experiment.Ints("n", 6), experiment.Ints("f", 2)},
+		Network:   experiment.Network{Size: "n", Topology: experiment.Ring},
+		Algorithm: algorithm,
+		Faults:    failure,
+		Sim:       experiment.Sim{Delay: func() core.DelayModel { return &core.FixedDelay{Min: 1, Max: 1} }},
+		Measures:  []experiment.Measure{everyone(), experiment.Messages()},
+		Replications: experiment.Replications{Min: 3},
+	}
+	dir := t.TempDir()
+	res, err := c.Run(experiment.Options{Out: dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	none := res.Cell(experiment.Point{"algorithm": "naive", "failure": "none", "n": 6, "f": 2})
+	crash := res.Cell(experiment.Point{"algorithm": "naive", "failure": "crash", "n": 6, "f": 2})
+	// Ring of 6: without faults 6 nodes forward once to 1 or 2 neighbours.
+	if none.Stats["everyone"].Prop.P != 1 || crash.Stats["everyone"].Prop.P != 1 {
+		t.Errorf("everyone: none %v, crash %v", none.Stats["everyone"].Prop.P, crash.Stats["everyone"].Prop.P)
+	}
+	if none.Stats["messages"].Sum.Mean <= crash.Stats["messages"].Sum.Mean {
+		t.Errorf("messages: none %v, crash %v", none.Stats["messages"].Sum.Mean, crash.Stats["messages"].Sum.Mean)
+	}
+	for _, name := range []string{"runs.jsonl", "summary.csv", "summary.md", "campaign.json"} {
+		if fi, err := os.Stat(filepath.Join(dir, name)); err != nil || fi.Size() == 0 {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	var decl map[string]any
+	data, _ := os.ReadFile(filepath.Join(dir, "campaign.json"))
+	if json.Unmarshal(data, &decl) != nil || decl["name"] != "composed" || decl["runs"].(float64) != 6 {
+		t.Errorf("campaign.json: %s", data)
+	}
+}

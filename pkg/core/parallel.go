@@ -214,6 +214,16 @@ func (s *Simulator) runParallel() int {
 	s.steps = int(totalSteps.Load())
 
 	s.endReplay()
+	if stopped != "" {
+		s.ended = "stopped: " + stopped
+	} else if s.cfg.MaxTime > 0 {
+		for _, lp := range lps {
+			if lp.localQueue.Len() > 0 {
+				s.ended = "max time"
+				break
+			}
+		}
+	}
 	s.log.simEnd(s.time, s.steps, stopped)
 	return s.steps
 }

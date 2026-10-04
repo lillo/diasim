@@ -1,0 +1,506 @@
+package experiment
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"runtime/debug"
+	"sort"
+	"strings"
+
+	"diasim/pkg/stats"
+)
+
+// Stat is the aggregate of one measure over the replicas of a point.
+type Stat struct {
+	Measure string
+	Kind    Kind
+	N       int              // runs where the measure applies
+	Prop    stats.Proportion // Proportion
+	Sum     stats.Summary    // Value, Count
+	Surv    stats.Survival   // Time
+}
+
+// Median of a Time (false if more than half of the runs are censored).
+func (s Stat) Median() (float64, bool) { return s.Surv.Median() }
+
+// Cell is a point of the design with the aggregates of its measures.
+type Cell struct {
+	Point Point
+	Runs  int
+	Stats map[string]Stat
+}
+
+// Finding is the result of an analysis on a group of points.
+type Finding struct {
+	Analysis string
+	Group    string // the factors that identify the group: "algorithm=bracha n=31"
+	Text     string
+	Values   map[string]float64
+}
+
+// Results are the runs and aggregates of a campaign.
+type Results struct {
+	Campaign *Campaign
+	Runs     []RunRecord
+	Cells    []Cell
+	Findings []Finding
+}
+
+func newResults(c *Campaign, pts []Point, runs []RunRecord) *Results {
+	res := &Results{Campaign: c, Runs: runs}
+	conf := c.Replications.confidence()
+	byPoint := make([][]RunRecord, len(pts))
+	for _, r := range runs {
+		byPoint[r.index] = append(byPoint[r.index], r)
+	}
+	for i, p := range pts {
+		cell := Cell{Point: p, Runs: len(byPoint[i]), Stats: map[string]Stat{}}
+		for _, m := range c.Measures {
+			cell.Stats[m.Name] = aggregate(m, byPoint[i], conf)
+		}
+		res.Cells = append(res.Cells, cell)
+	}
+	for _, a := range c.Analyses {
+		res.Findings = append(res.Findings, a.analyze(res)...)
+	}
+	return res
+}
+
+func aggregate(m Measure, runs []RunRecord, conf float64) Stat {
+	st := Stat{Measure: m.Name, Kind: m.Kind}
+	var xs []float64
+	var obs []bool
+	succ := 0
+	for _, r := range runs {
+		o := r.Obs[m.Name]
+		if o.Missing {
+			continue
+		}
+		st.N++
+		xs = append(xs, o.Value)
+		obs = append(obs, !o.Censored)
+		if o.Value == 1 {
+			succ++
+		}
+	}
+	switch m.Kind {
+	case Proportion:
+		st.Prop = stats.Wilson(succ, st.N, conf)
+	case Value, Count:
+		st.Sum = stats.Describe(xs, conf)
+	case Time:
+		st.Surv = stats.KaplanMeier(xs, obs, conf)
+	}
+	return st
+}
+
+// Cell returns the cell of a point (nil if the point is not in the design).
+func (res *Results) Cell(p Point) *Cell {
+	for i := range res.Cells {
+		if samePoint(res.Cells[i].Point, p) {
+			return &res.Cells[i]
+		}
+	}
+	return nil
+}
+
+func samePoint(a, b Point) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, v := range a {
+		if b[k] != v {
+			return false
+		}
+	}
+	return true
+}
+
+// ── Output ───────────────────────────────────────────────────────────────────
+
+func (res *Results) writeAll(dir string) error {
+	for name, write := range map[string]func(io.Writer) error{
+		"runs.jsonl":    res.WriteRuns,
+		"summary.csv":   res.WriteSummaryCSV,
+		"summary.md":    res.WriteSummary,
+		"campaign.json": res.WriteCampaign,
+	} {
+		f, err := os.Create(filepath.Join(dir, name))
+		if err != nil {
+			return err
+		}
+		if err := write(f); err != nil {
+			f.Close()
+			return err
+		}
+		if err := f.Close(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// WriteRuns writes one JSON record per run.
+func (res *Results) WriteRuns(w io.Writer) error {
+	enc := json.NewEncoder(w)
+	for _, r := range res.Runs {
+		if err := enc.Encode(r); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// columns of a measure in the summary.
+func columns(m Measure) []string {
+	switch m.Kind {
+	case Proportion:
+		return []string{m.Name, m.Name + "_lo", m.Name + "_hi", m.Name + "_n"}
+	case Time:
+		return []string{m.Name + "_median", m.Name + "_events", m.Name + "_n"}
+	}
+	return []string{m.Name + "_mean", m.Name + "_lo", m.Name + "_hi", m.Name + "_median", m.Name + "_q95"}
+}
+
+func (st Stat) cells() []string {
+	f := func(x float64) string { return fmt.Sprintf("%.4f", x) }
+	switch st.Kind {
+	case Proportion:
+		return []string{f(st.Prop.P), f(st.Prop.Lo), f(st.Prop.Hi), fmt.Sprint(st.N)}
+	case Time:
+		med := "censored"
+		if m, ok := st.Median(); ok {
+			med = fmt.Sprint(m)
+		}
+		return []string{med, fmt.Sprint(st.Surv.Events), fmt.Sprint(st.N)}
+	}
+	return []string{f(st.Sum.Mean), f(st.Sum.MeanLo), f(st.Sum.MeanHi), f(st.Sum.Median), f(st.Sum.Q95)}
+}
+
+// WriteSummaryCSV writes one row per point with every aggregate.
+func (res *Results) WriteSummaryCSV(w io.Writer) error {
+	c := res.Campaign
+	head := append(c.factorNames(), "runs")
+	for _, m := range c.Measures {
+		head = append(head, columns(m)...)
+	}
+	if _, err := fmt.Fprintln(w, strings.Join(head, ",")); err != nil {
+		return err
+	}
+	for _, cell := range res.Cells {
+		row := []string{}
+		for _, n := range c.factorNames() {
+			row = append(row, fmt.Sprint(cell.Point[n]))
+		}
+		row = append(row, fmt.Sprint(cell.Runs))
+		for _, m := range c.Measures {
+			row = append(row, cell.Stats[m.Name].cells()...)
+		}
+		if _, err := fmt.Fprintln(w, strings.Join(row, ",")); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// WriteSummary writes a readable summary: a table of the points and the
+// findings of the analyses.
+func (res *Results) WriteSummary(w io.Writer) error {
+	c := res.Campaign
+	fmt.Fprintf(w, "# %s\n\n%d points, %d runs, confidence %.0f%%\n\n", c.Name, len(res.Cells), len(res.Runs), 100*c.Replications.confidence())
+	head := append(c.factorNames(), "runs")
+	for _, m := range c.Measures {
+		head = append(head, m.Name)
+	}
+	fmt.Fprintf(w, "| %s |\n|%s\n", strings.Join(head, " | "), strings.Repeat("---|", len(head)))
+	for _, cell := range res.Cells {
+		row := []string{}
+		for _, n := range c.factorNames() {
+			row = append(row, fmt.Sprint(cell.Point[n]))
+		}
+		row = append(row, fmt.Sprint(cell.Runs))
+		for _, m := range c.Measures {
+			row = append(row, cell.Stats[m.Name].short())
+		}
+		fmt.Fprintf(w, "| %s |\n", strings.Join(row, " | "))
+	}
+	if len(res.Findings) > 0 {
+		fmt.Fprintf(w, "\n## Analyses\n\n")
+		for _, f := range res.Findings {
+			fmt.Fprintf(w, "- **%s** %s: %s\n", f.Analysis, f.Group, f.Text)
+		}
+	}
+	return nil
+}
+
+// Print writes the summary.
+func (res *Results) Print(w io.Writer) { res.WriteSummary(w) }
+
+func (st Stat) short() string {
+	switch st.Kind {
+	case Proportion:
+		return fmt.Sprintf("%.2f [%.2f, %.2f]", st.Prop.P, st.Prop.Lo, st.Prop.Hi)
+	case Time:
+		if m, ok := st.Median(); ok {
+			return fmt.Sprintf("median %g (%d/%d)", m, st.Surv.Events, st.N)
+		}
+		return fmt.Sprintf("censored (%d/%d)", st.Surv.Events, st.N)
+	}
+	return fmt.Sprintf("%.4g ± %.2g", st.Sum.Mean, (st.Sum.MeanHi-st.Sum.MeanLo)/2)
+}
+
+// WriteCampaign writes the declaration of the campaign and the version of
+// the code: with runs.jsonl, what is needed to reproduce it.
+func (res *Results) WriteCampaign(w io.Writer) error {
+	c := res.Campaign
+	type factor struct {
+		Name   string `json:"name"`
+		Levels []any  `json:"levels"`
+	}
+	type measure struct {
+		Name string `json:"name"`
+		Kind string `json:"kind"`
+	}
+	out := struct {
+		Name         string       `json:"name"`
+		Seed         int64        `json:"seed"`
+		Factors      []factor     `json:"factors"`
+		Measures     []measure    `json:"measures"`
+		Replications Replications `json:"replications"`
+		Analyses     []string     `json:"analyses"`
+		Points       int          `json:"points"`
+		Runs         int          `json:"runs"`
+		Commit       string       `json:"commit,omitempty"`
+		GoVersion    string       `json:"go_version,omitempty"`
+	}{Name: c.Name, Seed: c.Seed, Replications: c.Replications, Points: len(res.Cells), Runs: len(res.Runs)}
+	for _, f := range c.Factors {
+		out.Factors = append(out.Factors, factor{f.FactorName(), f.Levels()})
+	}
+	for _, m := range c.Measures {
+		out.Measures = append(out.Measures, measure{m.Name, m.Kind.String()})
+	}
+	for _, a := range c.Analyses {
+		out.Analyses = append(out.Analyses, a.describe())
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		out.GoVersion = info.GoVersion
+		for _, kv := range info.Settings {
+			if kv.Key == "vcs.revision" {
+				out.Commit = kv.Value
+			}
+		}
+	}
+	enc := json.NewEncoder(w)
+	enc.SetIndent("", "  ")
+	return enc.Encode(out)
+}
+
+// ── Analyses ─────────────────────────────────────────────────────────────────
+
+// Analysis is an analysis across the points of the design.
+type Analysis interface {
+	analyze(res *Results) []Finding
+	describe() string
+}
+
+// groups splits the cells by every factor except the given ones, in design
+// order.
+func (res *Results) groups(except ...string) (keys []string, groups map[string][]*Cell) {
+	skip := map[string]bool{}
+	for _, e := range except {
+		skip[e] = true
+	}
+	var order []string
+	for _, n := range res.Campaign.factorNames() {
+		if !skip[n] {
+			order = append(order, n)
+		}
+	}
+	groups = map[string][]*Cell{}
+	for i := range res.Cells {
+		k := res.Cells[i].Point.format(order)
+		if _, ok := groups[k]; !ok {
+			keys = append(keys, k)
+		}
+		groups[k] = append(groups[k], &res.Cells[i])
+	}
+	return keys, groups
+}
+
+// Threshold finds the operational threshold f* of a factor (Over): the
+// largest level up to which a proportion holds with confidence — its Wilson
+// lower bound is at least Level (default 0.95) at that level and at every
+// lower one — and, with Theory, the gap f* - f_th from the theoretical
+// threshold.
+type Threshold struct {
+	Measure string
+	Over    string
+	Level   float64
+	Theory  func(p Point) int
+}
+
+func (t Threshold) describe() string {
+	return fmt.Sprintf("threshold of %s over %s at %.2f", t.Measure, t.Over, t.level())
+}
+
+func (t Threshold) level() float64 {
+	if t.Level == 0 {
+		return 0.95
+	}
+	return t.Level
+}
+
+func (t Threshold) analyze(res *Results) []Finding {
+	keys, groups := res.groups(t.Over)
+	var out []Finding
+	for _, k := range keys {
+		cells := groups[k]
+		sort.SliceStable(cells, func(i, j int) bool { return cells[i].Point.Int(t.Over) < cells[j].Point.Int(t.Over) })
+		fstar, found := 0, false
+		for _, c := range cells {
+			if c.Stats[t.Measure].Prop.Lo < t.level() {
+				break
+			}
+			fstar, found = c.Point.Int(t.Over), true
+		}
+		f := Finding{Analysis: "threshold " + t.Measure, Group: k, Values: map[string]float64{}}
+		if !found {
+			f.Text = fmt.Sprintf("%s* undefined: %s fails already at %s=%d", t.Over, t.Measure, t.Over, cells[0].Point.Int(t.Over))
+			f.Values["fstar"] = -1
+		} else {
+			f.Text = fmt.Sprintf("%s* = %d", t.Over, fstar)
+			f.Values["fstar"] = float64(fstar)
+		}
+		if t.Theory != nil {
+			th := t.Theory(cells[0].Point)
+			f.Values["theory"] = float64(th)
+			if found {
+				f.Values["gap"] = float64(fstar - th)
+				f.Text += fmt.Sprintf(", theory %d, gap %+d", th, fstar-th)
+			} else {
+				f.Text += fmt.Sprintf(", theory %d", th)
+			}
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+// Coverage is the fault coverage: the probability that a run with faults
+// (Over > 0) still satisfies the measure, pooling every faulty level.
+type Coverage struct {
+	Measure string
+	Over    string
+}
+
+func (c Coverage) describe() string {
+	return fmt.Sprintf("coverage of %s over %s > 0", c.Measure, c.Over)
+}
+
+func (c Coverage) analyze(res *Results) []Finding {
+	keys, groups := res.groups(c.Over)
+	conf := res.Campaign.Replications.confidence()
+	var out []Finding
+	for _, k := range keys {
+		s, n := 0, 0
+		for _, cell := range groups[k] {
+			if cell.Point.Int(c.Over) > 0 {
+				st := cell.Stats[c.Measure]
+				s += st.Prop.Successes
+				n += st.Prop.N
+			}
+		}
+		w := stats.Wilson(s, n, conf)
+		out = append(out, Finding{Analysis: "coverage " + c.Measure, Group: k,
+			Text:   fmt.Sprintf("%.3f [%.3f, %.3f] (%d/%d runs with faults)", w.P, w.Lo, w.Hi, s, n),
+			Values: map[string]float64{"coverage": w.P, "lo": w.Lo, "hi": w.Hi}})
+	}
+	return out
+}
+
+// Paired compares two levels A and B of a factor on the same replicas: the
+// replica r of A and of B see the same random choices. Proportions: McNemar
+// on the discordant pairs; values and counts: Wilcoxon signed-rank on A-B.
+type Paired struct {
+	Measure string
+	Factor  string
+	A, B    any
+}
+
+func (pc Paired) describe() string {
+	return fmt.Sprintf("paired %v vs %v on %s", pc.A, pc.B, pc.Measure)
+}
+
+func (pc Paired) analyze(res *Results) []Finding {
+	byPoint := map[string]map[int]RunRecord{}
+	order := res.Campaign.factorNames()
+	for _, r := range res.Runs {
+		k := r.Point.format(order)
+		if byPoint[k] == nil {
+			byPoint[k] = map[int]RunRecord{}
+		}
+		byPoint[k][r.Replica] = r
+	}
+	keys, groups := res.groups(pc.Factor)
+	var kind Kind
+	for _, m := range res.Campaign.Measures {
+		if m.Name == pc.Measure {
+			kind = m.Kind
+		}
+	}
+	var out []Finding
+	for _, k := range keys {
+		var pa, pb Point
+		for _, c := range groups[k] {
+			switch c.Point[pc.Factor] {
+			case pc.A:
+				pa = c.Point
+			case pc.B:
+				pb = c.Point
+			}
+		}
+		if pa == nil || pb == nil {
+			continue
+		}
+		ra, rb := byPoint[pa.format(order)], byPoint[pb.format(order)]
+		f := Finding{Analysis: fmt.Sprintf("paired %v vs %v %s", pc.A, pc.B, pc.Measure), Group: k, Values: map[string]float64{}}
+		var diffs []float64
+		onlyA, onlyB, pairs, aBetter, bBetter := 0, 0, 0, 0, 0
+		for rep, a := range ra {
+			b, ok := rb[rep]
+			if !ok || a.Obs[pc.Measure].Missing || b.Obs[pc.Measure].Missing {
+				continue
+			}
+			pairs++
+			x, y := a.Obs[pc.Measure].Value, b.Obs[pc.Measure].Value
+			diffs = append(diffs, x-y)
+			if x > y {
+				aBetter++
+			} else if y > x {
+				bBetter++
+			}
+			if kind == Proportion {
+				if x == 1 && y == 0 {
+					onlyA++
+				} else if x == 0 && y == 1 {
+					onlyB++
+				}
+			}
+		}
+		if kind == Proportion {
+			p := stats.McNemar(onlyA, onlyB)
+			f.Text = fmt.Sprintf("%d pairs: only %v holds in %d, only %v in %d; McNemar p = %.4g", pairs, pc.A, onlyA, pc.B, onlyB, p)
+			f.Values["p"] = p
+		} else {
+			v, p := stats.Wilcoxon(diffs)
+			f.Text = fmt.Sprintf("%d pairs: %v higher in %d, %v higher in %d; Wilcoxon V = %g, p = %.4g", pairs, pc.A, aBetter, pc.B, bBetter, v, p)
+			f.Values["p"] = p
+		}
+		f.Values["pairs"] = float64(pairs)
+		out = append(out, f)
+	}
+	return out
+}

@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"io"
 	"os"
 	"sort"
@@ -109,6 +110,7 @@ type Simulator struct {
 	commit *committer  // commit phase of the sequential engine
 	replay *replayer   // nil unless SimConfig.Replay
 	adv    *advRuntime // the adversary's runtime (sequential engine)
+	ended  string      // why the run ended (see EndReason)
 }
 
 func New(cfg SimConfig) *Simulator {
@@ -216,6 +218,25 @@ func (s *Simulator) replaySchedule(d *Decisions) {
 		s.scheduleFailure(&event{Time: f.Time, Type: eventType(f.Kind), NodeID: f.Node, LinkFrom: f.From, LinkTo: f.To})
 	}
 }
+
+// IDs returns the node IDs prefix0 .. prefix(n-1), e.g. IDs("N", 3) =
+// [N0 N1 N2].
+func IDs(prefix string, n int) []NodeID {
+	ids := make([]NodeID, n)
+	for i := range ids {
+		ids[i] = NodeID(fmt.Sprintf("%s%d", prefix, i))
+	}
+	return ids
+}
+
+// Time returns the current simulation time: after Run, the time of the
+// last event processed.
+func (s *Simulator) Time() int64 { return s.time }
+
+// EndReason says why a finished run ended: "" if it ran out of events,
+// "max steps", "max time", or "stopped: ..." (stop conditions, divergence
+// of a replay).
+func (s *Simulator) EndReason() string { return s.ended }
 
 // Mark is a phase marker of the scenario.
 type Mark struct {

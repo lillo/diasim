@@ -1,0 +1,175 @@
+package experiment
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"runtime"
+	"sort"
+	"sync"
+
+	"diasim/pkg/core"
+	"diasim/pkg/stats"
+	"diasim/pkg/trace"
+)
+
+// Options control the execution of a campaign.
+type Options struct {
+	// Out is the directory of the results (runs.jsonl, summary.csv,
+	// summary.md, campaign.json); "" writes nothing.
+	Out string
+	// Workers run in parallel (default: every core).
+	Workers int
+	// Progress, if set, receives a progress line per finished point.
+	Progress io.Writer
+}
+
+// RunRecord is the record of one run.
+type RunRecord struct {
+	Point       Point          `json:"point"`
+	Replica     int            `json:"replica"`
+	Seed        int64          `json:"seed"`
+	Replication int            `json:"replication"`
+	Steps       int            `json:"steps"`
+	End         int64          `json:"end"`
+	EndReason   string         `json:"end_reason,omitempty"`
+	Obs         map[string]Obs `json:"measures"`
+
+	index int // of the point in the design
+}
+
+// One runs a single replica of a point and returns the finished simulator,
+// with its trace in memory: the same run the campaign ran, to debug it.
+func (c *Campaign) One(p Point, replica int) *core.Simulator {
+	cfg := c.config(p, replica)
+	if cfg.LogOutput == nil {
+		cfg.LogOutput = io.Discard
+	}
+	sim := core.New(cfg)
+	sim.Run()
+	return sim
+}
+
+// execute runs one replica of a point and measures it.
+func (c *Campaign) execute(idx int, p Point, replica int) RunRecord {
+	cfg := c.config(p, replica)
+	counts := trace.Counter{}
+	cfg.LogOutput = io.Discard
+	cfg.DiscardTrace = true
+	cfg.Trace = append(append([]core.Sink(nil), cfg.Trace...), counts)
+	sim := core.New(cfg)
+	steps := sim.Run()
+	r := Run{Point: p, Replica: replica, Seed: cfg.Seed, Replication: cfg.Replication, Config: cfg,
+		Sim: sim, Nodes: cfg.Nodes, Steps: steps, End: sim.Time(), EndReason: sim.EndReason(), Counts: counts}
+	rec := RunRecord{Point: p, Replica: replica, Seed: cfg.Seed, Replication: cfg.Replication,
+		Steps: steps, End: r.End, EndReason: r.EndReason, Obs: map[string]Obs{}, index: idx}
+	for _, m := range c.Measures {
+		rec.Obs[m.Name] = m.Eval(r)
+	}
+	return rec
+}
+
+// Run executes the campaign.
+func (c *Campaign) Run(opt Options) (*Results, error) {
+	workers := opt.Workers
+	if workers <= 0 {
+		workers = runtime.NumCPU()
+	}
+	pts := c.points()
+	rep := c.Replications
+	first := rep.Min
+	if len(rep.Seeds) > 0 {
+		first = len(rep.Seeds)
+	}
+	if first <= 0 {
+		first = 10
+	}
+	done := make([]int, len(pts)) // replicas run per point
+	var runs []RunRecord
+
+	type task struct{ idx, replica int }
+	for round := 0; ; round++ {
+		var tasks []task
+		for i := range pts {
+			want := first
+			if round > 0 {
+				if len(rep.Seeds) > 0 || rep.HalfWidth <= 0 || done[i] >= rep.Max || !c.needMore(runs, i) {
+					continue
+				}
+				want = done[i] + first
+				if want > rep.Max {
+					want = rep.Max
+				}
+			}
+			for r := done[i]; r < want; r++ {
+				tasks = append(tasks, task{i, r})
+			}
+			done[i] = want
+		}
+		if len(tasks) == 0 {
+			break
+		}
+		out := make([]RunRecord, len(tasks))
+		var wg sync.WaitGroup
+		next := make(chan int)
+		for w := 0; w < workers; w++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for k := range next {
+					out[k] = c.execute(tasks[k].idx, pts[tasks[k].idx], tasks[k].replica)
+				}
+			}()
+		}
+		for k := range tasks {
+			next <- k
+			if opt.Progress != nil && (k+1)%max(1, len(tasks)/100) == 0 {
+				fmt.Fprintf(opt.Progress, "\r  %s: round %d, %d/%d runs", c.Name, round+1, k+1, len(tasks))
+			}
+		}
+		close(next)
+		wg.Wait()
+		runs = append(runs, out...)
+	}
+	if opt.Progress != nil {
+		fmt.Fprintf(opt.Progress, "\r  %s: %d runs\n", c.Name, len(runs))
+	}
+	sort.SliceStable(runs, func(i, j int) bool {
+		if runs[i].index != runs[j].index {
+			return runs[i].index < runs[j].index
+		}
+		return runs[i].Replica < runs[j].Replica
+	})
+	res := newResults(c, pts, runs)
+	if opt.Out != "" {
+		if err := os.MkdirAll(opt.Out, 0o755); err != nil {
+			return res, err
+		}
+		if err := res.writeAll(opt.Out); err != nil {
+			return res, err
+		}
+	}
+	return res, nil
+}
+
+// needMore reports whether some proportion of point i is still too uncertain.
+func (c *Campaign) needMore(runs []RunRecord, i int) bool {
+	for _, m := range c.Measures {
+		if m.Kind != Proportion {
+			continue
+		}
+		s, n := 0, 0
+		for _, r := range runs {
+			if r.index == i && !r.Obs[m.Name].Missing {
+				n++
+				if r.Obs[m.Name].Value == 1 {
+					s++
+				}
+			}
+		}
+		if n > 0 && stats.NeedMore(s, n, c.Replications.confidence(), c.Replications.HalfWidth) {
+			return true
+		}
+	}
+	return false
+}

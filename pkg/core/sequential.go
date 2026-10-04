@@ -49,9 +49,11 @@ func (s *Simulator) runSequential() int {
 	for {
 		if s.queue.Len() > 0 {
 			if s.cfg.MaxSteps > 0 && s.steps >= s.cfg.MaxSteps {
+				s.ended = "max steps"
 				break
 			}
 			if s.beyondHorizon(s.queue.Peek().Time) {
+				s.ended = "max time"
 				break
 			}
 			if s.replay != nil && s.replay.diverged.Load() {
@@ -97,6 +99,9 @@ func (s *Simulator) runSequential() int {
 	}
 
 	s.endReplay()
+	if stopped != "" {
+		s.ended = "stopped: " + stopped
+	}
 	s.log.simEnd(s.time, s.steps, stopped)
 	return s.steps
 }

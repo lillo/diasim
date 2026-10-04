@@ -1,0 +1,129 @@
+package experiment
+
+import (
+	"diasim/pkg/core"
+	"diasim/pkg/trace"
+)
+
+// Run is a finished run, as the measures see it.
+type Run struct {
+	Point       Point
+	Replica     int // the index of the replica of this point
+	Seed        int64
+	Replication int
+	Config      core.SimConfig
+	Sim         *core.Simulator // finished: read it with Inspect, Emissions, Violations...
+	Nodes       []core.NodeID
+	Steps       int
+	End         int64  // time of the last event
+	EndReason   string // see core.Simulator.EndReason
+	// Counts are the trace records of each kind (messages sent: Counts[core.KindMsgSend]).
+	Counts trace.Counter
+}
+
+// Correct returns the nodes neither crashed nor Byzantine at the end.
+func (r Run) Correct() []core.NodeID {
+	var out []core.NodeID
+	for _, id := range r.Nodes {
+		if r.Sim.IsCorrect(id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// Kind says how a measure is aggregated across replicas.
+type Kind int
+
+const (
+	// Proportion: yes or no per run; aggregated as a probability with a
+	// Wilson interval.
+	Proportion Kind = iota
+	// Value: a number per run; mean with a t interval, quantiles.
+	Value
+	// Count: a count per run (messages, steps); like Value.
+	Count
+	// Time: the time of an event that some runs do not reach (censored);
+	// aggregated with Kaplan–Meier (median, quantiles of the survival).
+	Time
+)
+
+func (k Kind) String() string {
+	return [...]string{"proportion", "value", "count", "time"}[k]
+}
+
+// Obs is the observation of a measure on one run.
+type Obs struct {
+	Value float64 `json:"v"`
+	// Censored: for a Time, the event did not happen by the end of the run
+	// (Value is then the end).
+	Censored bool `json:"censored,omitempty"`
+	// Missing: the measure does not apply to this run (e.g. validity when
+	// the broadcaster is Byzantine).
+	Missing bool `json:"missing,omitempty"`
+}
+
+// Measure is what is measured on every run.
+type Measure struct {
+	Name string
+	Kind Kind
+	Eval func(r Run) Obs
+}
+
+// ProportionOf measures a yes/no property of a run.
+func ProportionOf(name string, f func(r Run) bool) Measure {
+	return Measure{Name: name, Kind: Proportion, Eval: func(r Run) Obs { return Obs{Value: b2f(f(r))} }}
+}
+
+// ProportionWhere measures a yes/no property where it applies (applies =
+// false leaves the run out of that measure).
+func ProportionWhere(name string, f func(r Run) (holds, applies bool)) Measure {
+	return Measure{Name: name, Kind: Proportion, Eval: func(r Run) Obs {
+		h, a := f(r)
+		return Obs{Value: b2f(h), Missing: !a}
+	}}
+}
+
+// ValueOf measures a number.
+func ValueOf(name string, f func(r Run) float64) Measure {
+	return Measure{Name: name, Kind: Value, Eval: func(r Run) Obs { return Obs{Value: f(r)} }}
+}
+
+// CountOf measures a count.
+func CountOf(name string, f func(r Run) float64) Measure {
+	return Measure{Name: name, Kind: Count, Eval: func(r Run) Obs { return Obs{Value: f(r)} }}
+}
+
+// TimeOf measures the time of an event; observed = false when the run ended
+// without it (censored at the end of the run).
+func TimeOf(name string, f func(r Run) (t float64, observed bool)) Measure {
+	return Measure{Name: name, Kind: Time, Eval: func(r Run) Obs {
+		t, ok := f(r)
+		if !ok {
+			return Obs{Value: float64(r.End), Censored: true}
+		}
+		return Obs{Value: t}
+	}}
+}
+
+// Steps is the number of events of the run.
+func Steps() Measure {
+	return CountOf("steps", func(r Run) float64 { return float64(r.Steps) })
+}
+
+// Messages is the number of messages sent.
+func Messages() Measure {
+	return CountOf("messages", func(r Run) float64 { return float64(r.Counts[core.KindMsgSend]) })
+}
+
+// Terminated: the run ended by itself (no events left), not cut by a limit.
+func Terminated() Measure {
+	return ProportionOf("terminated", func(r Run) bool { return r.EndReason == "" })
+}
+
+func b2f(b bool) float64 {
+	if b {
+		return 1
+	}
+	return 0
+}
