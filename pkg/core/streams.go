@@ -15,6 +15,8 @@ import (
 //	byzantine        the choice of Byzantine nodes (ByzantineNodeRate)
 //	adversary        one stream per Byzantine node
 //	algorithm        one stream per node (Node.Rand)
+//	loss             one stream per sending node (LossModel)
+//	adversary.global the adversary's own stream (View.Rand)
 //
 // A stream is derived from (Seed, Replication, component, node) with the
 // SplitMix64 mixing function, not by adding integers: nearby seeds and
@@ -89,6 +91,8 @@ const (
 	streamByzantine   = "byzantine"
 	streamAdversary   = "adversary"
 	streamAlgorithm   = "algorithm"
+	streamLoss        = "loss"
+	streamAdvGlobal   = "adversary.global"
 )
 
 // nodeStreams are a node's own streams, created when first used.
@@ -97,6 +101,7 @@ type nodeStreams struct {
 	delays    *rand.Rand
 	adversary *rand.Rand
 	algorithm *rand.Rand
+	loss      *rand.Rand
 }
 
 func (ns *nodeStreams) get(slot **rand.Rand, component string, id NodeID) *rand.Rand {
@@ -115,3 +120,5 @@ func (n *Node) Rand() *rand.Rand { return n.rnd.get(&n.rnd.algorithm, streamAlgo
 func (n *Node) delayRand() *rand.Rand { return n.rnd.get(&n.rnd.delays, streamDelays, n.id) }
 
 func (n *Node) adversaryRand() *rand.Rand { return n.rnd.get(&n.rnd.adversary, streamAdversary, n.id) }
+
+func (n *Node) lossRand() *rand.Rand { return n.rnd.get(&n.rnd.loss, streamLoss, n.id) }

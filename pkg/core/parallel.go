@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"math"
 	"sync"
 	"sync/atomic"
@@ -22,6 +23,12 @@ import (
 // The coordinator does NOT process events itself — that is entirely delegated
 // to the LP goroutines.
 func (s *Simulator) runParallel() int {
+	if s.cfg.Byzantine != nil && s.cfg.Byzantine.Adversary != nil {
+		if _, ok := s.cfg.Byzantine.Adversary.(LocalAdversary); !ok {
+			panic(fmt.Sprintf("core: the parallel engine runs only local adversaries (core.LocalAdversary, "+
+				"e.g. adversary.Intercept); %T needs the sequential engine", s.cfg.Byzantine.Adversary))
+		}
+	}
 	numNodes := len(s.cfg.Nodes)
 	s.log.simStart(0, numNodes)
 
@@ -57,6 +64,7 @@ func (s *Simulator) runParallel() int {
 		lp.checkPayloads = s.cfg.CheckPayloadIsolation
 		lp.commit.checkPayloads = s.cfg.CheckPayloadIsolation
 		lp.hd = &handlers{algo: s.cfg.Algorithm, checkPayloads: s.cfg.CheckPayloadIsolation, log: s.log}
+		lp.commit.loss = s.cfg.Loss
 		lp.maxTime = s.cfg.MaxTime
 		lp.commit.replay = s.replay
 		// The adversary draws from each Byzantine node's own stream.

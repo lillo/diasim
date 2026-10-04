@@ -29,6 +29,7 @@ type computeResult struct {
 	handled    handled
 	sideEffect *sideEffect
 	mark       string // the label of a mark
+	corrupt    NodeID // a delayed corruption that becomes effective
 }
 
 func (s *Simulator) runSequential() int {
@@ -39,24 +40,42 @@ func (s *Simulator) runSequential() int {
 		batchSize = 1
 	}
 
+	if s.adv != nil {
+		s.adv.start()
+	}
+
 	stopped := "" // why the run stopped early, if it did
-	for s.queue.Len() > 0 {
-		if s.cfg.MaxSteps > 0 && s.steps >= s.cfg.MaxSteps {
-			break
-		}
-		if s.beyondHorizon(s.queue.Peek().Time) {
-			break
-		}
-		if s.replay != nil && s.replay.diverged.Load() {
-			stopped = "divergence from the replayed run"
-			break
-		}
-		// The stop conditions are evaluated after each instant.
-		if s.stopChecks() && s.steps > 0 && s.queue.Peek().Time > s.time {
-			if stopped = s.shouldStop(); stopped != "" {
+	open := false // the events of instant s.time were processed, the instant is not closed yet
+	for {
+		if s.queue.Len() > 0 {
+			if s.cfg.MaxSteps > 0 && s.steps >= s.cfg.MaxSteps {
+				break
+			}
+			if s.beyondHorizon(s.queue.Peek().Time) {
+				break
+			}
+			if s.replay != nil && s.replay.diverged.Load() {
+				stopped = "divergence from the replayed run"
 				break
 			}
 		}
+		// After each instant: the adversary's adaptive decisions, then the
+		// stop conditions.
+		if open && (s.queue.Len() == 0 || s.queue.Peek().Time > s.time) {
+			open = false
+			if s.adv != nil {
+				s.adv.instant()
+			}
+			if s.stopChecks() && s.queue.Len() > 0 {
+				if stopped = s.shouldStop(); stopped != "" {
+					break
+				}
+			}
+		}
+		if s.queue.Len() == 0 {
+			break
+		}
+		open = true
 
 		results := make([]computeResult, 0, batchSize)
 		currentTime := s.queue.Peek().Time
@@ -111,6 +130,9 @@ func (s *Simulator) compute(ev *event) computeResult {
 	case evMark:
 		return computeResult{mark: ev.Label}
 
+	case evCorrupt:
+		return computeResult{corrupt: ev.NodeID}
+
 	case evLinkFail:
 		return computeResult{
 			sideEffect: &sideEffect{kind: sideEffectLinkFail, linkFrom: ev.LinkFrom, linkTo: ev.LinkTo},
@@ -159,6 +181,10 @@ func (s *Simulator) commitResult(result computeResult) {
 
 	if result.mark != "" {
 		s.log.mark(t, result.mark)
+	}
+	if result.corrupt != "" && s.adv != nil {
+		s.time = t
+		s.adv.corruptNow(result.corrupt)
 	}
 
 	if n := result.node; n != nil {

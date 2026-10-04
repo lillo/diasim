@@ -33,6 +33,8 @@ type handlers struct {
 	adv           Adversary // nil: no adversary
 	checkPayloads bool
 	log           *Logger
+	// learn, if set, tells the adversary's runtime what its puppets receive.
+	learn func(payload any)
 }
 
 // run runs the handler of a start, message or tick event on n.
@@ -97,6 +99,9 @@ func (hd *handlers) onEvent(n *Node, ev *event, buf *runtimeBuffer, cs cause) {
 		e.Kind = EventStart
 	case evMessage:
 		e.Kind, e.Msg = EventMessage, *ev.Msg
+		if hd.learn != nil {
+			hd.learn(ev.Msg.Payload)
+		}
 	case evTick:
 		e.Kind = EventTick
 	}
@@ -143,6 +148,10 @@ type committer struct {
 	schedule func(ev *event)
 	// replay, if set, gives the recorded delays instead of the delay model.
 	replay *replayer
+	// loss decides lost messages (SimConfig.Loss); adv is the global
+	// adversary's runtime (sequential engine only).
+	loss LossModel
+	adv  *advRuntime
 }
 
 // commitNodeEvent logs the outcome of a start, message or tick event of node
@@ -208,6 +217,10 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 				c.log.msgDropped(cs, t, id, to, "link failed")
 				continue
 			}
+			if c.loss != nil && c.loss.Lost(n.lossRand(), from, to, a.Payload) {
+				c.log.msgDropped(cs, t, id, to, "lost")
+				continue
+			}
 			if n.linkSent == nil {
 				n.linkSent = make(map[NodeID]int64)
 			}
@@ -231,8 +244,24 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			if delay < 1 {
 				delay = 1
 			}
+			msg := &Message{From: from, To: to, Payload: a.Payload, id: id, origin: from}
+			if c.adv != nil {
+				deliveries := c.adv.onSend(cs, t, n, msg, delay)
+				if len(deliveries) == 0 {
+					c.log.msgDropped(cs, t, id, to, "adversary")
+				}
+				for _, d := range deliveries {
+					m := *msg
+					m.To, m.Payload, m.how = d.to, d.payload, d.how
+					if c.checkPayloads {
+						m.fingerprint = payloadFingerprint(m.Payload)
+					}
+					c.schedule(created(&event{Time: t + d.delay, Type: evMessage, NodeID: d.to, Msg: &m}))
+					c.log.msgScheduled(cs, t, id, d.to, link, t+d.delay, d.payload)
+				}
+				continue
+			}
 			deliverAt := t + delay
-			msg := &Message{From: from, To: to, Payload: a.Payload, id: id}
 			if c.checkPayloads {
 				msg.fingerprint = payloadFingerprint(a.Payload)
 			}

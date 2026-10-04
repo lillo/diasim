@@ -177,7 +177,7 @@ func describe(r core.Record, sched map[core.MsgID]core.Record) string {
 	case core.KindLinkRecover:
 		return fmt.Sprintf("link %s→%s recovers", r.From, r.To)
 	case core.KindMsgDeliver:
-		return fmt.Sprintf("← %s from %s  %v", r.MsgID(), r.From, r.Payload)
+		return fmt.Sprintf("← %s from %s  %v%s", r.MsgID(), r.From, r.Payload, paren(r.Text))
 	case core.KindMsgDrop:
 		if sendTimeDrop(r) {
 			return "" // shown on the send line
@@ -230,6 +230,20 @@ func describe(r core.Record, sched map[core.MsgID]core.Record) string {
 		return fmt.Sprintf("scheduled: %s %s→%s at t=%d", what, r.From, r.To, r.At)
 	case core.KindDivergence:
 		return "⚠ DIVERGENCE: " + r.Text
+	case core.KindNodeRelease:
+		return "↺ released by the adversary (clean restart)"
+	case core.KindNodeSlow:
+		return "⚠ slowed down by the adversary: " + r.Text
+	case core.KindAdvInject:
+		return fmt.Sprintf("⚠ adversary sends %s → %s  %v  arrives t=%d%s", r.From, r.To, r.Payload, r.At, paren(r.Text))
+	case core.KindAdvReplay:
+		return fmt.Sprintf("⚠ adversary replays %s to %s  arrives t=%d", r.MsgID(), r.To, r.At)
+	case core.KindAdvFate:
+		return fmt.Sprintf("⚠ adversary: %s %s", r.MsgID(), r.Text)
+	case core.KindAdvLearn:
+		return "adversary learns " + r.Text
+	case core.KindAdvRefused:
+		return "✗ adversary refused: " + r.Text
 	}
 	return strings.TrimSpace(r.Kind.String() + " " + r.Details())
 }
@@ -239,4 +253,11 @@ func timerName(t string) string {
 		return "timer"
 	}
 	return "timer " + t
+}
+
+func paren(s string) string {
+	if s == "" {
+		return ""
+	}
+	return "  (" + s + ")"
 }

@@ -11,6 +11,12 @@ type Message struct {
 
 	// id identifies the message in the trace.
 	id MsgID
+	// origin is who really sent it ("" for the adversary itself), and how
+	// says whether the adversary forged, tampered with, replayed or
+	// duplicated it ("" for an authentic message). Algorithms never see
+	// them; the trace records them for the oracles.
+	origin NodeID
+	how    string
 
 	// fingerprint is the payload as it was when the send was committed; set
 	// only when SimConfig.CheckPayloadIsolation is enabled.

@@ -13,4 +13,8 @@ type ByzantineConfig struct {
 	// FixedByzantineNodes, if non-empty, overrides ByzantineNodeRate
 	// and marks exactly these nodes as Byzantine.
 	FixedByzantineNodes []NodeID
+
+	// Budget limits what the adversary does during the run (corruptions,
+	// crashes, links); the nodes above are the initial coalition.
+	Budget Budget
 }

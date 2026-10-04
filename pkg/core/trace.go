@@ -65,6 +65,13 @@ const (
 	KindRun                 // the run's configuration (Text), the first record
 	KindSchedule            // a failure the simulator scheduled: Name = NODE_CRASH, ..., At = its time, Node or From/To
 	KindDivergence          // a replayed run diverges from the recorded one; Text = how
+	KindNodeRelease         // the adversary releases Node, which restarts as a correct node
+	KindNodeSlow            // the adversary slows Node down; Text = how much, until when
+	KindAdvInject           // the adversary sends a message From→To itself; Text = forged or ""
+	KindAdvReplay           // the adversary delivers again a message it has seen
+	KindAdvFate             // the adversary changes the fate of a message in flight; Text = what
+	KindAdvLearn            // the adversary learns a payload; Text = the payload
+	KindAdvRefused          // an action of the adversary is not allowed; Text = why
 	numKinds
 )
 
@@ -73,7 +80,8 @@ var kindNames = [numKinds]string{
 	"NODE_BYZANTINE", "MSG_SEND", "MSG_SCHED", "MSG_DELIVER", "MSG_DROP",
 	"PAYLOAD_MUTATED", "BYZ_SEND", "TIMER_SET", "TIMER_FIRE", "TIMER_DISCARD",
 	"LINK_FAIL", "LINK_RECOVER", "OUTPUT", "NOTE", "VIOLATION", "STOP_REQUEST", "MARK",
-	"RUN", "SCHEDULE", "DIVERGENCE",
+	"RUN", "SCHEDULE", "DIVERGENCE", "NODE_RELEASE", "NODE_SLOW", "ADV_INJECT", "ADV_REPLAY",
+	"ADV_FATE", "ADV_LEARN", "ADV_REFUSED",
 }
 
 func (k Kind) String() string {
@@ -180,6 +188,9 @@ func (r *Record) Details() string {
 	case KindMsgSched:
 		return fmt.Sprintf("to=%s deliverAt=%d payload=%v", r.To, r.At, r.Payload)
 	case KindMsgDeliver:
+		if r.Text != "" {
+			return fmt.Sprintf("from=%s payload=%v (%s)", r.From, r.Payload, r.Text)
+		}
 		return fmt.Sprintf("from=%s payload=%v", r.From, r.Payload)
 	case KindMsgDrop, KindPayloadMutated:
 		return fmt.Sprintf("from=%s reason=%s", r.From, r.Text)
@@ -206,8 +217,18 @@ func (r *Record) Details() string {
 		return "stop requested"
 	case KindMark:
 		return r.Name
-	case KindRun, KindDivergence:
+	case KindRun, KindDivergence, KindAdvLearn, KindAdvRefused, KindNodeSlow:
 		return r.Text
+	case KindNodeRelease:
+		return "released by the adversary"
+	case KindAdvInject, KindAdvReplay:
+		d := fmt.Sprintf("from=%s to=%s deliverAt=%d payload=%v", r.From, r.To, r.At, r.Payload)
+		if r.Text != "" {
+			d += " (" + r.Text + ")"
+		}
+		return d
+	case KindAdvFate:
+		return fmt.Sprintf("message %s→%s: %s", r.From, r.To, r.Text)
 	case KindSchedule:
 		switch r.Name {
 		case "LINK_FAIL", "LINK_RECOVER":
@@ -412,9 +433,29 @@ func (l *Logger) msgScheduled(c cause, t int64, id MsgID, to NodeID, link, deliv
 		From: id.From, To: to, Seq: id.Seq, Link: link, At: deliverAt, Payload: payload})
 }
 
+// msgDeliver records a delivery; Text says if the message is not authentic
+// (forged, tampered, replayed, duplicated).
 func (l *Logger) msgDeliver(c cause, t int64, msg *Message) {
 	l.emit(Record{Time: t, Kind: KindMsgDeliver, Level: LevelInfo, Node: c.node, Event: c.event,
-		From: msg.From, To: msg.To, Seq: msg.id.Seq, Payload: msg.Payload})
+		From: msg.From, To: msg.To, Seq: msg.id.Seq, Payload: msg.Payload, Text: msg.how})
+}
+
+// advEvent records an action of the adversary that concerns a node or a
+// link.
+func (l *Logger) advEvent(k Kind, t int64, node, from, to NodeID, text string) {
+	l.emit(Record{Time: t, Kind: k, Level: LevelWarn, Node: node, From: from, To: to, Text: text})
+}
+
+// advMessage records a message the adversary sends itself.
+func (l *Logger) advMessage(k Kind, t int64, msg *Message, deliverAt int64) {
+	l.emit(Record{Time: t, Kind: k, Level: LevelWarn, From: msg.From, To: msg.To, Seq: msg.id.Seq,
+		At: deliverAt, Payload: msg.Payload, Text: msg.how})
+}
+
+// advFate records the adversary's decision on a message in flight.
+func (l *Logger) advFate(c cause, t int64, msg *Message, what string) {
+	l.emit(Record{Time: t, Kind: KindAdvFate, Level: LevelWarn, Node: c.node, Event: c.event,
+		From: msg.From, To: msg.To, Seq: msg.id.Seq, Text: what})
 }
 
 // msgDropped records a message that is not delivered: dropped at the send

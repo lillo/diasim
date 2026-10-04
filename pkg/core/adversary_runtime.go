@@ -1,0 +1,366 @@
+package core
+
+import (
+	"fmt"
+	"math"
+	"math/rand"
+	"sort"
+)
+
+// advRuntime runs a global adversary in the sequential engine: it calls
+// Start, OnSend and OnInstant, and carries out the actions of Control,
+// within the threat model and the budget.
+type advRuntime struct {
+	s      *Simulator
+	adv    Adversary
+	threat ThreatModel
+	budget Budget
+	rng    *rand.Rand
+
+	corruptions, crashes int
+	pending              map[NodeID]bool // corruptions decided, not yet effective
+	links                map[[2]NodeID]bool
+	slow                 map[NodeID]slowdown
+	knowledge            []any
+	known                map[string]bool
+	seen                 map[MsgID]*Message // for Redeliver
+	injected             int64              // sequence of the adversary's own messages
+}
+
+type slowdown struct {
+	factor float64
+	until  int64
+}
+
+// delivery is one delivery of a message in flight, after the adversary.
+type delivery struct {
+	to      NodeID
+	payload any
+	delay   int64
+	how     string // "", "tampered", "duplicated"
+}
+
+func newAdvRuntime(s *Simulator, adv Adversary) *advRuntime {
+	rt := &advRuntime{s: s, adv: adv, threat: s.cfg.Threat, rng: s.rs.rand(streamAdvGlobal, ""),
+		pending: map[NodeID]bool{}, links: map[[2]NodeID]bool{}, slow: map[NodeID]slowdown{},
+		known: map[string]bool{}, seen: map[MsgID]*Message{}}
+	if s.cfg.Byzantine != nil {
+		rt.budget = s.cfg.Byzantine.Budget
+	}
+	return rt
+}
+
+// ── View ─────────────────────────────────────────────────────────────────────
+
+func (rt *advRuntime) Now() int64       { return rt.s.time }
+func (rt *advRuntime) Rand() *rand.Rand { return rt.rng }
+func (rt *advRuntime) Budget() Budget   { return rt.budget }
+
+func (rt *advRuntime) Nodes() []NodeID { return append([]NodeID(nil), rt.s.cfg.Nodes...) }
+
+func (rt *advRuntime) Neighbors(id NodeID) []NodeID { return rt.s.cfg.Topology.Neighbors(id) }
+
+func (rt *advRuntime) IsCorrupted(id NodeID) bool { return rt.s.IsByzantine(id) }
+
+func (rt *advRuntime) IsCrashed(id NodeID) bool { return rt.s.IsCrashed(id) }
+
+func (rt *advRuntime) Correct() []NodeID {
+	var out []NodeID
+	for _, id := range rt.s.cfg.Nodes {
+		if rt.s.IsCorrect(id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+func (rt *advRuntime) Puppets() []NodeID {
+	var out []NodeID
+	for _, id := range rt.s.cfg.Nodes {
+		if rt.s.IsByzantine(id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// visible reports whether the adversary may look inside node id.
+func (rt *advRuntime) visible(id NodeID) bool {
+	return rt.threat.Knowledge == Full || rt.s.IsByzantine(id)
+}
+
+func (rt *advRuntime) Inspect(id NodeID) NodeView {
+	if !rt.visible(id) {
+		return NodeView{}
+	}
+	return rt.s.Inspect(id)
+}
+
+func (rt *advRuntime) Emissions(id NodeID) []Emission {
+	if !rt.visible(id) {
+		return nil
+	}
+	return rt.s.Emissions(id)
+}
+
+func (rt *advRuntime) Knowledge() []any {
+	if rt.threat.Knowledge != Observed {
+		return nil
+	}
+	return append([]any(nil), rt.knowledge...)
+}
+
+// learn adds a payload to what the adversary knows (Observed knowledge).
+func (rt *advRuntime) learn(p any) {
+	if rt.threat.Knowledge != Observed || p == nil {
+		return
+	}
+	k := fmt.Sprintf("%T %#v", p, p)
+	if rt.known[k] {
+		return
+	}
+	rt.known[k] = true
+	rt.knowledge = append(rt.knowledge, p)
+	rt.s.log.advEvent(KindAdvLearn, rt.s.time, "", "", "", fmt.Sprintf("%v", p))
+}
+
+// ── Control ──────────────────────────────────────────────────────────────────
+
+func (rt *advRuntime) refuse(format string, args ...any) error {
+	why := fmt.Sprintf(format, args...)
+	rt.s.log.advEvent(KindAdvRefused, rt.s.time, "", "", "", why)
+	return fmt.Errorf("adversary: %s", why)
+}
+
+func (rt *advRuntime) node(id NodeID) *Node { return rt.s.nodes[id] }
+
+func (rt *advRuntime) Corrupt(id NodeID) error {
+	n := rt.node(id)
+	switch {
+	case n == nil:
+		return rt.refuse("corrupt %s: no such node", id)
+	case n.byzantine || rt.pending[id]:
+		return rt.refuse("corrupt %s: already corrupted", id)
+	case n.crashed:
+		return rt.refuse("corrupt %s: node crashed", id)
+	case rt.corruptions >= rt.budget.Corruptions:
+		return rt.refuse("corrupt %s: budget of %d corruptions exhausted", id, rt.budget.Corruptions)
+	case rt.budget.Simultaneous > 0 && len(rt.Puppets())+len(rt.pending) >= rt.budget.Simultaneous:
+		return rt.refuse("corrupt %s: at most %d nodes corrupted at once", id, rt.budget.Simultaneous)
+	}
+	rt.corruptions++
+	if rt.budget.Delay > 0 {
+		rt.pending[id] = true
+		rt.s.pushEvent(&event{Time: rt.s.time + rt.budget.Delay, Type: evCorrupt, NodeID: id})
+		return nil
+	}
+	rt.corruptNow(id)
+	return nil
+}
+
+// corruptNow makes the node a puppet (at once, or when a delayed corruption
+// becomes effective).
+func (rt *advRuntime) corruptNow(id NodeID) {
+	delete(rt.pending, id)
+	n := rt.node(id)
+	if n == nil || n.crashed {
+		return
+	}
+	n.byzantine = true
+	rt.s.log.nodeByzantine(rt.s.time, id)
+}
+
+func (rt *advRuntime) Release(id NodeID) error {
+	n := rt.node(id)
+	if n == nil || !n.byzantine {
+		return rt.refuse("release %s: not corrupted", id)
+	}
+	n.byzantine = false
+	t := rt.s.time
+	rt.s.log.advEvent(KindNodeRelease, t, id, "", "", "")
+	// A clean restart, as a correct node.
+	h := rt.s.hd.restart(n, t)
+	rt.s.commit.commitNodeEvent(t, n, &event{Time: t, Type: evStart, NodeID: id}, h)
+	return nil
+}
+
+func (rt *advRuntime) Crash(id NodeID) error {
+	n := rt.node(id)
+	switch {
+	case n == nil:
+		return rt.refuse("crash %s: no such node", id)
+	case n.crashed:
+		return rt.refuse("crash %s: already crashed", id)
+	case rt.crashes >= rt.budget.Crashes:
+		return rt.refuse("crash %s: budget of %d crashes exhausted", id, rt.budget.Crashes)
+	}
+	rt.crashes++
+	n.crashed = true
+	rt.s.log.nodeCrash(rt.s.time, id)
+	return nil
+}
+
+func (rt *advRuntime) Slow(id NodeID, factor float64, until int64) error {
+	if rt.node(id) == nil || factor < 1 {
+		return rt.refuse("slow %s: no such node, or factor %.2f < 1", id, factor)
+	}
+	rt.slow[id] = slowdown{factor: factor, until: until}
+	rt.s.log.advEvent(KindNodeSlow, rt.s.time, id, "", "", fmt.Sprintf("x%.2f until t=%d", factor, until))
+	return nil
+}
+
+// slowed applies a slowdown to the delay of a message sent by n at time t.
+func (rt *advRuntime) slowed(n *Node, t, delay int64) int64 {
+	if sd, ok := rt.slow[n.id]; ok && t < sd.until {
+		return int64(math.Ceil(float64(delay) * sd.factor))
+	}
+	return delay
+}
+
+func (rt *advRuntime) Inject(from, to NodeID, payload any, delay int64) error {
+	src, dst := rt.node(from), rt.node(to)
+	switch {
+	case src == nil || dst == nil:
+		return rt.refuse("inject %s→%s: no such node", from, to)
+	case !rt.s.cfg.Topology.HasEdge(from, to):
+		return rt.refuse("inject %s→%s: not a link", from, to)
+	case !src.byzantine && !rt.threat.Forge:
+		return rt.refuse("inject %s→%s: %s is not corrupted and the threat model does not allow forging", from, to, from)
+	}
+	if delay < 1 {
+		delay = 1
+	}
+	msg := &Message{From: from, To: to, Payload: payload}
+	if src.byzantine {
+		src.sent++
+		msg.id, msg.origin = MsgID{From: from, Seq: src.sent}, from
+	} else {
+		rt.injected++
+		msg.id, msg.how = MsgID{From: from, Seq: -rt.injected}, "forged"
+	}
+	rt.deliverLater(msg, delay, KindAdvInject)
+	return nil
+}
+
+func (rt *advRuntime) Redeliver(id MsgID, to NodeID, delay int64) error {
+	orig, ok := rt.seen[id]
+	switch {
+	case !rt.threat.Replay:
+		return rt.refuse("redeliver %s: the threat model does not allow replay", id)
+	case !ok:
+		return rt.refuse("redeliver %s: message not seen", id)
+	case rt.node(to) == nil:
+		return rt.refuse("redeliver %s: no node %s", id, to)
+	}
+	if delay < 1 {
+		delay = 1
+	}
+	msg := &Message{From: orig.From, To: to, Payload: orig.Payload, id: orig.id, origin: orig.origin, how: "replayed"}
+	rt.deliverLater(msg, delay, KindAdvReplay)
+	return nil
+}
+
+// deliverLater schedules a message the adversary sends itself.
+func (rt *advRuntime) deliverLater(msg *Message, delay int64, kind Kind) {
+	t := rt.s.time
+	rt.injected++
+	rt.s.queue.Push(&event{Time: t + delay, Type: evMessage, NodeID: msg.To, Msg: msg,
+		CreatedAt: t, Origin: "", SeqNum: rt.injected})
+	rt.s.log.advMessage(kind, t, msg, t+delay)
+}
+
+// ── Hooks ────────────────────────────────────────────────────────────────────
+
+func (rt *advRuntime) start() { rt.adv.Start(rt) }
+
+func (rt *advRuntime) instant() { rt.adv.OnInstant(rt) }
+
+// onSend gives a message in flight to the adversary and returns its
+// deliveries (none if dropped).
+func (rt *advRuntime) onSend(cs cause, t int64, n *Node, msg *Message, delay int64) []delivery {
+	delay = rt.slowed(n, t, delay)
+	if rt.threat.Replay {
+		rt.seen[msg.id] = msg
+	}
+	own := n.byzantine // a puppet's messages are the adversary's
+	m := InFlight{ID: msg.id, From: msg.From, To: msg.To, SentAt: t, Delay: delay}
+	if own || !rt.threat.Opaque {
+		m.Payload = msg.Payload
+		if !own {
+			rt.learn(msg.Payload)
+		}
+	}
+	f := rt.adv.OnSend(rt, m)
+	keep := []delivery{{to: msg.To, payload: msg.Payload, delay: delay}}
+	if f == (Fate{}) || fateEmpty(f) {
+		return keep
+	}
+	link := [2]NodeID{msg.From, msg.To}
+	if !own && rt.budget.Links > 0 && !rt.links[link] {
+		if len(rt.links) >= rt.budget.Links {
+			rt.refuse("link %s→%s: budget of %d links exhausted", msg.From, msg.To, rt.budget.Links)
+			return keep
+		}
+		rt.links[link] = true
+	}
+	switch {
+	case f.Drop && !own && !rt.threat.Drop:
+		rt.refuse("drop %s: the threat model does not allow dropping messages", msg.id)
+		return keep
+	case (f.To != "" || f.Replace != nil) && !own && !rt.threat.Tamper:
+		rt.refuse("tamper with %s: the threat model does not allow it", msg.id)
+		return keep
+	case f.Copies > 0 && !own && !rt.threat.Replay:
+		rt.refuse("duplicate %s: the threat model does not allow replay", msg.id)
+		return keep
+	}
+	if f.Drop {
+		rt.s.log.advFate(cs, t, msg, "dropped")
+		return nil
+	}
+	d := keep[0]
+	var what []string
+	if f.Delay > 0 {
+		d.delay = f.Delay
+		what = append(what, fmt.Sprintf("delayed to %d", f.Delay))
+	}
+	if f.To != "" {
+		if rt.node(f.To) == nil {
+			rt.refuse("redirect %s: no node %s", msg.id, f.To)
+			return keep
+		}
+		d.to, d.how = f.To, "tampered"
+		what = append(what, "redirected to "+string(f.To))
+	}
+	if f.Replace != nil {
+		d.payload, d.how = f.Replace, "tampered"
+		what = append(what, fmt.Sprintf("replaced by %v", f.Replace))
+	}
+	out := []delivery{d}
+	for i := 0; i < f.Copies; i++ {
+		c := d
+		c.how = "duplicated"
+		out = append(out, c)
+	}
+	if f.Copies > 0 {
+		what = append(what, fmt.Sprintf("%d copies", f.Copies))
+	}
+	rt.s.log.advFate(cs, t, msg, joinWhat(what))
+	return out
+}
+
+func fateEmpty(f Fate) bool {
+	return !f.Drop && f.Delay <= 0 && f.Copies <= 0 && f.To == "" && f.Replace == nil
+}
+
+func joinWhat(w []string) string {
+	sort.Strings(w)
+	out := ""
+	for i, s := range w {
+		if i > 0 {
+			out += ", "
+		}
+		out += s
+	}
+	return out
+}

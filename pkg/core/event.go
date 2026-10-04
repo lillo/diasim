@@ -16,6 +16,7 @@ const (
 	evLinkRecover eventType = "LINK_RECOVER"
 	evNodeRecover eventType = "NODE_RECOVER"
 	evMark        eventType = "MARK"
+	evCorrupt     eventType = "CORRUPT" // a delayed corruption becomes effective
 )
 
 // event is an entry of the event queues. Simultaneous events are processed

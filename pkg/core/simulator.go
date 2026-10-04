@@ -63,6 +63,11 @@ type SimConfig struct {
 	// Marks are phase markers of the scenario (start of the warm-up, of an
 	// attack, ...), recorded in the trace at their time.
 	Marks []Mark
+	// Threat is what the adversary can do to the messages of correct nodes;
+	// the zero value is the standard BFT model (see ThreatModel).
+	Threat ThreatModel
+	// Loss, if set, loses messages at random (see package network).
+	Loss LossModel
 	// Replay, if set, takes the simulator's decisions from a recorded run
 	// (DecisionsFrom): the delay of every message, the failure schedule and
 	// the Byzantine nodes. Failures, ScheduledCrashes, ScheduledRecoveries
@@ -100,9 +105,10 @@ type Simulator struct {
 	rs     streams // the random streams of the run
 	failed map[[2]NodeID]bool
 	log    *Logger
-	hd     *handlers  // handlers of node events (sequential engine)
-	commit *committer // commit phase of the sequential engine
-	replay *replayer  // nil unless SimConfig.Replay
+	hd     *handlers   // handlers of node events (sequential engine)
+	commit *committer  // commit phase of the sequential engine
+	replay *replayer   // nil unless SimConfig.Replay
+	adv    *advRuntime // the adversary's runtime (sequential engine)
 }
 
 func New(cfg SimConfig) *Simulator {
@@ -147,9 +153,13 @@ func New(cfg SimConfig) *Simulator {
 		replay: s.replay,
 	}
 	s.hd = &handlers{algo: cfg.Algorithm, checkPayloads: cfg.CheckPayloadIsolation, log: s.log}
-	if cfg.Byzantine != nil {
+	s.commit.loss = cfg.Loss
+	if cfg.Byzantine != nil && cfg.Byzantine.Adversary != nil {
 		s.commit.adversary = cfg.Byzantine.Adversary
 		s.hd.adv = cfg.Byzantine.Adversary
+		s.adv = newAdvRuntime(s, cfg.Byzantine.Adversary)
+		s.commit.adv = s.adv
+		s.hd.learn = s.adv.learn
 	}
 	for _, id := range cfg.Nodes {
 		s.pushEvent(&event{Time: 0, Type: evStart, NodeID: id})
