@@ -57,7 +57,8 @@ func TestJSONRoundTrip(t *testing.T) {
 	}
 }
 
-const ringSteps = `t=0           simulation starts (4 nodes)
+const ringSteps = `t=0     C     scheduled: crash of C at t=2
+t=0           simulation starts (4 nodes)
 t=0     A     start
               output deliver = 42
               send A#1 → B  NAIVE_FLOOD(42)  arrives t=2
@@ -85,8 +86,13 @@ func TestWriteSteps(t *testing.T) {
 			if err := trace.WriteSteps(&b, recs, trace.Filter{}); err != nil {
 				t.Fatal(err)
 			}
-			// The same execution gives the same view in both engines.
-			if got := b.String(); got != ringSteps {
+			// The same execution gives the same view in both engines (but
+			// for the run header, which names the engine).
+			got := b.String()
+			if !strings.HasPrefix(got, "t=0           run: seed=7 mode="+string(mode)+" nodes=4 delay=PerLinkDelay{1,3}\n") {
+				t.Errorf("run header: %s", strings.SplitN(got, "\n", 2)[0])
+			}
+			if got = strings.SplitN(got, "\n", 2)[1]; got != ringSteps {
 				t.Errorf("steps:\n%s\nwant:\n%s", got, ringSteps)
 			}
 		})

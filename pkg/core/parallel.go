@@ -28,6 +28,10 @@ func (s *Simulator) runParallel() int {
 
 	// ── Build lookahead table ─────────────────────────────────────────────
 	lookaheadTable := computeLookahead(s.cfg.Delay, s.cfg.Topology, s.cfg.Nodes)
+	if s.replay != nil {
+		// The delays come from the record, not from the delay model.
+		lookaheadTable = s.replay.lookahead(s.cfg.Topology, s.cfg.Nodes)
+	}
 
 	// ── Create LPs ────────────────────────────────────────────────────────
 	lps := make(map[NodeID]*logicalProcess, numNodes)
@@ -65,6 +69,7 @@ func (s *Simulator) runParallel() int {
 		lp.checkPayloads = s.cfg.CheckPayloadIsolation
 		lp.commit.checkPayloads = s.cfg.CheckPayloadIsolation
 		lp.maxTime = s.cfg.MaxTime
+		lp.commit.replay = s.replay
 		// Byzantine adversary: each LP gets its own RNG (not goroutine-safe
 		// to share), derived from the seed and the LP index with an offset
 		// distinct from the delay streams. To be replaced by the
@@ -195,6 +200,9 @@ func (s *Simulator) runParallel() int {
 			s.time = minNext
 			stopped = s.shouldStop()
 		}
+		if s.replay != nil && s.replay.diverged.Load() {
+			stopped = "divergence from the replayed run"
+		}
 	}
 
 	// ── Wait for all goroutines to exit ───────────────────────────────────
@@ -211,6 +219,7 @@ func (s *Simulator) runParallel() int {
 	}
 	s.steps = int(totalSteps.Load())
 
+	s.endReplay()
 	s.log.simEnd(s.time, s.steps, stopped)
 	return s.steps
 }

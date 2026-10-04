@@ -80,6 +80,7 @@ node N6 status=ALIVE byzantine=false restarts=0
   raft_nodeIndex = 6
   raft_votedFor = N0
 --- trace
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    INFO  NODE_START     N0         node initialised
 t=0    DEBUG TIMER_SET      N0         fireAt=15 timer=election

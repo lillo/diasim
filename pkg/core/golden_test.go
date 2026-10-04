@@ -197,7 +197,9 @@ func TestEnginesEquivalent(t *testing.T) {
 						// delay keys and the event each record belongs to.
 						var lines []string
 						for _, r := range sim.Logger().Records() {
-							lines = append(lines, fmt.Sprintf("%+v", r))
+							if r.Kind != core.KindRun { // names the engine
+								lines = append(lines, fmt.Sprintf("%+v", r))
+							}
 						}
 						sort.Strings(lines)
 						return core.DumpNodes(sim), lines

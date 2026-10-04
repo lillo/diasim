@@ -62,6 +62,9 @@ const (
 	KindViolation           // Node breaks the semantics of an output kind; Text = what
 	KindStopRequest         // Node requests the end of the run
 	KindMark                // a phase marker of the scenario; Name = label
+	KindRun                 // the run's configuration (Text), the first record
+	KindSchedule            // a failure the simulator scheduled: Name = NODE_CRASH, ..., At = its time, Node or From/To
+	KindDivergence          // a replayed run diverges from the recorded one; Text = how
 	numKinds
 )
 
@@ -70,6 +73,7 @@ var kindNames = [numKinds]string{
 	"NODE_BYZANTINE", "MSG_SEND", "MSG_SCHED", "MSG_DELIVER", "MSG_DROP",
 	"PAYLOAD_MUTATED", "BYZ_SEND", "TIMER_SET", "TIMER_FIRE", "TIMER_DISCARD",
 	"LINK_FAIL", "LINK_RECOVER", "OUTPUT", "NOTE", "VIOLATION", "STOP_REQUEST", "MARK",
+	"RUN", "SCHEDULE", "DIVERGENCE",
 }
 
 func (k Kind) String() string {
@@ -203,6 +207,14 @@ func (r *Record) Details() string {
 		return "stop requested"
 	case KindMark:
 		return r.Name
+	case KindRun, KindDivergence:
+		return r.Text
+	case KindSchedule:
+		switch r.Name {
+		case "LINK_FAIL", "LINK_RECOVER":
+			return fmt.Sprintf("%s link=%s->%s at=%d", r.Name, r.From, r.To, r.At)
+		}
+		return fmt.Sprintf("%s node=%s at=%d", r.Name, r.Node, r.At)
 	}
 	return ""
 }
@@ -354,6 +366,21 @@ func (l *Logger) violation(c cause, t int64, text string) {
 
 func (l *Logger) stopRequest(c cause, t int64) {
 	l.emit(Record{Time: t, Kind: KindStopRequest, Level: LevelInfo, Node: c.node, Event: c.event})
+}
+
+func (l *Logger) run(header string) {
+	l.emit(Record{Kind: KindRun, Level: LevelInfo, Text: header})
+}
+
+func (l *Logger) schedule(ev *event) {
+	l.emit(Record{Kind: KindSchedule, Level: LevelDebug, Name: string(ev.Type), At: ev.Time,
+		Node: ev.NodeID, From: ev.LinkFrom, To: ev.LinkTo})
+}
+
+// divergence records how a replayed run diverges; c is empty when it is
+// found at the end of the run.
+func (l *Logger) divergence(c cause, t int64, why string) {
+	l.emit(Record{Time: t, Kind: KindDivergence, Level: LevelWarn, Node: c.node, Event: c.event, Text: why})
 }
 
 func (l *Logger) mark(t int64, label string) {

@@ -47,6 +47,10 @@ func (s *Simulator) runSequential() int {
 		if s.beyondHorizon(s.queue.Peek().Time) {
 			break
 		}
+		if s.replay != nil && s.replay.diverged.Load() {
+			stopped = "divergence from the replayed run"
+			break
+		}
 		// The stop conditions are evaluated after each instant.
 		if s.stopChecks() && s.steps > 0 && s.queue.Peek().Time > s.time {
 			if stopped = s.shouldStop(); stopped != "" {
@@ -73,6 +77,7 @@ func (s *Simulator) runSequential() int {
 		}
 	}
 
+	s.endReplay()
 	s.log.simEnd(s.time, s.steps, stopped)
 	return s.steps
 }

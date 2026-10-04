@@ -72,6 +72,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=parallel nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=14   DEBUG MSG_SCHED      N0         to=N1 deliverAt=22 payload=BRACHA_READY(x)
 t=14   DEBUG MSG_SCHED      N0         to=N6 deliverAt=24 payload=BRACHA_READY(x)

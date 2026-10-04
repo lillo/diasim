@@ -105,6 +105,8 @@ type committer struct {
 	// schedule queues an event created by the commit (a message to deliver
 	// or a timer to fire); the engine routes it.
 	schedule func(ev *event)
+	// replay, if set, gives the recorded delays instead of the delay model.
+	replay *replayer
 }
 
 // commitNodeEvent logs the outcome of a start, message or tick event of node
@@ -183,7 +185,19 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			}
 			n.linkSent[to]++
 			link := n.linkSent[to]
-			delay := c.delay.Delay(from, to, a.Payload)
+			var delay int64
+			if c.replay != nil {
+				d, why := c.replay.delay(from, to, link, a.Payload)
+				if why != "" {
+					if c.replay.diverge(why) {
+						c.log.divergence(cs, t, why)
+					}
+					continue
+				}
+				delay = d
+			} else {
+				delay = c.delay.Delay(from, to, a.Payload)
+			}
 			if delay < 1 {
 				delay = 1
 			}

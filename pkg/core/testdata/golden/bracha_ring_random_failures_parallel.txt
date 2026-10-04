@@ -62,6 +62,12 @@ t=0    DEBUG MSG_SEND       N0         to=N1 payload=BRACHA_ECHO(x)
 t=0    DEBUG MSG_SEND       N0         to=N1 payload=BRACHA_SEND(x)
 t=0    DEBUG MSG_SEND       N0         to=N6 payload=BRACHA_ECHO(x)
 t=0    DEBUG MSG_SEND       N0         to=N6 payload=BRACHA_SEND(x)
+t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=5
+t=0    DEBUG SCHEDULE       N0         NODE_RECOVER node=N0 at=45
+t=0    DEBUG SCHEDULE       N1         NODE_CRASH node=N1 at=5
+t=0    DEBUG SCHEDULE       N1         NODE_RECOVER node=N1 at=22
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_FAIL link=N0->N1 at=11
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_RECOVER link=N0->N1 at=44
 t=0    INFO  NODE_START     N0         node initialised
 t=0    INFO  NODE_START     N1         node initialised
 t=0    INFO  NODE_START     N2         node initialised
@@ -69,6 +75,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=parallel nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=11   WARN  LINK_FAIL      SIMULATOR  link=N0->N1 failed
 t=14   WARN  MSG_DROP       N0         from=N6 reason=node crashed

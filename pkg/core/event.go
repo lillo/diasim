@@ -11,7 +11,7 @@ const (
 	evMessage     eventType = "MESSAGE"
 	evTick        eventType = "TICK"
 	evStart       eventType = "START"
-	evCrash       eventType = "CRASH"
+	evCrash       eventType = "NODE_CRASH"
 	evLinkFail    eventType = "LINK_FAIL"
 	evLinkRecover eventType = "LINK_RECOVER"
 	evNodeRecover eventType = "NODE_RECOVER"

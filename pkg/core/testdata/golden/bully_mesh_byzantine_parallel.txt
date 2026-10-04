@@ -156,6 +156,7 @@ t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
 t=0    INFO  OUTPUT         N6         leader=N6
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=parallel nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    WARN  BYZ_SEND       N5         to=N6 payload=ELECTION(from=N5,pri=5) (adversary-controlled)
 t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine

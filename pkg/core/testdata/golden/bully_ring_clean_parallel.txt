@@ -108,6 +108,7 @@ t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
 t=0    INFO  OUTPUT         N6         leader=N6
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=parallel nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=1    DEBUG MSG_SCHED      N2         to=N1 deliverAt=4 payload=ANSWER(from=N2,pri=2)
 t=1    DEBUG MSG_SCHED      N5         to=N4 deliverAt=6 payload=ANSWER(from=N5,pri=5)

@@ -63,6 +63,7 @@ node N6 status=ALIVE byzantine=false restarts=0
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 2
 --- trace
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    INFO  NODE_START     N0         node initialised

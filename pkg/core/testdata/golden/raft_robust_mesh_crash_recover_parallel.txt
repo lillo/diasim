@@ -81,6 +81,10 @@ node N6 status=ALIVE byzantine=false restarts=1
   raft_nodeIndex = 6
   raft_votedFor = N1
 --- trace
+t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=25
+t=0    DEBUG SCHEDULE       N0         NODE_RECOVER node=N0 at=90
+t=0    DEBUG SCHEDULE       N6         NODE_CRASH node=N6 at=4
+t=0    DEBUG SCHEDULE       N6         NODE_RECOVER node=N6 at=30
 t=0    DEBUG TIMER_SET      N0         fireAt=15 timer=election
 t=0    DEBUG TIMER_SET      N1         fireAt=20 timer=election
 t=0    DEBUG TIMER_SET      N2         fireAt=25 timer=election
@@ -95,6 +99,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=parallel nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=100  DEBUG MSG_SCHED      N0         to=N1 deliverAt=108 payload=LogResp(follower=N0,term=2,ack=0,ok=true)
 t=100  DEBUG MSG_SCHED      N2         to=N1 deliverAt=104 payload=LogResp(follower=N2,term=2,ack=2,ok=true)

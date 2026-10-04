@@ -219,6 +219,17 @@ func describe(r core.Record, sched map[core.MsgID]core.Record) string {
 		return "requests the end of the run"
 	case core.KindMark:
 		return "── " + r.Name + " ──"
+	case core.KindRun:
+		return "run: " + r.Text
+	case core.KindSchedule:
+		what := map[string]string{"NODE_CRASH": "crash of", "NODE_RECOVER": "recovery of",
+			"LINK_FAIL": "failure of link", "LINK_RECOVER": "recovery of link"}[r.Name]
+		if r.Node != "" {
+			return fmt.Sprintf("scheduled: %s %s at t=%d", what, r.Node, r.At)
+		}
+		return fmt.Sprintf("scheduled: %s %s→%s at t=%d", what, r.From, r.To, r.At)
+	case core.KindDivergence:
+		return "⚠ DIVERGENCE: " + r.Text
 	}
 	return strings.TrimSpace(r.Kind.String() + " " + r.Details())
 }

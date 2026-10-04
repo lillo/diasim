@@ -58,7 +58,12 @@ type SimConfig struct {
 	StopWhen func(*Simulator) bool
 	// Marks are phase markers of the scenario (start of the warm-up, of an
 	// attack, ...), recorded in the trace at their time.
-	Marks     []Mark
+	Marks []Mark
+	// Replay, if set, takes the simulator's decisions from a recorded run
+	// (DecisionsFrom): the delay of every message, the failure schedule and
+	// the Byzantine nodes. Failures, ScheduledCrashes, ScheduledRecoveries
+	// and the choice of Byzantine nodes in the configuration are ignored.
+	Replay    *Decisions
 	BatchSize int
 	Mode      ExecutionMode
 	// MaxSteps limits the total number of events processed. If > 0, the
@@ -92,6 +97,7 @@ type Simulator struct {
 	failed map[[2]NodeID]bool
 	log    *Logger
 	commit *committer // commit phase of the sequential engine
+	replay *replayer  // nil unless SimConfig.Replay
 }
 
 func New(cfg SimConfig) *Simulator {
@@ -123,12 +129,18 @@ func New(cfg SimConfig) *Simulator {
 		log:    newLogger(out, cfg.LogLevel, !cfg.DiscardTrace, cfg.Trace),
 	}
 
+	if cfg.Replay != nil {
+		s.replay = &replayer{d: cfg.Replay}
+	}
+	s.log.run(s.runHeader())
+
 	for _, id := range cfg.Nodes {
 		s.nodes[id] = newNode(id, cfg.Topology, nil)
 	}
 	s.commit = &committer{
 		log: s.log, topo: cfg.Topology, delay: cfg.Delay, failed: s.failed,
 		rng: rng, checkPayloads: cfg.CheckPayloadIsolation, schedule: s.queue.Push,
+		replay: s.replay,
 	}
 	if cfg.Byzantine != nil {
 		s.commit.adversary = cfg.Byzantine.Adversary
@@ -137,23 +149,16 @@ func New(cfg SimConfig) *Simulator {
 		s.pushEvent(&event{Time: 0, Type: evStart, NodeID: id})
 	}
 
-	if cfg.Failures != nil {
-		s.scheduleProbabilisticFailures(cfg.Failures)
-	}
-
-	if cfg.Byzantine != nil {
-		s.markByzantineNodes(cfg.Byzantine)
-	}
-
-	// Scheduled crashes and recoveries are queued in node-ID order: iterating
-	// the maps directly would make the sequence numbers of simultaneous
-	// events depend on Go's randomized map iteration.
-	for _, id := range sortedNodeIDs(cfg.ScheduledCrashes) {
-		s.pushEvent(&event{Time: cfg.ScheduledCrashes[id], Type: evCrash, NodeID: id})
-	}
-
-	for _, id := range sortedNodeIDs(cfg.ScheduledRecoveries) {
-		s.pushEvent(&event{Time: cfg.ScheduledRecoveries[id], Type: evNodeRecover, NodeID: id})
+	if cfg.Replay != nil {
+		s.replaySchedule(cfg.Replay)
+	} else {
+		if cfg.Failures != nil {
+			s.scheduleProbabilisticFailures(cfg.Failures)
+		}
+		if cfg.Byzantine != nil {
+			s.markByzantineNodes(cfg.Byzantine)
+		}
+		s.scheduleFailures(cfg)
 	}
 
 	for _, m := range cfg.Marks {
@@ -161,6 +166,39 @@ func New(cfg SimConfig) *Simulator {
 	}
 
 	return s
+}
+
+// scheduleFailures queues the crashes and recoveries of the configuration,
+// in node-ID order: iterating the maps directly would make the sequence
+// numbers of simultaneous events depend on Go's randomized map iteration.
+func (s *Simulator) scheduleFailures(cfg SimConfig) {
+	for _, id := range sortedNodeIDs(cfg.ScheduledCrashes) {
+		s.scheduleFailure(&event{Time: cfg.ScheduledCrashes[id], Type: evCrash, NodeID: id})
+	}
+	for _, id := range sortedNodeIDs(cfg.ScheduledRecoveries) {
+		s.scheduleFailure(&event{Time: cfg.ScheduledRecoveries[id], Type: evNodeRecover, NodeID: id})
+	}
+}
+
+// scheduleFailure queues a failure or recovery and records it in the trace,
+// where it is a decision of the run (see replay.go).
+func (s *Simulator) scheduleFailure(ev *event) {
+	s.pushEvent(ev)
+	s.log.schedule(ev)
+}
+
+// replaySchedule takes the Byzantine nodes and the failure schedule from a
+// recorded run, in the recorded order.
+func (s *Simulator) replaySchedule(d *Decisions) {
+	for _, id := range d.Byzantine {
+		if n, ok := s.nodes[id]; ok {
+			n.byzantine = true
+			s.log.nodeByzantine(0, id)
+		}
+	}
+	for _, f := range d.Schedule {
+		s.scheduleFailure(&event{Time: f.Time, Type: eventType(f.Kind), NodeID: f.Node, LinkFrom: f.From, LinkTo: f.To})
+	}
 }
 
 // Mark is a phase marker of the scenario.
@@ -235,8 +273,8 @@ func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
 			id := ids[i]
 			crashAt := firstAt + s.rng.Int63n(10) + 1
 			recoverAt := crashAt + randDuration()
-			s.pushEvent(&event{Time: crashAt, Type: evCrash, NodeID: id})
-			s.pushEvent(&event{Time: recoverAt, Type: evNodeRecover, NodeID: id})
+			s.scheduleFailure(&event{Time: crashAt, Type: evCrash, NodeID: id})
+			s.scheduleFailure(&event{Time: recoverAt, Type: evNodeRecover, NodeID: id})
 		}
 	}
 
@@ -261,8 +299,8 @@ func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
 			e := edges[i]
 			failAt := firstAt + s.rng.Int63n(10) + 1
 			recoverAt := failAt + randDuration()
-			s.pushEvent(&event{Time: failAt, Type: evLinkFail, LinkFrom: e.from, LinkTo: e.to})
-			s.pushEvent(&event{Time: recoverAt, Type: evLinkRecover, LinkFrom: e.from, LinkTo: e.to})
+			s.scheduleFailure(&event{Time: failAt, Type: evLinkFail, LinkFrom: e.from, LinkTo: e.to})
+			s.scheduleFailure(&event{Time: recoverAt, Type: evLinkRecover, LinkFrom: e.from, LinkTo: e.to})
 		}
 	}
 }

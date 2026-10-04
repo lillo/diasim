@@ -74,6 +74,9 @@ node N6 status=ALIVE byzantine=false restarts=0
   bully_replicatedVals = [v1 v3 v2]
   bully_valuesInjected = false
 --- trace
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
+t=0    DEBUG SCHEDULE       N1         NODE_CRASH node=N1 at=3
+t=0    DEBUG SCHEDULE       N2         NODE_CRASH node=N2 at=3
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    INFO  NODE_START     N0         node initialised
 t=0    DEBUG TIMER_SET      N0         fireAt=33 timer=electionWait

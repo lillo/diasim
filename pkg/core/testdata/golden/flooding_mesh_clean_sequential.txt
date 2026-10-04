@@ -28,6 +28,7 @@ node N6 status=ALIVE byzantine=false restarts=0
   flood_received = true
   flood_value = x
 --- trace
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    INFO  NODE_START     N0         node initialised
 t=0    INFO  OUTPUT         N0         deliver=x

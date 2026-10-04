@@ -112,6 +112,18 @@ t=0    DEBUG MSG_SEND       N6         to=N2 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N3 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N4 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N5 payload=FLOOD_HELLO
+t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=5
+t=0    DEBUG SCHEDULE       N0         NODE_RECOVER node=N0 at=45
+t=0    DEBUG SCHEDULE       N1         NODE_CRASH node=N1 at=5
+t=0    DEBUG SCHEDULE       N1         NODE_RECOVER node=N1 at=22
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_FAIL link=N0->N6 at=9
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_FAIL link=N1->N0 at=3
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_FAIL link=N5->N0 at=6
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_FAIL link=N6->N5 at=8
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_RECOVER link=N0->N6 at=25
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_RECOVER link=N1->N0 at=41
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_RECOVER link=N5->N0 at=36
+t=0    DEBUG SCHEDULE       SIMULATOR  LINK_RECOVER link=N6->N5 at=14
 t=0    DEBUG TIMER_SET      N0         fireAt=5 timer=retry
 t=0    INFO  NODE_START     N0         node initialised
 t=0    INFO  NODE_START     N1         node initialised
@@ -121,6 +133,7 @@ t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
 t=0    INFO  OUTPUT         N0         deliver=x
+t=0    INFO  RUN            SIMULATOR  seed=3 mode=parallel nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=1    INFO  MSG_DELIVER    N0         from=N1 payload=FLOOD_HELLO
 t=1    INFO  MSG_DELIVER    N0         from=N4 payload=FLOOD_HELLO
