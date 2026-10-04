@@ -19,10 +19,10 @@ type Node struct {
 	restartCount uint64
 	state        map[string]any
 	topology     TopologyReader
-	runtime      ActionBuffer
+	runtime      actionBuffer
 }
 
-func NewNode(id NodeID, topo TopologyReader, buf ActionBuffer) *Node {
+func newNode(id NodeID, topo TopologyReader, buf actionBuffer) *Node {
 	return &Node{
 		id:       id,
 		status:   StatusAlive,
@@ -36,7 +36,7 @@ func (n *Node) ID() NodeID { return n.id }
 
 func (n *Node) Status() NodeStatus { return n.status }
 
-func (n *Node) SetStatus(s NodeStatus) { n.status = s }
+func (n *Node) setStatus(s NodeStatus) { n.status = s }
 
 // RestartCount returns how many times the node has recovered from a crash.
 func (n *Node) RestartCount() uint64 { return n.restartCount }
@@ -46,12 +46,12 @@ func (n *Node) RestartCount() uint64 { return n.restartCount }
 func (n *Node) restart() {
 	n.status = StatusAlive
 	n.restartCount++
-	n.ResetState()
+	n.resetState()
 }
 
 func (n *Node) IsByzantine() bool { return n.byzantine }
 
-func (n *Node) SetByzantine(b bool) { n.byzantine = b }
+func (n *Node) setByzantine(b bool) { n.byzantine = b }
 
 func (n *Node) Neighbors() []NodeID { return n.topology.Neighbors(n.id) }
 
@@ -64,7 +64,7 @@ func (n *Node) Get(key string) (any, bool) {
 
 func (n *Node) Set(key string, value any) { n.state[key] = value }
 
-func (n *Node) ResetState() { n.state = make(map[string]any) }
+func (n *Node) resetState() { n.state = make(map[string]any) }
 
 // Send records the intention to send payload to a neighbor. The payload must
 // be treated as immutable from now on, by the sender and by the receivers:
@@ -94,6 +94,6 @@ type TopologyReader interface {
 	HasEdge(from, to NodeID) bool
 }
 
-type ActionBuffer interface {
+type actionBuffer interface {
 	AddAction(a Action)
 }

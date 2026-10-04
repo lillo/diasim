@@ -2,7 +2,6 @@ package core
 
 import (
 	"math"
-	"math/rand"
 	"sync"
 )
 
@@ -11,7 +10,7 @@ import (
 // The receiver drains the entire queue at once during barrier phase 1.
 type unboundedInbox struct {
 	mu    sync.Mutex
-	items []*Event
+	items []*event
 }
 
 func newUnboundedInbox() *unboundedInbox {
@@ -19,14 +18,14 @@ func newUnboundedInbox() *unboundedInbox {
 }
 
 // send appends an event to the queue. Never blocks.
-func (u *unboundedInbox) send(ev *Event) {
+func (u *unboundedInbox) send(ev *event) {
 	u.mu.Lock()
 	u.items = append(u.items, ev)
 	u.mu.Unlock()
 }
 
 // drainAll removes and returns all queued events. The caller owns the slice.
-func (u *unboundedInbox) drainAll() []*Event {
+func (u *unboundedInbox) drainAll() []*event {
 	u.mu.Lock()
 	items := u.items
 	u.items = nil
@@ -38,7 +37,7 @@ func (u *unboundedInbox) drainAll() []*Event {
 // Each LP runs on its own goroutine, owns a local event queue, and
 // communicates with other LPs exclusively through unbounded inbox queues.
 // Synchronization with the coordinator happens via barrier channels.
-type LogicalProcess struct {
+type logicalProcess struct {
 	id        NodeID
 	node      *Node
 	clock     int64
@@ -51,7 +50,7 @@ type LogicalProcess struct {
 
 	// localQueue holds events owned by this LP: timers, start events,
 	// crash/recover events, and messages drained from inboxes.
-	localQueue *EventQueue
+	localQueue *eventQueue
 
 	// inbox: one unbounded queue per incoming neighbor.
 	// Other LPs deposit messages here; this LP drains them at the
@@ -68,9 +67,8 @@ type LogicalProcess struct {
 	lbtsCh   <-chan int64    // coordinator → LP: computed global LBTS
 	doneCh   chan<- struct{} // LP → coordinator: cycle processing complete
 
-	// Byzantine support.
-	adversary ByzantineAdversary
-	rng       *rand.Rand
+	// commit carries out the commit phase of this LP's node events.
+	commit *committer
 
 	// checkPayloads mirrors SimConfig.CheckPayloadIsolation.
 	checkPayloads bool
@@ -87,7 +85,7 @@ type LogicalProcess struct {
 	seq int64
 }
 
-func (lp *LogicalProcess) nextSeq() int64 {
+func (lp *logicalProcess) nextSeq() int64 {
 	lp.seq++
 	return lp.seq
 }
@@ -109,8 +107,8 @@ func newLogicalProcess(
 	topo TopologyReader,
 	log *Logger,
 	lookahead map[NodeID]int64,
-) *LogicalProcess {
-	return &LogicalProcess{
+) *logicalProcess {
+	lp := &logicalProcess{
 		id:         id,
 		node:       node,
 		algo:       algo,
@@ -119,10 +117,12 @@ func newLogicalProcess(
 		log:        log,
 		failed:     make(map[[2]NodeID]bool),
 		lookahead:  lookahead,
-		localQueue: NewEventQueue(),
+		localQueue: newEventQueue(),
 		inbox:      make(map[NodeID]*unboundedInbox),
 		outbox:     make(map[NodeID]*unboundedInbox),
 	}
+	lp.commit = &committer{log: log, topo: topo, delay: delay, failed: lp.failed, schedule: lp.schedule}
+	return lp
 }
 
 // run is the main loop executed by each LP goroutine.
@@ -136,7 +136,7 @@ func newLogicalProcess(
 //
 // The loop terminates when the coordinator broadcasts a termination signal
 // (LBTS == math.MaxInt64), meaning all LPs have no more events.
-func (lp *LogicalProcess) run(wg *sync.WaitGroup) {
+func (lp *logicalProcess) run(wg *sync.WaitGroup) {
 	defer wg.Done()
 
 	for {
@@ -194,7 +194,7 @@ func (lp *LogicalProcess) run(wg *sync.WaitGroup) {
 
 // drainInbox reads all available messages from every inbox channel
 // (non-blocking) and pushes them into the local event queue.
-func (lp *LogicalProcess) drainInbox() {
+func (lp *logicalProcess) drainInbox() {
 	for _, ub := range lp.inbox {
 		for _, ev := range ub.drainAll() {
 			lp.localQueue.Push(ev)
@@ -205,21 +205,21 @@ func (lp *LogicalProcess) drainInbox() {
 // nextEventTime returns the timestamp of the next event in the local queue,
 // or math.MaxInt64 if the queue is empty.
 // Events after the horizon (SimConfig.MaxTime) count as no event.
-func (lp *LogicalProcess) nextEventTime() int64 {
+func (lp *logicalProcess) nextEventTime() int64 {
 	if lp.localQueue.Len() == 0 || lp.beyondHorizon(lp.localQueue.Peek().Time) {
 		return math.MaxInt64
 	}
 	return lp.localQueue.Peek().Time
 }
 
-func (lp *LogicalProcess) beyondHorizon(t int64) bool {
+func (lp *logicalProcess) beyondHorizon(t int64) bool {
 	return lp.maxTime > 0 && t > lp.maxTime
 }
 
 // minLookahead returns the minimum lookahead across all outgoing links
 // of this LP. This is the tightest guarantee this LP can make about the
 // timestamp of its future messages.
-func (lp *LogicalProcess) minLookahead() int64 {
+func (lp *logicalProcess) minLookahead() int64 {
 	minLA := int64(math.MaxInt64)
 	for _, la := range lp.lookahead {
 		if la < minLA {
@@ -233,167 +233,51 @@ func (lp *LogicalProcess) minLookahead() int64 {
 	return minLA
 }
 
-// processEvent dispatches a single event to the appropriate algorithm
-// handler and applies the resulting actions locally.
-func (lp *LogicalProcess) processEvent(ev *Event) {
+// processEvent runs one event of this LP. Node events go through the
+// semantics shared with the sequential engine (runHandler, committer).
+func (lp *logicalProcess) processEvent(ev *event) {
 	switch ev.Type {
 
-	case EventCrash:
-		lp.node.SetStatus(StatusCrashed)
+	case evCrash:
+		lp.node.setStatus(StatusCrashed)
 		lp.log.nodeCrash(lp.clock, lp.id)
 
-	case EventNodeRecover:
+	case evNodeRecover:
 		// Recovering a node that is not crashed is a no-op.
-		if lp.node.Status() != StatusCrashed {
+		if lp.node.status != StatusCrashed {
 			return
 		}
-		// Clean restart: empty state, restart count incremented; timers set
-		// before the crash are discarded when they come due.
-		lp.node.restart()
 		lp.log.nodeRecover(lp.clock, lp.id)
-		buf := &runtimeBuffer{}
-		lp.node.runtime = buf
-		lp.algo.OnStart(lp.node)
-		lp.log.nodeStart(lp.clock, lp.id)
-		lp.applyActions(buf.actions)
+		actions := restartNode(lp.algo, lp.node)
+		lp.commit.commitNodeEvent(lp.clock, lp.node, evStart, nil, actions, "")
 
-	case EventLinkFail:
+	case evLinkFail:
 		lp.failed[[2]NodeID{ev.LinkFrom, ev.LinkTo}] = true
 		lp.log.linkFail(lp.clock, ev.LinkFrom, ev.LinkTo)
 
-	case EventLinkRecover:
+	case evLinkRecover:
 		delete(lp.failed, [2]NodeID{ev.LinkFrom, ev.LinkTo})
 		lp.log.linkRecover(lp.clock, ev.LinkFrom, ev.LinkTo)
 
-	case EventStart:
-		if lp.node.Status() == StatusCrashed {
-			return
-		}
-		buf := &runtimeBuffer{}
-		lp.node.runtime = buf
-		lp.algo.OnStart(lp.node)
-		lp.log.nodeStart(lp.clock, lp.id)
-		lp.applyActions(buf.actions)
-
-	case EventMessage:
-		if lp.node.Status() == StatusCrashed {
-			if ev.Msg != nil {
-				lp.log.msgDropped(lp.clock, ev.Msg.From, ev.Msg.To, "node crashed")
-			}
-			return
-		}
-		buf := &runtimeBuffer{}
-		lp.node.runtime = buf
-		if lp.checkPayloads {
-			checkPayload(lp.log, lp.clock, ev.Msg, "modified after send")
-			lp.algo.OnMessage(lp.node, *ev.Msg)
-			checkPayload(lp.log, lp.clock, ev.Msg, "modified by receiver")
-		} else {
-			lp.algo.OnMessage(lp.node, *ev.Msg)
-		}
-		lp.log.msgDeliver(lp.clock, ev.Msg.From, ev.Msg.To, ev.Msg.Payload)
-		lp.applyActions(buf.actions)
-
-	case EventTick:
-		if lp.node.Status() == StatusCrashed {
-			lp.log.timerDiscarded(lp.clock, lp.id, "node crashed")
-			return
-		}
-		if ev.RestartCount != lp.node.RestartCount() {
-			lp.log.timerDiscarded(lp.clock, lp.id, "set before restart")
-			return
-		}
-		buf := &runtimeBuffer{}
-		lp.node.runtime = buf
-		lp.algo.OnTick(lp.node)
-		lp.log.timerFire(lp.clock, lp.id)
-		lp.applyActions(buf.actions)
+	case evStart, evMessage, evTick:
+		actions, discarded := runHandler(lp.algo, lp.node, ev, lp.checkPayloads, lp.log)
+		lp.commit.commitNodeEvent(lp.clock, lp.node, ev.Type, ev.Msg, actions, discarded)
 	}
 }
 
-// applyActions is the local commit phase. It processes the actions produced
-// by the algorithm handler:
-//   - ActionSend: creates a message event and deposits it in the outbox
-//     channel of the destination LP. The message will be picked up by the
-//     destination LP at the start of the next barrier cycle (drainInbox).
-//   - ActionSetTimer: inserts a tick event directly into this LP's local queue.
-func (lp *LogicalProcess) applyActions(actions []Action) {
-	// Intercept actions from Byzantine nodes.
-	if lp.node.IsByzantine() && lp.adversary != nil {
-		neighbors := lp.topo.Neighbors(lp.id)
-		var intercepted []Action
-		for _, a := range actions {
-			if a.Type == ActionSend {
-				modified := lp.adversary.InterceptSend(lp.id, a, neighbors, lp.rng)
-				for _, ma := range modified {
-					lp.log.byzantineSend(lp.clock, lp.id, ma.SendTo, ma.Payload)
-				}
-				intercepted = append(intercepted, modified...)
-			} else {
-				intercepted = append(intercepted, a)
-			}
+// schedule routes an event created by this LP's commit: a message goes to
+// the inbox of the destination LP, which drains it at the next barrier
+// cycle; a timer goes to the local queue. Events are numbered per LP and
+// carry their origin, which makes the order of simultaneous events
+// deterministic regardless of the order in which inboxes are drained.
+func (lp *logicalProcess) schedule(ev *event) {
+	ev.SeqNum = lp.nextSeq()
+	ev.Origin = lp.id
+	if ev.Type == evMessage {
+		if ub, ok := lp.outbox[ev.NodeID]; ok {
+			ub.send(ev)
 		}
-		actions = intercepted
+		return
 	}
-
-	for _, a := range actions {
-		switch a.Type {
-
-		case ActionSend:
-			to := a.SendTo
-			lp.log.msgSend(lp.clock, lp.id, to, a.Payload)
-
-			// Check topology.
-			if !lp.topo.HasEdge(lp.id, to) {
-				lp.log.msgDropped(lp.clock, lp.id, to, "not a neighbor")
-				continue
-			}
-
-			// Check link failure.
-			if lp.failed[[2]NodeID{lp.id, to}] {
-				lp.log.msgDropped(lp.clock, lp.id, to, "link failed")
-				continue
-			}
-
-			delay := lp.delay.Delay(lp.id, to, a.Payload)
-			if delay < 1 {
-				delay = 1
-			}
-			deliverAt := lp.clock + delay
-
-			msg := &Message{From: lp.id, To: to, Payload: a.Payload}
-			if lp.checkPayloads {
-				msg.fingerprint = payloadFingerprint(a.Payload)
-			}
-			ev := &Event{
-				Time:   deliverAt,
-				Type:   EventMessage,
-				NodeID: to,
-				SeqNum: lp.nextSeq(),
-				Origin: lp.id,
-				Msg:    msg,
-			}
-			lp.log.msgScheduled(lp.clock, lp.id, to, deliverAt, a.Payload)
-
-			// Deposit into destination LP's inbox queue (never blocks).
-			if ub, ok := lp.outbox[to]; ok {
-				ub.send(ev)
-			}
-
-		case ActionSetTimer:
-			fireAt := lp.clock + a.Delay
-			if a.Delay < 1 {
-				fireAt = lp.clock + 1
-			}
-			lp.localQueue.Push(&Event{
-				Time:         fireAt,
-				Type:         EventTick,
-				NodeID:       lp.id,
-				SeqNum:       lp.nextSeq(),
-				Origin:       lp.id,
-				RestartCount: lp.node.RestartCount(),
-			})
-			lp.log.timerSet(lp.clock, lp.id, fireAt)
-		}
-	}
+	lp.localQueue.Push(ev)
 }

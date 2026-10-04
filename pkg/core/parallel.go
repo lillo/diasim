@@ -30,7 +30,7 @@ func (s *Simulator) runParallel() int {
 	lookaheadTable := computeLookahead(s.cfg.Delay, s.cfg.Topology, s.cfg.Nodes)
 
 	// ── Create LPs ────────────────────────────────────────────────────────
-	lps := make(map[NodeID]*LogicalProcess, numNodes)
+	lps := make(map[NodeID]*logicalProcess, numNodes)
 	for i, id := range s.cfg.Nodes {
 		// Per-LP lookahead: only the outgoing links of this node.
 		lpLA := make(map[NodeID]int64)
@@ -63,14 +63,15 @@ func (s *Simulator) runParallel() int {
 			lpLA,
 		)
 		lp.checkPayloads = s.cfg.CheckPayloadIsolation
+		lp.commit.checkPayloads = s.cfg.CheckPayloadIsolation
 		lp.maxTime = s.cfg.MaxTime
 		// Byzantine adversary: each LP gets its own RNG (not goroutine-safe
 		// to share), derived from the seed and the LP index with an offset
 		// distinct from the delay streams. To be replaced by the
 		// per-component streams of roadmap item C2.
 		if s.cfg.Byzantine != nil && s.cfg.Byzantine.Adversary != nil {
-			lp.adversary = s.cfg.Byzantine.Adversary
-			lp.rng = rand.New(rand.NewSource(s.cfg.Seed + int64(numNodes) + int64(i) + 1))
+			lp.commit.adversary = s.cfg.Byzantine.Adversary
+			lp.commit.rng = rand.New(rand.NewSource(s.cfg.Seed + int64(numNodes) + int64(i) + 1))
 		}
 		lps[id] = lp
 	}
@@ -98,7 +99,7 @@ func (s *Simulator) runParallel() int {
 		targetID := ev.NodeID
 		// Link failure events use LinkFrom as the owning LP (the LP whose
 		// outgoing link is affected).
-		if ev.Type == EventLinkFail || ev.Type == EventLinkRecover {
+		if ev.Type == evLinkFail || ev.Type == evLinkRecover {
 			targetID = ev.LinkFrom
 		}
 		if lp, ok := lps[targetID]; ok {
