@@ -139,7 +139,7 @@ func describeStep(s []core.Record, f Filter) []string {
 		}
 	}
 	for i, r := range s {
-		if r.Level < f.MinLevel && i > 0 {
+		if r.Level < f.MinLevel {
 			continue
 		}
 		if f.Msg.From != "" && i > 0 && r.MsgID() != f.Msg {

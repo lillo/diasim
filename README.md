@@ -27,6 +27,7 @@ experiments.
 - [Configuring a simulation](#configuring-a-simulation)
 - [Execution modes: sequential and parallel](#execution-modes-sequential-and-parallel)
 - [Failure injection](#failure-injection)
+- [Traces, debugging and replay](#traces-debugging-and-replay)
 - [Algorithms included](#algorithms-included)
 - [Benchmarks and reproducing the data](#benchmarks-and-reproducing-the-data)
 - [Tests](#tests)
@@ -61,6 +62,7 @@ pkg/core/          the simulator core
   state.go         Key[T]: typed state variables
   timer.go         Timer: named timers (Start, Every, Stop, Fired)
   inspect.go       what the simulator knows about nodes, for oracles
+  output.go        outputs (Deliver, Decide, Leader, ...), notes, stop requests
   types.go         NodeID, Message, Action
   delay.go         DelayModel; Fixed/PerLink/Seeded delays
   byzantine.go     ByzantineAdversary interface + four ready-made adversaries
@@ -70,9 +72,12 @@ pkg/core/          the simulator core
   sequential.go    sequential engine
   parallel.go      CMB-based parallel engine (barrier synchronization)
   lp.go            Logical Process, unbounded inbox, barrier loop
-  logger.go        structured, thread-safe logging
+  trace.go         the trace: typed records, sinks, text log
+  replay.go        decision record and replay
 
 pkg/topology/      topology graph: Ring, FullMesh, or custom (AddEdge/AddBiEdge)
+
+pkg/trace/         JSON Lines traces, a view grouped by step, filters
 
 examples/          algorithms implemented against the core
   flooding_naive/  flooding, no fault tolerance (baseline)
@@ -87,6 +92,7 @@ cmd/               runnable programs
   robustness/      broadcast robustness   -> robustness_results.csv
   comparison/      election comparison incl. raft_robust -> comparison_results.csv
   election_robustness/ Bully vs Raft election -> election_results.csv
+  trace/           shows a saved trace grouped by step, with filters
 
 thesis_figures.py  regenerates the thesis figure coordinates from the CSVs
 ```
@@ -190,6 +196,23 @@ election.Stop(n); heartbeat.Every(n, 5) // on becoming leader
 be modified in place by the sender or the receivers (`CheckPayloadIsolation`
 detects violations). A handler reads the payload with a type switch.
 
+**Outputs** are the observable facts a specification talks about: a delivery, a
+decision, the leader a node recognises. Declaring them, instead of leaving them
+in the state, makes them visible in the trace and to oracles and metrics, and
+lets the simulator check their semantics:
+
+```go
+n.Deliver(v)            // once per instance: a second delivery is a VIOLATION
+n.Decide(v)             // once per instance
+n.Output(core.Commit, v) // a sequence
+n.SetLeader(id)         // a current value (also Parent, Role, Estimate)
+n.EnterCS(); n.ExitCS() // a pair
+n.OutputFor("slot3", core.Decide, v) // one of several instances
+
+n.Note("votes=%d", k)   // a note in the trace, instead of fmt.Println
+n.RequestStop()         // with SimConfig.StopOnRequest
+```
+
 What a node cannot know — whether it is crashed or Byzantine, the event queue,
 another node's state — is not on the node. **Oracles** that check a run read it
 from the simulator, with the same state keys the algorithm uses:
@@ -197,6 +220,7 @@ from the simulator, with the same state keys the algorithm uses:
 ```go
 sim.Inspect(id)        // read-only view: term.Get(sim.Inspect(id))
 sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)
+sim.Outputs(id), core.OutputsOf[core.NodeID](sim, core.Leader), sim.Violations()
 ```
 
 ## Configuring a simulation
@@ -217,6 +241,10 @@ Everything is set through `SimConfig`:
 | `BatchSize` | events computed together per timestamp (sequential engine) |
 | `MaxSteps` | hard cap on processed events (sequential engine only) |
 | `MaxTime` | horizon: events after this logical time are not processed (both engines) |
+| `StopOnRequest`, `StopWhen` | end the run when every live node called `RequestStop`, or when a predicate holds |
+| `Marks` | phase markers (start of an attack, ...) recorded in the trace |
+| `Trace`, `DiscardTrace` | further trace destinations (e.g. a JSON Lines file); do not keep the trace in memory |
+| `Replay` | take the simulator's decisions from a recorded run |
 | `CheckPayloadIsolation` | debug check that payloads are not modified after sending |
 | `LogLevel` | `LevelDebug`, `LevelInfo`, `LevelWarn` |
 | `LogOutput` | where the streamed trace goes (`os.Stdout`, a file, `io.Discard`, …) |
@@ -276,6 +304,45 @@ Failures can be scheduled deterministically (`ScheduledCrashes` /
 `ScheduledRecoveries`, `Byzantine.FixedByzantineNodes`) or probabilistically
 (`FailureConfig`, `Byzantine.ByzantineNodeRate`); the seeded RNG keeps even the
 probabilistic schedules reproducible.
+
+## Traces, debugging and replay
+
+The trace is a sequence of typed records (`core.Record`): every send, delivery,
+drop, timer, failure, output and note, with its time and node. Every message
+has an ID (`N3#7`: the 7th message N3 sent), and every record says which node
+event caused it. The trace is kept in memory (`sim.Logger().Records()`, or
+`Entries()` as text), printed at `LogLevel` to `LogOutput`, and sent to any
+sink in `SimConfig.Trace`, such as a JSON Lines file:
+
+```go
+f, _ := os.Create("run.jsonl")
+w := trace.NewJSONWriter(f)
+sim := core.New(core.SimConfig{ /* ... */ Trace: []core.Sink{w}})
+sim.Run()
+w.Close()
+```
+
+`go run ./cmd/trace run.jsonl` shows it grouped by step — each event with
+everything it caused — and filters it by node, message, time window or level:
+
+```
+t=15    N0    timer election fires
+              send N0#3 → N3  VoteReq(cand=N0,term=1)  arrives t=18
+              ...
+t=19    N0    ← N3#1 from N3  VoteResp(voter=N3,term=1,ok=true)
+              output leader = N0
+t=20    N4    ✗ CRASH
+t=21    N4    ✗ N0#12 from N0 dropped: node crashed
+```
+
+**Replay.** The trace also records every decision the simulator makes on its
+own: the delay of each message, the failure schedule, the Byzantine nodes.
+`core.DecisionsFrom(records)` extracts them (also from a JSON file), and
+`SimConfig.Replay` runs again *the same execution* — with another seed,
+another delay model, in the other engine, or with a modified algorithm. If the
+algorithm no longer sends the recorded messages, the run stops and
+`sim.Divergence()` says where. The Byzantine adversary's choices are not yet
+replayed.
 
 ## Algorithms included
 
@@ -341,7 +408,12 @@ go test ./...
 - `pkg/core_test/semantics_test.go` — execution semantics: event order, crashed
   nodes run no code, clean restart, horizon, payload isolation.
 - `pkg/core_test/api_test.go` — the API for algorithm writers (state keys,
-  Broadcast/Multicast, timers, the simulator's view).
+  Broadcast/Multicast, timers, outputs, notes, stop conditions, marks, the
+  simulator's view).
+- `pkg/core/replay_test.go` — replay reproduces a run in both engines, also
+  from a JSON file, and detects divergences. `TestOutputsMatchState` checks
+  the examples' outputs against their state.
+- `pkg/trace/trace_test.go` — JSON round trip, the grouped view, filters.
 - `examples/flooding/flooding_test.go`, `pkg/core_test/parallel_test.go`,
   `pkg/core_test/byzantine_test.go` — examples under failures.
 
