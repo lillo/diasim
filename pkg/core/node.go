@@ -28,6 +28,7 @@ type Node struct {
 	// the network (never reset): the key of their delays.
 	linkSent map[NodeID]int64
 	state    map[string]any
+	stable   map[string]any // stable storage: survives crashes (NewStableKey)
 	timers   map[string]*timerState
 	topology TopologyReader
 	runtime  actionBuffer
@@ -71,8 +72,8 @@ func (n *Node) IsNeighbor(id NodeID) bool { return n.topology.HasEdge(n.id, id) 
 func (n *Node) Now() int64 { return n.now }
 
 // restart is a clean restart after a crash: the node is alive again, its
-// state and timers are cleared, and the timers it set before the crash
-// become stale.
+// state and timers are cleared (stable storage is kept), and the timers it
+// set before the crash become stale.
 func (n *Node) restart() {
 	n.crashed = false
 	n.restartCount++
@@ -83,6 +84,11 @@ func (n *Node) restart() {
 
 func (n *Node) lookup(key string) (any, bool) {
 	v, ok := n.state[key]
+	return v, ok
+}
+
+func (n *Node) lookupStable(key string) (any, bool) {
+	v, ok := n.stable[key]
 	return v, ok
 }
 

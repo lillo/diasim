@@ -31,6 +31,13 @@ func (v NodeView) lookup(key string) (any, bool) {
 	return v.n.lookup(key)
 }
 
+func (v NodeView) lookupStable(key string) (any, bool) {
+	if v.n == nil {
+		return nil, false
+	}
+	return v.n.lookupStable(key)
+}
+
 // IsCrashed reports whether node id is crashed now.
 func (s *Simulator) IsCrashed(id NodeID) bool {
 	n := s.nodes[id]

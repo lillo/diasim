@@ -33,6 +33,16 @@ func DumpNodes(s *Simulator) string {
 			}
 			fmt.Fprintf(&b, "  %s = %v\n", k, n.state[k])
 		}
+		skeys := make([]string, 0, len(n.stable))
+		for k := range n.stable {
+			skeys = append(skeys, k)
+		}
+		sort.Strings(skeys)
+		for _, k := range skeys {
+			if !isEmpty(n.stable[k]) {
+				fmt.Fprintf(&b, "  stable %s = %v\n", k, n.stable[k])
+			}
+		}
 	}
 	return b.String()
 }

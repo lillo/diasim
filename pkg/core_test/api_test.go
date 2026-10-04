@@ -645,3 +645,37 @@ func scheduleOf(sim *core.Simulator) string {
 	}
 	return b.String()
 }
+
+// ── Stable storage ───────────────────────────────────────────────────────────
+
+var (
+	durable  = core.NewStableKey[int]("durable")
+	journalS = core.NewStableKeyWith("journal", func() []string { return nil })
+)
+
+// TestStableKeys: stable variables survive a crash and the clean restart,
+// volatile ones do not; both read the same way, in both engines.
+func TestStableKeys(t *testing.T) {
+	for _, mode := range bothModes {
+		t.Run(string(mode), func(t *testing.T) {
+			j := &journal{}
+			algo := &scripted{start: func(n *core.Node) {
+				j.add(n, "durable=%d counter=%d journal=%v", durable.Get(n), counter.Get(n), journalS.Get(n))
+				durable.Set(n, durable.Get(n)+1)
+				counter.Set(n, counter.Get(n)+1)
+				journalS.Set(n, append(journalS.Get(n), fmt.Sprint("start@", n.Now())))
+			}}
+			sim := runScripted(mode, nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
+				c.ScheduledCrashes = map[core.NodeID]int64{"A": 5, "B": 5}
+				c.ScheduledRecoveries = map[core.NodeID]int64{"A": 10}
+			})
+			expect(t, "A", j.get("A"), []string{
+				"0:durable=0 counter=0 journal=[]",
+				"10:durable=1 counter=0 journal=[start@0]",
+			})
+			expect(t, "stable read by an oracle", durable.Get(sim.Inspect("A")), 2)
+			expect(t, "volatile read by an oracle", counter.Get(sim.Inspect("A")), 1)
+			expect(t, "stable is stable", durable.Stable() && !counter.Stable(), true)
+		})
+	}
+}
