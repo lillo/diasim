@@ -31,11 +31,6 @@ func (v NodeView) lookup(key string) (any, bool) {
 	return v.n.lookup(key)
 }
 
-// Get returns the value of a state variable stored under a string key.
-//
-// Deprecated: use Key.Get(view).
-func (v NodeView) Get(key string) (any, bool) { return v.lookup(key) }
-
 // IsCrashed reports whether node id is crashed now.
 func (s *Simulator) IsCrashed(id NodeID) bool {
 	n := s.nodes[id]

@@ -67,27 +67,29 @@ func (m Msg) String() string {
 
 // ── State keys ───────────────────────────────────────────────────────────────
 
-const (
-	sPriority       = "bully_priority"
-	sLeaderID       = "bully_leaderID"
-	sLeaderPriority = "bully_leaderPri"
-	sElecting       = "bully_electing"
-	sGotAnswer      = "bully_gotAnswer"
-	sTickCount      = "bully_tickCount"
-	sLastHeartbeat  = "bully_lastHeartbeat"
-	sElectionStart  = "bully_electionStart"
-	sAllNodes       = "bully_allNodes"
-	sDelivered      = "bully_delivered"
-	sValuesInjected = "bully_valuesInjected"
-	sPendingValues  = "bully_pendingValues"
-	sReplicatedVals = "bully_replicatedVals"
-	sAckCounts      = "bully_ackCounts"
-	sCommitIndex    = "bully_commitIndex"
-	sIsLeader       = "bully_isLeader"
+var (
+	sPriority       = core.NewKey[int]("bully_priority")
+	sLeaderID       = core.NewKey[core.NodeID]("bully_leaderID")
+	sLeaderPriority = core.NewKey[int]("bully_leaderPri")
+	sElecting       = core.NewKey[bool]("bully_electing")
+	sGotAnswer      = core.NewKey[bool]("bully_gotAnswer")
+	sTickCount      = core.NewKey[int64]("bully_tickCount")
+	sLastHeartbeat  = core.NewKey[int64]("bully_lastHeartbeat")
+	sElectionStart  = core.NewKey[int64]("bully_electionStart")
+	sAllNodes       = core.NewKey[[]core.NodeID]("bully_allNodes")
+	sDelivered      = core.NewKey[[]any]("bully_delivered")
+	sValuesInjected = core.NewKey[bool]("bully_valuesInjected")
+	sPendingValues  = core.NewKey[[]any]("bully_pendingValues")
+	sReplicatedVals = core.NewKey[[]any]("bully_replicatedVals")
+	sAckCounts      = core.NewKeyWith("bully_ackCounts", func() map[int]map[core.NodeID]bool {
+		return make(map[int]map[core.NodeID]bool)
+	})
+	sCommitIndex = core.NewKey[int]("bully_commitIndex")
+	sIsLeader    = core.NewKey[bool]("bully_isLeader")
 	// FIX #2: log locale del follower, separato da sDelivered.
 	// sDelivered contiene solo i valori che il leader ha committato (LeaderCommit),
 	// sLocalLog contiene tutti i valori ricevuti (non-committati inclusi).
-	sLocalLog = "bully_localLog"
+	sLocalLog = core.NewKey[[]any]("bully_localLog")
 )
 
 // ── Algorithm ────────────────────────────────────────────────────────────────
@@ -108,23 +110,23 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	allNodes := append([]core.NodeID{n.ID()}, n.Neighbors()...)
 	pri := priority(n.ID())
 
-	n.Set(sPriority, pri)
-	n.Set(sLeaderID, core.NodeID(""))
-	n.Set(sLeaderPriority, -1)
-	n.Set(sElecting, false)
-	n.Set(sGotAnswer, false)
-	n.Set(sTickCount, int64(0))
-	n.Set(sLastHeartbeat, int64(0))
-	n.Set(sElectionStart, int64(0))
-	n.Set(sAllNodes, allNodes)
-	n.Set(sDelivered, []any{})
-	n.Set(sLocalLog, []any{}) // FIX #2
-	n.Set(sValuesInjected, false)
-	n.Set(sPendingValues, []any{})
-	n.Set(sReplicatedVals, []any{})
-	n.Set(sAckCounts, make(map[int]map[core.NodeID]bool))
-	n.Set(sCommitIndex, 0)
-	n.Set(sIsLeader, false)
+	sPriority.Set(n, pri)
+	sLeaderID.Set(n, "")
+	sLeaderPriority.Set(n, -1)
+	sElecting.Set(n, false)
+	sGotAnswer.Set(n, false)
+	sTickCount.Set(n, 0)
+	sLastHeartbeat.Set(n, 0)
+	sElectionStart.Set(n, 0)
+	sAllNodes.Set(n, allNodes)
+	sDelivered.Set(n, []any{})
+	sLocalLog.Set(n, []any{}) // FIX #2
+	sValuesInjected.Set(n, false)
+	sPendingValues.Set(n, []any{})
+	sReplicatedVals.Set(n, []any{})
+	sAckCounts.Set(n, make(map[int]map[core.NodeID]bool))
+	sCommitIndex.Set(n, 0)
+	sIsLeader.Set(n, false)
 
 	a.startElection(n)
 	n.SetTimer(tickInterval)
@@ -159,18 +161,18 @@ func (a *Algorithm) OnTick(n *core.Node) {
 		return
 	}
 
-	tc := getInt64(n, sTickCount) + 1
-	n.Set(sTickCount, tc)
+	tc := sTickCount.Get(n) + 1
+	sTickCount.Set(n, tc)
 
-	isLeader := getBool(n, sIsLeader)
+	isLeader := sIsLeader.Get(n)
 
 	if isLeader {
 		a.leaderTick(n)
 	} else {
-		electing := getBool(n, sElecting)
+		electing := sElecting.Get(n)
 		if electing {
-			gotAnswer := getBool(n, sGotAnswer)
-			elStart := getInt64(n, sElectionStart)
+			gotAnswer := sGotAnswer.Get(n)
+			elStart := sElectionStart.Get(n)
 			if gotAnswer && (tc-elStart) > electionWaitTimeout {
 				a.startElection(n)
 			}
@@ -178,7 +180,7 @@ func (a *Algorithm) OnTick(n *core.Node) {
 				a.becomeLeader(n)
 			}
 		} else {
-			lastHB := getInt64(n, sLastHeartbeat)
+			lastHB := sLastHeartbeat.Get(n)
 			if (tc - lastHB) > electionTimeout {
 				a.startElection(n)
 			}
@@ -191,12 +193,12 @@ func (a *Algorithm) OnTick(n *core.Node) {
 // ── Election logic ───────────────────────────────────────────────────────────
 
 func (a *Algorithm) startElection(n *core.Node) {
-	pri := getInt(n, sPriority)
-	tc := getInt64(n, sTickCount)
+	pri := sPriority.Get(n)
+	tc := sTickCount.Get(n)
 
-	n.Set(sElecting, true)
-	n.Set(sGotAnswer, false)
-	n.Set(sElectionStart, tc)
+	sElecting.Set(n, true)
+	sGotAnswer.Set(n, false)
+	sElectionStart.Set(n, tc)
 
 	hasHigher := false
 	for _, nb := range n.Neighbors() {
@@ -223,7 +225,7 @@ func (a *Algorithm) startElection(n *core.Node) {
 // con un altro becomeLeader... Il risultato era una cascata esponenziale di
 // COORDINATOR che impediva alla simulazione di terminare entro i 50.000 step.
 func (a *Algorithm) handleElection(n *core.Node, msg Msg) {
-	pri := getInt(n, sPriority)
+	pri := sPriority.Get(n)
 
 	if pri > msg.Priority {
 		// Rispondi sempre: il mittente deve sapere che esiste un nodo vivo
@@ -237,58 +239,56 @@ func (a *Algorithm) handleElection(n *core.Node, msg Msg) {
 		// Senza queste guardie il leader (o qualsiasi nodo che conosce già
 		// il leader) innescava elezioni superflue a ogni ELECTION ricevuto,
 		// creando la cascata descritta sopra.
-		knownLeader := getNodeID(n, sLeaderID)
-		if !getBool(n, sElecting) && !getBool(n, sIsLeader) && knownLeader == "" {
+		knownLeader := sLeaderID.Get(n)
+		if !sElecting.Get(n) && !sIsLeader.Get(n) && knownLeader == "" {
 			a.startElection(n)
 		}
 	}
 }
 
 func (a *Algorithm) handleAnswer(n *core.Node, msg Msg) {
-	n.Set(sGotAnswer, true)
+	sGotAnswer.Set(n, true)
 }
 
 func (a *Algorithm) handleCoordinator(n *core.Node, msg Msg) {
-	n.Set(sLeaderID, msg.From)
-	n.Set(sLeaderPriority, msg.Priority)
-	n.Set(sElecting, false)
-	n.Set(sGotAnswer, false)
-	n.Set(sIsLeader, false)
-	n.Set(sLastHeartbeat, getInt64(n, sTickCount))
+	sLeaderID.Set(n, msg.From)
+	sLeaderPriority.Set(n, msg.Priority)
+	sElecting.Set(n, false)
+	sGotAnswer.Set(n, false)
+	sIsLeader.Set(n, false)
+	sLastHeartbeat.Set(n, sTickCount.Get(n))
 
 	if n.ID() == a.Initiator && len(a.Values) > 0 {
-		delivered := getDelivered(n)
+		delivered := sDelivered.Get(n)
 		if len(delivered) < len(a.Values) {
 			for _, v := range a.Values[len(delivered):] {
 				n.Send(msg.From, Msg{Kind: kindForward, From: n.ID(), Value: v})
 			}
-			n.Set(sValuesInjected, true)
+			sValuesInjected.Set(n, true)
 		}
 	}
 }
 
 func (a *Algorithm) becomeLeader(n *core.Node) {
-	pri := getInt(n, sPriority)
+	pri := sPriority.Get(n)
 
-	n.Set(sIsLeader, true)
-	n.Set(sElecting, false)
-	n.Set(sGotAnswer, false)
-	n.Set(sLeaderID, n.ID())
-	n.Set(sLeaderPriority, pri)
+	sIsLeader.Set(n, true)
+	sElecting.Set(n, false)
+	sGotAnswer.Set(n, false)
+	sLeaderID.Set(n, n.ID())
+	sLeaderPriority.Set(n, pri)
 
-	for _, nb := range n.Neighbors() {
-		n.Send(nb, Msg{Kind: kindCoordinator, From: n.ID(), Priority: pri})
-	}
+	n.Broadcast(Msg{Kind: kindCoordinator, From: n.ID(), Priority: pri})
 
 	if n.ID() == a.Initiator && len(a.Values) > 0 {
-		delivered := getDelivered(n)
+		delivered := sDelivered.Get(n)
 		if len(delivered) < len(a.Values) {
-			pending := getPendingValues(n)
+			pending := sPendingValues.Get(n)
 			for _, v := range a.Values[len(delivered):] {
 				pending = append(pending, v)
 			}
-			n.Set(sPendingValues, pending)
-			n.Set(sValuesInjected, true)
+			sPendingValues.Set(n, pending)
+			sValuesInjected.Set(n, true)
 		}
 	}
 }
@@ -299,47 +299,41 @@ func (a *Algorithm) becomeLeader(n *core.Node) {
 // REPLICATE in modo che i follower sappiano fino a quale indice i valori sono
 // stati confermati dalla maggioranza e possano consegnarli in sicurezza.
 func (a *Algorithm) leaderTick(n *core.Node) {
-	for _, nb := range n.Neighbors() {
-		n.Send(nb, Msg{Kind: kindHeartbeat, From: n.ID()})
-	}
+	n.Broadcast(Msg{Kind: kindHeartbeat, From: n.ID()})
 
-	pending := getPendingValues(n)
-	replicated := getReplicatedVals(n)
-	commitIdx := getInt(n, sCommitIndex)
+	pending := sPendingValues.Get(n)
+	replicated := sReplicatedVals.Get(n)
+	commitIdx := sCommitIndex.Get(n)
 
 	if len(pending) > len(replicated) {
 		newVals := pending[len(replicated):]
 		replicated = append(replicated, newVals...)
-		n.Set(sReplicatedVals, replicated)
+		sReplicatedVals.Set(n, replicated)
 
-		for _, nb := range n.Neighbors() {
-			n.Send(nb, Msg{
-				Kind:         kindReplicate,
-				From:         n.ID(),
-				Values:       replicated,
-				LeaderCommit: commitIdx, // FIX #2
-			})
-		}
+		n.Broadcast(Msg{
+			Kind:         kindReplicate,
+			From:         n.ID(),
+			Values:       replicated,
+			LeaderCommit: commitIdx, // FIX #2
+		})
 	} else if len(replicated) > 0 && commitIdx < len(replicated) {
 		// Re-replica finché non abbiamo il commit completo; include sempre
 		// il commitIndex corrente così i follower si aggiornano.
-		for _, nb := range n.Neighbors() {
-			n.Send(nb, Msg{
-				Kind:         kindReplicate,
-				From:         n.ID(),
-				Values:       replicated,
-				LeaderCommit: commitIdx, // FIX #2
-			})
-		}
+		n.Broadcast(Msg{
+			Kind:         kindReplicate,
+			From:         n.ID(),
+			Values:       replicated,
+			LeaderCommit: commitIdx, // FIX #2
+		})
 	}
 }
 
 func (a *Algorithm) handleForward(n *core.Node, msg Msg) {
-	if !getBool(n, sIsLeader) {
+	if !sIsLeader.Get(n) {
 		return
 	}
-	pending := getPendingValues(n)
-	replicated := getReplicatedVals(n)
+	pending := sPendingValues.Get(n)
+	replicated := sReplicatedVals.Get(n)
 	for _, existing := range pending {
 		if existing == msg.Value {
 			return
@@ -351,25 +345,25 @@ func (a *Algorithm) handleForward(n *core.Node, msg Msg) {
 		}
 	}
 	pending = append(pending, msg.Value)
-	n.Set(sPendingValues, pending)
+	sPendingValues.Set(n, pending)
 }
 
 func (a *Algorithm) handleAck(n *core.Node, msg Msg) {
-	if !getBool(n, sIsLeader) {
+	if !sIsLeader.Get(n) {
 		return
 	}
 
-	ackCounts := getAckCounts(n)
+	ackCounts := sAckCounts.Get(n)
 	if ackCounts[msg.Index] == nil {
 		ackCounts[msg.Index] = make(map[core.NodeID]bool)
 	}
 	ackCounts[msg.Index][msg.From] = true
-	n.Set(sAckCounts, ackCounts)
+	sAckCounts.Set(n, ackCounts)
 
-	allNodes := getAllNodes(n)
+	allNodes := sAllNodes.Get(n)
 	majority := len(allNodes)/2 + 1
-	commitIdx := getInt(n, sCommitIndex)
-	replicated := getReplicatedVals(n)
+	commitIdx := sCommitIndex.Get(n)
+	replicated := sReplicatedVals.Get(n)
 
 	for i := commitIdx; i < len(replicated); i++ {
 		count := len(ackCounts[i]) + 1
@@ -380,13 +374,13 @@ func (a *Algorithm) handleAck(n *core.Node, msg Msg) {
 		}
 	}
 
-	if commitIdx > getInt(n, sCommitIndex) {
-		n.Set(sCommitIndex, commitIdx)
-		delivered := getDelivered(n)
+	if commitIdx > sCommitIndex.Get(n) {
+		sCommitIndex.Set(n, commitIdx)
+		delivered := sDelivered.Get(n)
 		for i := len(delivered); i < commitIdx; i++ {
 			delivered = append(delivered, replicated[i])
 		}
-		n.Set(sDelivered, delivered)
+		sDelivered.Set(n, delivered)
 
 		// FIX #2b – notifica immediata ai follower del nuovo commit index.
 		//
@@ -399,27 +393,25 @@ func (a *Algorithm) handleAck(n *core.Node, msg Msg) {
 		// FIX: broadcast immediato con il commitIdx appena raggiunto, senza
 		// aspettare il prossimo tick. Questo garantisce che i follower ricevano
 		// la notifica di commit anche quando il leader si ferma subito dopo.
-		for _, nb := range n.Neighbors() {
-			n.Send(nb, Msg{
-				Kind:         kindReplicate,
-				From:         n.ID(),
-				Values:       replicated,
-				LeaderCommit: commitIdx,
-			})
-		}
+		n.Broadcast(Msg{
+			Kind:         kindReplicate,
+			From:         n.ID(),
+			Values:       replicated,
+			LeaderCommit: commitIdx,
+		})
 	}
 }
 
 // ── Follower logic ───────────────────────────────────────────────────────────
 
 func (a *Algorithm) handleHeartbeat(n *core.Node, msg Msg) {
-	tc := getInt64(n, sTickCount)
-	n.Set(sLastHeartbeat, tc)
+	tc := sTickCount.Get(n)
+	sLastHeartbeat.Set(n, tc)
 
-	currentLeader := getNodeID(n, sLeaderID)
+	currentLeader := sLeaderID.Get(n)
 	if currentLeader == "" || currentLeader == msg.From {
-		n.Set(sLeaderID, msg.From)
-		n.Set(sElecting, false)
+		sLeaderID.Set(n, msg.From)
+		sElecting.Set(n, false)
 	}
 }
 
@@ -439,137 +431,50 @@ func (a *Algorithm) handleHeartbeat(n *core.Node, msg Msg) {
 //  2. Consegna (sDelivered) solo fino a msg.LeaderCommit, che rappresenta
 //     l'indice fino al quale il leader ha ricevuto la maggioranza degli ACK.
 func (a *Algorithm) handleReplicate(n *core.Node, msg Msg) {
-	tc := getInt64(n, sTickCount)
-	n.Set(sLastHeartbeat, tc)
-	n.Set(sLeaderID, msg.From)
-	n.Set(sElecting, false)
+	tc := sTickCount.Get(n)
+	sLastHeartbeat.Set(n, tc)
+	sLeaderID.Set(n, msg.From)
+	sElecting.Set(n, false)
 
 	// 1. Aggiorna il log locale e manda ACK per ogni nuova entry.
-	localLog := getLocalLog(n)
+	localLog := sLocalLog.Get(n)
 	for i := len(localLog); i < len(msg.Values); i++ {
 		localLog = append(localLog, msg.Values[i])
 		n.Send(msg.From, Msg{Kind: kindAck, From: n.ID(), Index: i})
 	}
-	n.Set(sLocalLog, localLog)
+	sLocalLog.Set(n, localLog)
 
 	// 2. Consegna solo i valori che il leader ha già committato.
-	delivered := getDelivered(n)
+	delivered := sDelivered.Get(n)
 	for i := len(delivered); i < msg.LeaderCommit && i < len(localLog); i++ {
 		delivered = append(delivered, localLog[i])
 	}
-	n.Set(sDelivered, delivered)
+	sDelivered.Set(n, delivered)
 }
 
 // ── Termination ──────────────────────────────────────────────────────────────
 
 func (a *Algorithm) isDone(n *core.Node) bool {
 	if len(a.Values) == 0 {
-		return getNodeID(n, sLeaderID) != ""
+		return sLeaderID.Get(n) != ""
 	}
-	delivered := getDelivered(n)
+	delivered := sDelivered.Get(n)
 	return len(delivered) >= len(a.Values)
-}
-
-// ── State helpers ────────────────────────────────────────────────────────────
-
-func getInt(n *core.Node, key string) int {
-	v, _ := n.Get(key)
-	if i, ok := v.(int); ok {
-		return i
-	}
-	return 0
-}
-
-func getInt64(n *core.Node, key string) int64 {
-	v, _ := n.Get(key)
-	if i, ok := v.(int64); ok {
-		return i
-	}
-	return 0
-}
-
-func getBool(n *core.Node, key string) bool {
-	v, _ := n.Get(key)
-	if b, ok := v.(bool); ok {
-		return b
-	}
-	return false
-}
-
-func getNodeID(n *core.Node, key string) core.NodeID {
-	v, _ := n.Get(key)
-	if id, ok := v.(core.NodeID); ok {
-		return id
-	}
-	return ""
-}
-
-func getAllNodes(n *core.Node) []core.NodeID {
-	v, _ := n.Get(sAllNodes)
-	if ns, ok := v.([]core.NodeID); ok {
-		return ns
-	}
-	return nil
-}
-
-func getDelivered(n *core.Node) []any {
-	v, _ := n.Get(sDelivered)
-	if d, ok := v.([]any); ok {
-		return d
-	}
-	return []any{}
-}
-
-func getLocalLog(n *core.Node) []any {
-	v, _ := n.Get(sLocalLog)
-	if l, ok := v.([]any); ok {
-		return l
-	}
-	return []any{}
-}
-
-func getPendingValues(n *core.Node) []any {
-	v, _ := n.Get(sPendingValues)
-	if p, ok := v.([]any); ok {
-		return p
-	}
-	return []any{}
-}
-
-func getReplicatedVals(n *core.Node) []any {
-	v, _ := n.Get(sReplicatedVals)
-	if r, ok := v.([]any); ok {
-		return r
-	}
-	return []any{}
-}
-
-func getAckCounts(n *core.Node) map[int]map[core.NodeID]bool {
-	v, _ := n.Get(sAckCounts)
-	if m, ok := v.(map[int]map[core.NodeID]bool); ok {
-		return m
-	}
-	return make(map[int]map[core.NodeID]bool)
 }
 
 // ── Verification helpers ─────────────────────────────────────────────────────
 
 func Committed(sim *core.Simulator, id core.NodeID) []any {
-	n := sim.NodeState(id)
-	if n == nil {
+	view := sim.Inspect(id)
+	if !view.Exists() {
 		return nil
 	}
-	v, _ := n.Get(sDelivered)
-	if d, ok := v.([]any); ok {
-		return d
-	}
-	return nil
+	return sDelivered.Get(view)
 }
 
 func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || !sim.IsCorrect(id) {
+		if !sim.IsCorrect(id) {
 			continue
 		}
 		committed := Committed(sim, id)
@@ -587,12 +492,11 @@ func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
 
 func HasLeader(sim *core.Simulator, ids []core.NodeID) bool {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || sim.IsCrashed(id) {
+		view := sim.Inspect(id)
+		if !view.Exists() || sim.IsCrashed(id) {
 			continue
 		}
-		v, _ := n.Get(sIsLeader)
-		if v == true {
+		if sIsLeader.Get(view) {
 			return true
 		}
 	}
@@ -601,12 +505,11 @@ func HasLeader(sim *core.Simulator, ids []core.NodeID) bool {
 
 func LeaderID(sim *core.Simulator, ids []core.NodeID) core.NodeID {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || sim.IsCrashed(id) {
+		view := sim.Inspect(id)
+		if !view.Exists() || sim.IsCrashed(id) {
 			continue
 		}
-		v, _ := n.Get(sIsLeader)
-		if v == true {
+		if sIsLeader.Get(view) {
 			return id
 		}
 	}
@@ -617,12 +520,11 @@ func AgreedLeader(sim *core.Simulator, ids []core.NodeID) (core.NodeID, int, int
 	votes := make(map[core.NodeID]int)
 	total := 0
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || !sim.IsCorrect(id) {
+		if !sim.IsCorrect(id) {
 			continue
 		}
 		total++
-		leader := getNodeID(n, sLeaderID)
+		leader := sLeaderID.Get(sim.Inspect(id))
 		if leader != "" {
 			votes[leader]++
 		}
@@ -641,8 +543,7 @@ func AgreedLeader(sim *core.Simulator, ids []core.NodeID) (core.NodeID, int, int
 
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expected []any) (delivered, total int) {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || !sim.IsCorrect(id) {
+		if !sim.IsCorrect(id) {
 			continue
 		}
 		total++

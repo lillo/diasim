@@ -151,12 +151,6 @@ func sortedNodeIDs(m map[NodeID]int64) []NodeID {
 
 func (s *Simulator) Logger() *Logger { return s.log }
 
-// NodeState returns the node itself.
-//
-// Deprecated: use Inspect, a read-only view; calling the methods of a Node
-// outside its handlers is not part of the model.
-func (s *Simulator) NodeState(id NodeID) *Node { return s.nodes[id] }
-
 func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
 	firstAt := fc.FirstFailureAfter
 	if firstAt < 1 {

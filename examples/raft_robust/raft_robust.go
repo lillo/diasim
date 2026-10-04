@@ -119,22 +119,22 @@ type LogEntry struct {
 
 // ── State keys ───────────────────────────────────────────────────────────────
 
-const (
-	sCurrentTerm = "raft_currentTerm"
-	sVotedFor    = "raft_votedFor"
-	sCurrentRole = "raft_currentRole"
+var (
+	sCurrentTerm = core.NewKey[int64]("raft_currentTerm")
+	sVotedFor    = core.NewKey[core.NodeID]("raft_votedFor")
+	sCurrentRole = core.NewKey[role]("raft_currentRole")
 	// sCurrentLeader: l'ID del leader che il nodo riconosce nel term corrente.
-	sCurrentLeader = "raft_currentLeader"
-	sVotesReceived = "raft_votesReceived"
-	sLog           = "raft_log"
-	sCommitLength  = "raft_commitLength"
-	sSentLength    = "raft_sentLength"
-	sAckedLength   = "raft_ackedLength"
-	sNodeIndex     = "raft_nodeIndex"
-	sDelivered     = "raft_delivered"
-	sAllNodes      = "raft_allNodes"
-	sLastHeartbeat = "raft_lastHeartbeat"
-	sTickCount     = "raft_tickCount"
+	sCurrentLeader = core.NewKey[core.NodeID]("raft_currentLeader")
+	sVotesReceived = core.NewKey[map[core.NodeID]bool]("raft_votesReceived")
+	sLog           = core.NewKey[[]LogEntry]("raft_log")
+	sCommitLength  = core.NewKey[int]("raft_commitLength")
+	sSentLength    = core.NewKey[map[core.NodeID]int]("raft_sentLength")
+	sAckedLength   = core.NewKey[map[core.NodeID]int]("raft_ackedLength")
+	sNodeIndex     = core.NewKey[int]("raft_nodeIndex")
+	sDelivered     = core.NewKey[[]any]("raft_delivered")
+	sAllNodes      = core.NewKey[[]core.NodeID]("raft_allNodes")
+	sLastHeartbeat = core.NewKey[int64]("raft_lastHeartbeat")
+	sTickCount     = core.NewKey[int64]("raft_tickCount")
 	// FIX #3: sostituisce il flag booleano sValuesInjected con l'ID dell'ultimo
 	// leader a cui l'initiator ha inoltrato i valori.
 	//
@@ -148,10 +148,10 @@ const (
 	// Ogni volta che il nodo initiator scopre un leader diverso, riinvia i
 	// valori non ancora committati. La dedup in handleForward impedisce che
 	// lo stesso valore venga aggiunto più volte al log.
-	sLastKnownLeader = "raft_lastKnownLeader"
+	sLastKnownLeader = core.NewKey[core.NodeID]("raft_lastKnownLeader")
 	// sLeaderLeaseTick: tick count dell'ultimo LOG_REQ valido ricevuto dal
 	// leader corrente. Usato per calcolare se la lease è ancora attiva.
-	sLeaderLeaseTick = "raft_leaderLeaseTick"
+	sLeaderLeaseTick = core.NewKey[int64]("raft_leaderLeaseTick")
 )
 
 // ── Algorithm ────────────────────────────────────────────────────────────────
@@ -172,22 +172,22 @@ func (a *Algorithm) OnStart(n *core.Node) {
 		}
 	}
 
-	n.Set(sCurrentTerm, int64(0))
-	n.Set(sVotedFor, core.NodeID(""))
-	n.Set(sCurrentRole, roleFollower)
-	n.Set(sCurrentLeader, core.NodeID(""))
-	n.Set(sVotesReceived, map[core.NodeID]bool{})
-	n.Set(sLog, []LogEntry{})
-	n.Set(sCommitLength, 0)
-	n.Set(sSentLength, make(map[core.NodeID]int))
-	n.Set(sAckedLength, make(map[core.NodeID]int))
-	n.Set(sNodeIndex, nodeIndex)
-	n.Set(sDelivered, []any{})
-	n.Set(sAllNodes, allNodes)
-	n.Set(sLastHeartbeat, int64(0))
-	n.Set(sTickCount, int64(0))
-	n.Set(sLastKnownLeader, core.NodeID(""))          // FIX #3
-	n.Set(sLeaderLeaseTick, int64(-leaderLeaseTicks)) // ROBUSTEZZA: nessuna lease attiva all'avvio
+	sCurrentTerm.Set(n, 0)
+	sVotedFor.Set(n, "")
+	sCurrentRole.Set(n, roleFollower)
+	sCurrentLeader.Set(n, "")
+	sVotesReceived.Set(n, map[core.NodeID]bool{})
+	sLog.Set(n, []LogEntry{})
+	sCommitLength.Set(n, 0)
+	sSentLength.Set(n, make(map[core.NodeID]int))
+	sAckedLength.Set(n, make(map[core.NodeID]int))
+	sNodeIndex.Set(n, nodeIndex)
+	sDelivered.Set(n, []any{})
+	sAllNodes.Set(n, allNodes)
+	sLastHeartbeat.Set(n, 0)
+	sTickCount.Set(n, 0)
+	sLastKnownLeader.Set(n, "")                // FIX #3
+	sLeaderLeaseTick.Set(n, -leaderLeaseTicks) // ROBUSTEZZA: nessuna lease attiva all'avvio
 
 	n.SetTimer(replicationInterval)
 }
@@ -217,20 +217,18 @@ func (a *Algorithm) OnTick(n *core.Node) {
 		return
 	}
 
-	tickCount := getTickCount(n) + 1
-	n.Set(sTickCount, tickCount)
+	tickCount := sTickCount.Get(n) + 1
+	sTickCount.Set(n, tickCount)
 
-	currentRole := getRole(n)
+	currentRole := sCurrentRole.Get(n)
 
 	if currentRole == roleLeader {
 		for _, nb := range n.Neighbors() {
 			a.replicateLog(n, nb)
 		}
 	} else {
-		nodeIndex, _ := n.Get(sNodeIndex)
-		idx, _ := nodeIndex.(int)
-		electionTicks := int64(electionBaseInterval/replicationInterval) + int64(idx)
-		lastHB := getLastHeartbeat(n)
+		electionTicks := int64(electionBaseInterval/replicationInterval) + int64(sNodeIndex.Get(n))
+		lastHB := sLastHeartbeat.Get(n)
 
 		if tickCount-lastHB >= electionTicks {
 			a.handleElectionTimeout(n)
@@ -243,34 +241,32 @@ func (a *Algorithm) OnTick(n *core.Node) {
 // ── Election timeout ─────────────────────────────────────────────────────────
 
 func (a *Algorithm) handleElectionTimeout(n *core.Node) {
-	currentRole := getRole(n)
+	currentRole := sCurrentRole.Get(n)
 	if currentRole == roleLeader {
 		a.resetElectionTimer(n)
 		return
 	}
 
-	currentTerm := getTerm(n)
+	currentTerm := sCurrentTerm.Get(n)
 	currentTerm++
-	n.Set(sCurrentTerm, currentTerm)
-	n.Set(sCurrentRole, roleCandidate)
-	n.Set(sVotedFor, n.ID())
-	n.Set(sVotesReceived, map[core.NodeID]bool{n.ID(): true})
+	sCurrentTerm.Set(n, currentTerm)
+	sCurrentRole.Set(n, roleCandidate)
+	sVotedFor.Set(n, n.ID())
+	sVotesReceived.Set(n, map[core.NodeID]bool{n.ID(): true})
 
-	log := getLog(n)
+	log := sLog.Get(n)
 	lastTerm := int64(0)
 	if len(log) > 0 {
 		lastTerm = log[len(log)-1].Term
 	}
 
-	for _, nb := range n.Neighbors() {
-		n.Send(nb, Msg{
-			Kind:        kindVoteRequest,
-			CandidateID: n.ID(),
-			CTerm:       currentTerm,
-			CLogLength:  len(log),
-			CLogTerm:    lastTerm,
-		})
-	}
+	n.Broadcast(Msg{
+		Kind:        kindVoteRequest,
+		CandidateID: n.ID(),
+		CTerm:       currentTerm,
+		CLogLength:  len(log),
+		CLogTerm:    lastTerm,
+	})
 
 	a.resetElectionTimer(n)
 }
@@ -278,8 +274,8 @@ func (a *Algorithm) handleElectionTimeout(n *core.Node) {
 // ── VoteRequest ──────────────────────────────────────────────────────────────
 
 func (a *Algorithm) handleVoteRequest(n *core.Node, msg Msg) {
-	currentTerm := getTerm(n)
-	allNodes := getAllNodes(n)
+	currentTerm := sCurrentTerm.Get(n)
+	allNodes := sAllNodes.Get(n)
 
 	// ROBUSTEZZA – Term bound (Modifica 1):
 	// Un candidato Byzantine non può richiedere voti con un term impossibilmente
@@ -290,13 +286,13 @@ func (a *Algorithm) handleVoteRequest(n *core.Node, msg Msg) {
 
 	if msg.CTerm > currentTerm {
 		currentTerm = msg.CTerm
-		n.Set(sCurrentTerm, currentTerm)
-		n.Set(sCurrentRole, roleFollower)
-		n.Set(sVotedFor, core.NodeID(""))
+		sCurrentTerm.Set(n, currentTerm)
+		sCurrentRole.Set(n, roleFollower)
+		sVotedFor.Set(n, "")
 		a.resetElectionTimer(n)
 	}
 
-	log := getLog(n)
+	log := sLog.Get(n)
 	lastTerm := int64(0)
 	if len(log) > 0 {
 		lastTerm = log[len(log)-1].Term
@@ -305,10 +301,10 @@ func (a *Algorithm) handleVoteRequest(n *core.Node, msg Msg) {
 	logOk := msg.CLogTerm > lastTerm ||
 		(msg.CLogTerm == lastTerm && msg.CLogLength >= len(log))
 
-	votedFor := getVotedFor(n)
+	votedFor := sVotedFor.Get(n)
 	granted := false
 	if msg.CTerm == currentTerm && logOk && (votedFor == "" || votedFor == msg.CandidateID) {
-		n.Set(sVotedFor, msg.CandidateID)
+		sVotedFor.Set(n, msg.CandidateID)
 		granted = true
 		a.resetElectionTimer(n)
 	}
@@ -324,21 +320,20 @@ func (a *Algorithm) handleVoteRequest(n *core.Node, msg Msg) {
 // ── VoteResponse ─────────────────────────────────────────────────────────────
 
 func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
-	currentTerm := getTerm(n)
-	currentRole := getRole(n)
+	currentTerm := sCurrentTerm.Get(n)
+	currentRole := sCurrentRole.Get(n)
 
 	if currentRole == roleCandidate && msg.VTerm == currentTerm && msg.Granted {
-		votes := getVotes(n)
+		votes := sVotesReceived.Get(n)
 		votes[msg.VoterID] = true
-		n.Set(sVotesReceived, votes)
 
-		allNodes := getAllNodes(n)
+		allNodes := sAllNodes.Get(n)
 		majority := (len(allNodes) + 1) / 2
 		if len(votes) >= majority {
-			n.Set(sCurrentRole, roleLeader)
-			n.Set(sCurrentLeader, n.ID())
+			sCurrentRole.Set(n, roleLeader)
+			sCurrentLeader.Set(n, n.ID())
 
-			log := getLog(n)
+			log := sLog.Get(n)
 			sentLength := make(map[core.NodeID]int)
 			ackedLength := make(map[core.NodeID]int)
 			for _, nb := range n.Neighbors() {
@@ -346,8 +341,8 @@ func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
 				ackedLength[nb] = 0
 			}
 			ackedLength[n.ID()] = len(log)
-			n.Set(sSentLength, sentLength)
-			n.Set(sAckedLength, ackedLength)
+			sSentLength.Set(n, sentLength)
+			sAckedLength.Set(n, ackedLength)
 
 			a.injectValues(n)
 
@@ -357,13 +352,13 @@ func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
 		}
 	} else if msg.VTerm > currentTerm {
 		// ROBUSTEZZA – Term bound (Modifica 1): rifiuta term implausibilmente alti.
-		allNodes := getAllNodes(n)
+		allNodes := sAllNodes.Get(n)
 		if msg.VTerm > int64(len(allNodes))*termBoundMultiplier {
 			return
 		}
-		n.Set(sCurrentTerm, msg.VTerm)
-		n.Set(sCurrentRole, roleFollower)
-		n.Set(sVotedFor, core.NodeID(""))
+		sCurrentTerm.Set(n, msg.VTerm)
+		sCurrentRole.Set(n, roleFollower)
+		sVotedFor.Set(n, "")
 		a.resetElectionTimer(n)
 	}
 }
@@ -379,11 +374,11 @@ func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
 // rompendo la verifica di correttezza (values_correct=0 su nodi che avevano
 // committato ["v1","v1","v2","v2","v3","v3"] invece di ["v1","v2","v3"]).
 func (a *Algorithm) handleForward(n *core.Node, msg Msg) {
-	if getRole(n) != roleLeader {
+	if sCurrentRole.Get(n) != roleLeader {
 		return
 	}
 	// Dedup: controlla se il valore è già presente nel log.
-	log := getLog(n)
+	log := sLog.Get(n)
 	for _, entry := range log {
 		if entry.Value == msg.ForwardValue {
 			return
@@ -393,14 +388,12 @@ func (a *Algorithm) handleForward(n *core.Node, msg Msg) {
 }
 
 func (a *Algorithm) appendAndReplicate(n *core.Node, value any) {
-	currentTerm := getTerm(n)
-	log := getLog(n)
+	currentTerm := sCurrentTerm.Get(n)
+	log := sLog.Get(n)
 	log = append(log, LogEntry{Term: currentTerm, Value: value})
-	n.Set(sLog, log)
+	sLog.Set(n, log)
 
-	ackedLength := getAckedLength(n)
-	ackedLength[n.ID()] = len(log)
-	n.Set(sAckedLength, ackedLength)
+	sAckedLength.Get(n)[n.ID()] = len(log)
 
 	for _, nb := range n.Neighbors() {
 		a.replicateLog(n, nb)
@@ -416,10 +409,10 @@ func (a *Algorithm) injectValues(n *core.Node) {
 	}
 	// Segna il leader corrente come noto, così handleLogRequest non rimanderà
 	// i valori a sé stessi se l'initiator riceverà un proprio LOG_REQ.
-	n.Set(sLastKnownLeader, n.ID())
+	sLastKnownLeader.Set(n, n.ID())
 
 	// Dedup: aggiungi solo i valori non ancora nel log.
-	log := getLog(n)
+	log := sLog.Get(n)
 	existing := make(map[interface{}]bool, len(log))
 	for _, entry := range log {
 		existing[entry.Value] = true
@@ -434,8 +427,8 @@ func (a *Algorithm) injectValues(n *core.Node) {
 // ── ReplicateLog ─────────────────────────────────────────────────────────────
 
 func (a *Algorithm) replicateLog(n *core.Node, followerID core.NodeID) {
-	log := getLog(n)
-	sentLength := getSentLength(n)
+	log := sLog.Get(n)
+	sentLength := sSentLength.Get(n)
 	prefixLen := sentLength[followerID]
 	if prefixLen > len(log) {
 		prefixLen = len(log)
@@ -452,10 +445,10 @@ func (a *Algorithm) replicateLog(n *core.Node, followerID core.NodeID) {
 	n.Send(followerID, Msg{
 		Kind:         kindLogRequest,
 		LeaderID:     n.ID(),
-		LTerm:        getTerm(n),
+		LTerm:        sCurrentTerm.Get(n),
 		PrefixLen:    prefixLen,
 		PrefixTerm:   prefixTerm,
-		LeaderCommit: getCommitLength(n),
+		LeaderCommit: sCommitLength.Get(n),
 		Suffix:       suffix,
 	})
 }
@@ -468,9 +461,9 @@ func (a *Algorithm) replicateLog(n *core.Node, followerID core.NodeID) {
 // ROBUSTEZZA – Modifica 1 (term bound) + Modifica 2 (leader lease):
 // Due guardie indipendenti che difendono da classi di attacco diverse.
 func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
-	currentTerm := getTerm(n)
-	allNodes := getAllNodes(n)
-	tickCount := getTickCount(n)
+	currentTerm := sCurrentTerm.Get(n)
+	allNodes := sAllNodes.Get(n)
+	tickCount := sTickCount.Get(n)
 
 	// ROBUSTEZZA – Modifica 1: Term bound.
 	// Rifiuta term implausibilmente alti che non possono provenire da un leader
@@ -494,9 +487,9 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 		//
 		// La lease scade dopo leaderLeaseTicks ticks senza heartbeat valido,
 		// consentendo elezioni normali dopo un vero crash del leader.
-		knownLeader := getNodeID(n, sCurrentLeader)
+		knownLeader := sCurrentLeader.Get(n)
 		if knownLeader != "" && msg.LeaderID != knownLeader {
-			lastLease := getInt64State(n, sLeaderLeaseTick)
+			lastLease := sLeaderLeaseTick.Get(n)
 			if tickCount-lastLease < leaderLeaseTicks {
 				// Lease attiva: ignora il tentativo di destabilizzazione.
 				// Non aggiorniamo il term, non resettiamo il timer.
@@ -504,24 +497,24 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 			}
 		}
 		currentTerm = msg.LTerm
-		n.Set(sCurrentTerm, currentTerm)
-		n.Set(sVotedFor, core.NodeID(""))
+		sCurrentTerm.Set(n, currentTerm)
+		sVotedFor.Set(n, "")
 		a.resetElectionTimer(n)
 	}
 
 	if msg.LTerm == currentTerm {
-		n.Set(sCurrentRole, roleFollower)
-		n.Set(sCurrentLeader, msg.LeaderID)
+		sCurrentRole.Set(n, roleFollower)
+		sCurrentLeader.Set(n, msg.LeaderID)
 		a.resetElectionTimer(n)
 
 		// FIX #3: usa sLastKnownLeader invece del flag booleano sValuesInjected.
 		// Se il nodo initiator rileva un cambio di leader, rispedisce i valori
 		// non ancora committati. La dedup in handleForward impedisce duplicati.
 		if n.ID() == a.Initiator {
-			lastLeader := getNodeID(n, sLastKnownLeader)
+			lastLeader := sLastKnownLeader.Get(n)
 			if lastLeader != msg.LeaderID {
-				n.Set(sLastKnownLeader, msg.LeaderID)
-				commitLength := getCommitLength(n)
+				sLastKnownLeader.Set(n, msg.LeaderID)
+				commitLength := sCommitLength.Get(n)
 				if commitLength < len(a.Values) {
 					for _, v := range a.Values[commitLength:] {
 						n.Send(msg.LeaderID, Msg{Kind: kindForward, ForwardValue: v})
@@ -531,7 +524,7 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 		}
 	}
 
-	log := getLog(n)
+	log := sLog.Get(n)
 	logOk := len(log) >= msg.PrefixLen &&
 		(msg.PrefixLen == 0 || log[msg.PrefixLen-1].Term == msg.PrefixTerm)
 
@@ -544,7 +537,7 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 		// ha superato ENTRAMBE le verifiche: term corretto E log consistente.
 		// Un messaggio con log inconsistente potrebbe venire da un Byzantine
 		// che ha indovinato il term corrente; non deve rinnovare la lease.
-		n.Set(sLeaderLeaseTick, tickCount)
+		sLeaderLeaseTick.Set(n, tickCount)
 
 		n.Send(msg.LeaderID, Msg{
 			Kind:       kindLogResponse,
@@ -567,7 +560,7 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 // ── AppendEntries ────────────────────────────────────────────────────────────
 
 func (a *Algorithm) appendEntries(n *core.Node, prefixLen, leaderCommit int, suffix []LogEntry) {
-	log := getLog(n)
+	log := sLog.Get(n)
 
 	if len(suffix) > 0 && len(log) > prefixLen {
 		index := min(len(log), prefixLen+len(suffix)) - 1
@@ -581,50 +574,44 @@ func (a *Algorithm) appendEntries(n *core.Node, prefixLen, leaderCommit int, suf
 			log = append(log, suffix[i])
 		}
 	}
-	n.Set(sLog, log)
+	sLog.Set(n, log)
 
-	commitLength := getCommitLength(n)
+	commitLength := sCommitLength.Get(n)
 	if leaderCommit > commitLength {
-		delivered := getDelivered(n)
+		delivered := sDelivered.Get(n)
 		for i := commitLength; i < leaderCommit && i < len(log); i++ {
 			delivered = append(delivered, log[i].Value)
 		}
-		n.Set(sDelivered, delivered)
-		n.Set(sCommitLength, leaderCommit)
+		sDelivered.Set(n, delivered)
+		sCommitLength.Set(n, leaderCommit)
 	}
 }
 
 // ── LogResponse ──────────────────────────────────────────────────────────────
 
 func (a *Algorithm) handleLogResponse(n *core.Node, msg Msg) {
-	currentTerm := getTerm(n)
+	currentTerm := sCurrentTerm.Get(n)
 
-	if msg.FTerm == currentTerm && getRole(n) == roleLeader {
-		if msg.Success && msg.Ack >= getAckedLength(n)[msg.FollowerID] {
-			sentLength := getSentLength(n)
-			ackedLength := getAckedLength(n)
-			sentLength[msg.FollowerID] = msg.Ack
-			ackedLength[msg.FollowerID] = msg.Ack
-			n.Set(sSentLength, sentLength)
-			n.Set(sAckedLength, ackedLength)
+	if msg.FTerm == currentTerm && sCurrentRole.Get(n) == roleLeader {
+		if msg.Success && msg.Ack >= sAckedLength.Get(n)[msg.FollowerID] {
+			sSentLength.Get(n)[msg.FollowerID] = msg.Ack
+			sAckedLength.Get(n)[msg.FollowerID] = msg.Ack
 			a.commitLogEntries(n)
-		} else if getSentLength(n)[msg.FollowerID] > 0 {
-			sentLength := getSentLength(n)
-			sentLength[msg.FollowerID]--
-			n.Set(sSentLength, sentLength)
+		} else if sSentLength.Get(n)[msg.FollowerID] > 0 {
+			sSentLength.Get(n)[msg.FollowerID]--
 			a.replicateLog(n, msg.FollowerID)
 		}
 	} else if msg.FTerm > currentTerm {
 		// ROBUSTEZZA – Modifica 1: term bound anche nelle risposte.
 		// Un follower Byzantine non può forzare il leader a dimettersi
 		// tramite una LOG_RESP con term implausibilmente alto.
-		allNodes := getAllNodes(n)
+		allNodes := sAllNodes.Get(n)
 		if msg.FTerm > int64(len(allNodes))*termBoundMultiplier {
 			return
 		}
-		n.Set(sCurrentTerm, msg.FTerm)
-		n.Set(sCurrentRole, roleFollower)
-		n.Set(sVotedFor, core.NodeID(""))
+		sCurrentTerm.Set(n, msg.FTerm)
+		sCurrentRole.Set(n, roleFollower)
+		sVotedFor.Set(n, "")
 		a.resetElectionTimer(n)
 	}
 }
@@ -632,12 +619,12 @@ func (a *Algorithm) handleLogResponse(n *core.Node, msg Msg) {
 // ── CommitLogEntries ─────────────────────────────────────────────────────────
 
 func (a *Algorithm) commitLogEntries(n *core.Node) {
-	allNodes := getAllNodes(n)
+	allNodes := sAllNodes.Get(n)
 	majority := (len(allNodes) + 1) / 2
-	ackedLength := getAckedLength(n)
-	commitLength := getCommitLength(n)
-	log := getLog(n)
-	currentTerm := getTerm(n)
+	ackedLength := sAckedLength.Get(n)
+	commitLength := sCommitLength.Get(n)
+	log := sLog.Get(n)
+	currentTerm := sCurrentTerm.Get(n)
 
 	readyMax := 0
 	for i := commitLength + 1; i <= len(log); i++ {
@@ -653,12 +640,12 @@ func (a *Algorithm) commitLogEntries(n *core.Node) {
 	}
 
 	if readyMax > 0 && log[readyMax-1].Term == currentTerm {
-		delivered := getDelivered(n)
+		delivered := sDelivered.Get(n)
 		for i := commitLength; i < readyMax; i++ {
 			delivered = append(delivered, log[i].Value)
 		}
-		n.Set(sDelivered, delivered)
-		n.Set(sCommitLength, readyMax)
+		sDelivered.Set(n, delivered)
+		sCommitLength.Set(n, readyMax)
 
 		for _, nb := range n.Neighbors() {
 			a.replicateLog(n, nb)
@@ -667,148 +654,29 @@ func (a *Algorithm) commitLogEntries(n *core.Node) {
 }
 
 func (a *Algorithm) isDone(n *core.Node) bool {
-	delivered := getDelivered(n)
+	delivered := sDelivered.Get(n)
 	return len(delivered) >= len(a.Values) && len(a.Values) > 0
 }
 
 // ── Timer helpers ────────────────────────────────────────────────────────────
 
 func (a *Algorithm) resetElectionTimer(n *core.Node) {
-	n.Set(sLastHeartbeat, getTickCount(n))
-}
-
-// ── State accessors ──────────────────────────────────────────────────────────
-
-func getTerm(n *core.Node) int64 {
-	v, _ := n.Get(sCurrentTerm)
-	if t, ok := v.(int64); ok {
-		return t
-	}
-	return 0
-}
-
-func getRole(n *core.Node) role {
-	v, _ := n.Get(sCurrentRole)
-	if r, ok := v.(role); ok {
-		return r
-	}
-	return roleFollower
-}
-
-func getVotedFor(n *core.Node) core.NodeID {
-	v, _ := n.Get(sVotedFor)
-	if id, ok := v.(core.NodeID); ok {
-		return id
-	}
-	return ""
-}
-
-func getNodeID(n *core.Node, key string) core.NodeID {
-	v, _ := n.Get(key)
-	if id, ok := v.(core.NodeID); ok {
-		return id
-	}
-	return ""
-}
-
-func getVotes(n *core.Node) map[core.NodeID]bool {
-	v, _ := n.Get(sVotesReceived)
-	if m, ok := v.(map[core.NodeID]bool); ok {
-		return m
-	}
-	return map[core.NodeID]bool{}
-}
-
-func getLog(n *core.Node) []LogEntry {
-	v, _ := n.Get(sLog)
-	if l, ok := v.([]LogEntry); ok {
-		return l
-	}
-	return nil
-}
-
-func getCommitLength(n *core.Node) int {
-	v, _ := n.Get(sCommitLength)
-	if c, ok := v.(int); ok {
-		return c
-	}
-	return 0
-}
-
-func getSentLength(n *core.Node) map[core.NodeID]int {
-	v, _ := n.Get(sSentLength)
-	if m, ok := v.(map[core.NodeID]int); ok {
-		return m
-	}
-	return map[core.NodeID]int{}
-}
-
-func getAckedLength(n *core.Node) map[core.NodeID]int {
-	v, _ := n.Get(sAckedLength)
-	if m, ok := v.(map[core.NodeID]int); ok {
-		return m
-	}
-	return map[core.NodeID]int{}
-}
-
-func getAllNodes(n *core.Node) []core.NodeID {
-	v, _ := n.Get(sAllNodes)
-	if ids, ok := v.([]core.NodeID); ok {
-		return ids
-	}
-	return nil
-}
-
-func getDelivered(n *core.Node) []any {
-	v, _ := n.Get(sDelivered)
-	if d, ok := v.([]any); ok {
-		return d
-	}
-	return nil
-}
-
-func getTickCount(n *core.Node) int64 {
-	v, _ := n.Get(sTickCount)
-	if t, ok := v.(int64); ok {
-		return t
-	}
-	return 0
-}
-
-func getLastHeartbeat(n *core.Node) int64 {
-	v, _ := n.Get(sLastHeartbeat)
-	if t, ok := v.(int64); ok {
-		return t
-	}
-	return 0
-}
-
-func getInt64State(n *core.Node, key string) int64 {
-	v, _ := n.Get(key)
-	if t, ok := v.(int64); ok {
-		return t
-	}
-	return 0
+	sLastHeartbeat.Set(n, sTickCount.Get(n))
 }
 
 // ── Verification helpers ─────────────────────────────────────────────────────
 
 func Committed(sim *core.Simulator, id core.NodeID) []any {
-	n := sim.NodeState(id)
-	if n == nil {
+	view := sim.Inspect(id)
+	if !view.Exists() {
 		return nil
 	}
-	v, _ := n.Get(sDelivered)
-	if d, ok := v.([]any); ok {
-		return d
-	}
-	return nil
+	return sDelivered.Get(view)
 }
 
 func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || sim.IsCrashed(id) {
+		if !sim.Inspect(id).Exists() || sim.IsCrashed(id) {
 			continue
 		}
 		committed := Committed(sim, id)
@@ -824,14 +692,18 @@ func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
 	return true
 }
 
+// CurrentLeader returns the leader node id currently believes in ("" if none).
+func CurrentLeader(sim *core.Simulator, id core.NodeID) core.NodeID {
+	return sCurrentLeader.Get(sim.Inspect(id))
+}
+
 func HasLeader(sim *core.Simulator, ids []core.NodeID) bool {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || sim.IsCrashed(id) {
+		view := sim.Inspect(id)
+		if !view.Exists() || sim.IsCrashed(id) {
 			continue
 		}
-		v, _ := n.Get(sCurrentRole)
-		if v == roleLeader {
+		if sCurrentRole.Get(view) == roleLeader {
 			return true
 		}
 	}
@@ -840,12 +712,11 @@ func HasLeader(sim *core.Simulator, ids []core.NodeID) bool {
 
 func LeaderID(sim *core.Simulator, ids []core.NodeID) core.NodeID {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || sim.IsCrashed(id) {
+		view := sim.Inspect(id)
+		if !view.Exists() || sim.IsCrashed(id) {
 			continue
 		}
-		v, _ := n.Get(sCurrentRole)
-		if v == roleLeader {
+		if sCurrentRole.Get(view) == roleLeader {
 			return id
 		}
 	}

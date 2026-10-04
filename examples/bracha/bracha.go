@@ -47,16 +47,23 @@ func (m Msg) String() string {
 
 // ── State keys ───────────────────────────────────────────────────────────────
 
-const (
-	stateSendReceived = "bracha_sendReceived" // bool: received SEND from broadcaster
-	stateEchoSent     = "bracha_echoSent"     // bool: sent ECHO
-	stateReadySent    = "bracha_readySent"    // bool: sent READY
-	stateDelivered    = "bracha_delivered"    // bool: delivered the value
-	stateValue        = "bracha_value"        // the delivered value
-	stateEchoCount    = "bracha_echoCount"    // map[any]map[NodeID]bool: echo counts per value
-	stateReadyCount   = "bracha_readyCount"   // map[any]map[NodeID]bool: ready counts per value
-	stateF            = "bracha_f"            // int: max Byzantine faults
-	stateN            = "bracha_n"            // int: total number of nodes
+// votes records, for each value (as valueKey), the nodes that sent it. The
+// values are keyed by string because any is not comparable for map keys in
+// all cases.
+type votes = map[string]map[core.NodeID]bool
+
+func newVotes() votes { return votes{} }
+
+var (
+	stateSendReceived = core.NewKey[bool]("bracha_sendReceived")       // received SEND from broadcaster
+	stateEchoSent     = core.NewKey[bool]("bracha_echoSent")           // sent ECHO
+	stateReadySent    = core.NewKey[bool]("bracha_readySent")          // sent READY
+	stateDelivered    = core.NewKey[bool]("bracha_delivered")          // delivered the value
+	stateValue        = core.NewKey[any]("bracha_value")               // the delivered value
+	stateEchoCount    = core.NewKeyWith("bracha_echoCount", newVotes)  // echo counts per value
+	stateReadyCount   = core.NewKeyWith("bracha_readyCount", newVotes) // ready counts per value
+	stateF            = core.NewKey[int]("bracha_f")                   // max Byzantine faults
+	stateN            = core.NewKey[int]("bracha_n")                   // total number of nodes
 )
 
 // ── Algorithm ────────────────────────────────────────────────────────────────
@@ -78,33 +85,29 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	allNodes := append([]core.NodeID{n.ID()}, n.Neighbors()...)
 	nTotal := len(allNodes)
 
-	n.Set(stateSendReceived, false)
-	n.Set(stateEchoSent, false)
-	n.Set(stateReadySent, false)
-	n.Set(stateDelivered, false)
-	n.Set(stateF, a.F)
-	n.Set(stateN, nTotal)
-	// Use string keys for map (any is not comparable for map keys in all cases)
-	n.Set(stateEchoCount, make(map[string]map[core.NodeID]bool))
-	n.Set(stateReadyCount, make(map[string]map[core.NodeID]bool))
+	stateSendReceived.Set(n, false)
+	stateEchoSent.Set(n, false)
+	stateReadySent.Set(n, false)
+	stateDelivered.Set(n, false)
+	stateF.Set(n, a.F)
+	stateN.Set(n, nTotal)
 
 	// Broadcaster sends SEND to all neighbors and immediately echoes
 	// (as if it received its own SEND).
 	if n.ID() == a.Broadcaster {
-		n.Set(stateSendReceived, true)
-		n.Set(stateEchoSent, true)
+		stateSendReceived.Set(n, true)
+		stateEchoSent.Set(n, true)
 		for _, nb := range n.Neighbors() {
 			n.Send(nb, Msg{Kind: kindSend, Value: a.Value})
 			n.Send(nb, Msg{Kind: kindEcho, Value: a.Value})
 		}
 		// Count own echo.
 		vKey := valueKey(a.Value)
-		echoCount := getEchoCount(n)
+		echoCount := stateEchoCount.Get(n)
 		if echoCount[vKey] == nil {
 			echoCount[vKey] = make(map[core.NodeID]bool)
 		}
 		echoCount[vKey][n.ID()] = true
-		n.Set(stateEchoCount, echoCount)
 	}
 }
 
@@ -136,54 +139,47 @@ func (a *Algorithm) handleSend(n *core.Node, from core.NodeID, value any) {
 		return
 	}
 
-	sendReceived, _ := n.Get(stateSendReceived)
-	if sendReceived == true {
+	if stateSendReceived.Get(n) {
 		return // already processed SEND
 	}
 
-	n.Set(stateSendReceived, true)
+	stateSendReceived.Set(n, true)
 
 	// Send ECHO to all neighbors and count own echo.
-	echoSent, _ := n.Get(stateEchoSent)
-	if echoSent != true {
-		n.Set(stateEchoSent, true)
-		for _, nb := range n.Neighbors() {
-			n.Send(nb, Msg{Kind: kindEcho, Value: value})
-		}
+	if !stateEchoSent.Get(n) {
+		stateEchoSent.Set(n, true)
+		n.Broadcast(Msg{Kind: kindEcho, Value: value})
 		// Count own echo.
 		vKey := valueKey(value)
-		echoCount := getEchoCount(n)
+		echoCount := stateEchoCount.Get(n)
 		if echoCount[vKey] == nil {
 			echoCount[vKey] = make(map[core.NodeID]bool)
 		}
 		echoCount[vKey][n.ID()] = true
-		n.Set(stateEchoCount, echoCount)
 		a.checkThresholds(n, value)
 	}
 }
 
 func (a *Algorithm) handleEcho(n *core.Node, from core.NodeID, value any) {
 	vKey := valueKey(value)
-	echoCount := getEchoCount(n)
+	echoCount := stateEchoCount.Get(n)
 
 	if echoCount[vKey] == nil {
 		echoCount[vKey] = make(map[core.NodeID]bool)
 	}
 	echoCount[vKey][from] = true
-	n.Set(stateEchoCount, echoCount)
 
 	a.checkThresholds(n, value)
 }
 
 func (a *Algorithm) handleReady(n *core.Node, from core.NodeID, value any) {
 	vKey := valueKey(value)
-	readyCount := getReadyCount(n)
+	readyCount := stateReadyCount.Get(n)
 
 	if readyCount[vKey] == nil {
 		readyCount[vKey] = make(map[core.NodeID]bool)
 	}
 	readyCount[vKey][from] = true
-	n.Set(stateReadyCount, readyCount)
 
 	a.checkThresholds(n, value)
 }
@@ -192,11 +188,11 @@ func (a *Algorithm) handleReady(n *core.Node, from core.NodeID, value any) {
 // and triggers the appropriate transitions.
 func (a *Algorithm) checkThresholds(n *core.Node, value any) {
 	vKey := valueKey(value)
-	f := getF(n)
-	nTotal := getN(n)
+	f := stateF.Get(n)
+	nTotal := stateN.Get(n)
 
-	echoCount := getEchoCount(n)
-	readyCount := getReadyCount(n)
+	echoCount := stateEchoCount.Get(n)
+	readyCount := stateReadyCount.Get(n)
 
 	echos := len(echoCount[vKey])
 	readies := len(readyCount[vKey])
@@ -204,44 +200,34 @@ func (a *Algorithm) checkThresholds(n *core.Node, value any) {
 	// Threshold for ECHO → READY: more than (n + f) / 2
 	echoThreshold := (nTotal + f) / 2
 
-	readySent, _ := n.Get(stateReadySent)
-
 	// If we have enough ECHOs and haven't sent READY yet, send READY.
-	if readySent != true && echos > echoThreshold {
-		n.Set(stateReadySent, true)
-		for _, nb := range n.Neighbors() {
-			n.Send(nb, Msg{Kind: kindReady, Value: value})
-		}
+	if !stateReadySent.Get(n) && echos > echoThreshold {
+		stateReadySent.Set(n, true)
+		n.Broadcast(Msg{Kind: kindReady, Value: value})
 		// Count own READY.
 		if readyCount[vKey] == nil {
 			readyCount[vKey] = make(map[core.NodeID]bool)
 		}
 		readyCount[vKey][n.ID()] = true
-		n.Set(stateReadyCount, readyCount)
 		readies = len(readyCount[vKey])
 	}
 
 	// If we received f+1 READYs and haven't sent READY yet, amplify.
-	readySent, _ = n.Get(stateReadySent)
-	if readySent != true && readies >= f+1 {
-		n.Set(stateReadySent, true)
-		for _, nb := range n.Neighbors() {
-			n.Send(nb, Msg{Kind: kindReady, Value: value})
-		}
+	if !stateReadySent.Get(n) && readies >= f+1 {
+		stateReadySent.Set(n, true)
+		n.Broadcast(Msg{Kind: kindReady, Value: value})
 		// Count own READY.
 		if readyCount[vKey] == nil {
 			readyCount[vKey] = make(map[core.NodeID]bool)
 		}
 		readyCount[vKey][n.ID()] = true
-		n.Set(stateReadyCount, readyCount)
 		readies = len(readyCount[vKey])
 	}
 
 	// If we have 2f+1 READYs, deliver.
-	delivered, _ := n.Get(stateDelivered)
-	if delivered != true && readies >= 2*f+1 {
-		n.Set(stateDelivered, true)
-		n.Set(stateValue, value)
+	if !stateDelivered.Get(n) && readies >= 2*f+1 {
+		stateDelivered.Set(n, true)
+		stateValue.Set(n, value)
 	}
 }
 
@@ -252,71 +238,29 @@ func valueKey(v any) string {
 	return fmt.Sprintf("%v", v)
 }
 
-func getEchoCount(n *core.Node) map[string]map[core.NodeID]bool {
-	v, _ := n.Get(stateEchoCount)
-	if m, ok := v.(map[string]map[core.NodeID]bool); ok {
-		return m
-	}
-	return make(map[string]map[core.NodeID]bool)
-}
-
-func getReadyCount(n *core.Node) map[string]map[core.NodeID]bool {
-	v, _ := n.Get(stateReadyCount)
-	if m, ok := v.(map[string]map[core.NodeID]bool); ok {
-		return m
-	}
-	return make(map[string]map[core.NodeID]bool)
-}
-
-func getF(n *core.Node) int {
-	v, _ := n.Get(stateF)
-	if i, ok := v.(int); ok {
-		return i
-	}
-	return 0
-}
-
-func getN(n *core.Node) int {
-	v, _ := n.Get(stateN)
-	if i, ok := v.(int); ok {
-		return i
-	}
-	return 1
-}
-
 // ── Verification helpers ─────────────────────────────────────────────────────
 
 // Delivered returns true if the node delivered a value.
 func Delivered(sim *core.Simulator, id core.NodeID) bool {
-	n := sim.NodeState(id)
-	if n == nil {
-		return false
-	}
-	v, _ := n.Get(stateDelivered)
-	return v == true
+	return stateDelivered.Get(sim.Inspect(id))
 }
 
 // DeliveredValue returns the value delivered by the node, if any.
 func DeliveredValue(sim *core.Simulator, id core.NodeID) (any, bool) {
-	n := sim.NodeState(id)
-	if n == nil {
-		return nil, false
-	}
-	v, ok := n.Get(stateValue)
-	return v, ok
+	view := sim.Inspect(id)
+	return stateValue.Get(view), stateValue.Has(view)
 }
 
 // CountCorrectDeliveries returns how many non-crashed, non-Byzantine nodes
 // delivered the correct value.
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expectedValue any) (delivered, total int) {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || !sim.IsCorrect(id) {
+		view := sim.Inspect(id)
+		if !view.Exists() || !sim.IsCorrect(id) {
 			continue
 		}
 		total++
-		v, ok := n.Get(stateValue)
-		if ok && v == expectedValue {
+		if stateValue.Has(view) && stateValue.Get(view) == expectedValue {
 			delivered++
 		}
 	}

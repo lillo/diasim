@@ -62,20 +62,6 @@ func (n *Node) restart() {
 	n.timers = nil
 }
 
-// Get returns the value of a state variable.
-//
-// Deprecated: declare the variable with NewKey and use Key.Get, which is
-// typed and catches misspelt names at compile time.
-func (n *Node) Get(key string) (any, bool) {
-	v, ok := n.state[key]
-	return v, ok
-}
-
-// Set sets the value of a state variable.
-//
-// Deprecated: declare the variable with NewKey and use Key.Set.
-func (n *Node) Set(key string, value any) { n.state[key] = value }
-
 func (n *Node) lookup(key string) (any, bool) {
 	v, ok := n.state[key]
 	return v, ok

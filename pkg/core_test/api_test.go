@@ -179,7 +179,7 @@ func TestKeyTypeMismatchPanics(t *testing.T) {
 	var msg any
 	algo := &scripted{start: func(n *core.Node) {
 		defer func() { msg = recover() }()
-		n.Set("counter", "not an int")
+		core.NewKey[string]("counter").Set(n, "not an int")
 		counter.Get(n)
 	}}
 	runScripted(core.ModeSequential, ids, algo, nil)

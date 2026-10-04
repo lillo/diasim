@@ -183,7 +183,7 @@ func TestFloodingNodeFailureValueIntegrity(t *testing.T) {
 				if !flooding.Received(sim, id) {
 					continue
 				}
-				v, ok := sim.NodeState(id).Get("flood_value")
+				v, ok := flooding.ReceivedValue(sim, id)
 				if !ok || v != "integrity-test" {
 					t.Errorf("[seed %d] node %s has wrong flood_value: %v", seed, id, v)
 				}
@@ -307,7 +307,7 @@ func TestFloodingInitiatorCrashAndRecovers(t *testing.T) {
 
 	// N0 must carry the correct value after recovery (re-floods with same value).
 	if flooding.Received(sim, "N0") {
-		v, ok := sim.NodeState("N0").Get("flood_value")
+		v, ok := flooding.ReceivedValue(sim, "N0")
 		if !ok || v != "init-crash" {
 			t.Errorf("initiator N0 has wrong flood_value after recovery: %v", v)
 		}
@@ -350,7 +350,7 @@ func TestFloodingCombinedFailuresLinkGuarantee(t *testing.T) {
 				if !flooding.Received(sim, id) {
 					continue
 				}
-				v, ok := sim.NodeState(id).Get("flood_value")
+				v, ok := flooding.ReceivedValue(sim, id)
 				if !ok || v != "combined-test" {
 					t.Errorf("[seed %d] node %s has wrong flood_value: %v", seed, id, v)
 				}
@@ -411,7 +411,7 @@ func TestFloodingIdempotency(t *testing.T) {
 	assertAllReceived(t, sim, ids)
 
 	for _, id := range ids {
-		v, ok := sim.NodeState(id).Get("flood_value")
+		v, ok := flooding.ReceivedValue(sim, id)
 		if !ok || v != "idem-test" {
 			t.Errorf("node %s has wrong flood_value: %v", id, v)
 		}
@@ -444,7 +444,7 @@ func TestFloodingIdempotencyWithRetries(t *testing.T) {
 	assertAllReceived(t, sim, ids)
 
 	for _, id := range ids {
-		v, ok := sim.NodeState(id).Get("flood_value")
+		v, ok := flooding.ReceivedValue(sim, id)
 		if !ok || v != want {
 			t.Errorf("node %s has wrong flood_value after retries: %v", id, v)
 		}

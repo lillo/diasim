@@ -57,16 +57,16 @@ func (r result) agreementRate() float64 {
 
 // ── Generic analysis ─────────────────────────────────────────────────────────
 
-func analyze(sim *core.Simulator, ids []core.NodeID, stateKey string, correctValue any) result {
+// analyze evaluates a broadcast run; value returns the value a node delivered.
+func analyze(sim *core.Simulator, ids []core.NodeID, value func(*core.Simulator, core.NodeID) (any, bool), correctValue any) result {
 	var r result
 	values := make(map[string]int)
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || !sim.IsCorrect(id) {
+		if !sim.IsCorrect(id) {
 			continue
 		}
 		r.totalCorrect++
-		v, ok := n.Get(stateKey)
+		v, ok := value(sim, id)
 		if ok {
 			r.anyDelivered++
 			key := fmt.Sprintf("%v", v)
@@ -183,7 +183,7 @@ func main() {
 								ScheduledCrashes: crashes, ScheduledRecoveries: recoveries,
 							})
 							steps := sim.Run()
-							r = analyze(sim, ids, "naive_value", correctValue)
+							r = analyze(sim, ids, flooding_naive.ReceivedValue, correctValue)
 							r.steps = steps
 							r.terminated = true
 						case "flooding_ack":
@@ -194,7 +194,7 @@ func main() {
 								ScheduledCrashes: crashes, ScheduledRecoveries: recoveries,
 							})
 							steps := sim.Run()
-							r = analyze(sim, ids, "flood_value", correctValue)
+							r = analyze(sim, ids, flooding.ReceivedValue, correctValue)
 							r.steps = steps
 							r.terminated = true
 						case "bracha":
@@ -205,7 +205,7 @@ func main() {
 								ScheduledCrashes: crashes, ScheduledRecoveries: recoveries,
 							})
 							steps := sim.Run()
-							r = analyze(sim, ids, "bracha_value", correctValue)
+							r = analyze(sim, ids, bracha.DeliveredValue, correctValue)
 							r.steps = steps
 							r.terminated = true
 						}
@@ -282,7 +282,7 @@ func main() {
 							ScheduledCrashes: crashes, Byzantine: byz, MaxSteps: maxSteps,
 						})
 						steps := sim.Run()
-						r = analyze(sim, ids, "naive_value", correctValue)
+						r = analyze(sim, ids, flooding_naive.ReceivedValue, correctValue)
 						r.steps = steps
 						r.terminated = (maxSteps == 0 || steps < maxSteps)
 
@@ -294,7 +294,7 @@ func main() {
 							ScheduledCrashes: crashes, Byzantine: byz, MaxSteps: maxSteps,
 						})
 						steps := sim.Run()
-						r = analyze(sim, ids, "flood_value", correctValue)
+						r = analyze(sim, ids, flooding.ReceivedValue, correctValue)
 						r.steps = steps
 						r.terminated = (maxSteps == 0 || steps < maxSteps)
 
@@ -306,7 +306,7 @@ func main() {
 							ScheduledCrashes: crashes, Byzantine: byz, MaxSteps: maxSteps,
 						})
 						steps := sim.Run()
-						r = analyze(sim, ids, "bracha_value", correctValue)
+						r = analyze(sim, ids, bracha.DeliveredValue, correctValue)
 						r.steps = steps
 						r.terminated = (maxSteps == 0 || steps < maxSteps)
 					}

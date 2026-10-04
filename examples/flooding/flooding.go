@@ -6,14 +6,14 @@ import (
 	"diasim/pkg/core"
 )
 
-const (
-	stateReceived = "flood_received"
+var (
+	stateReceived = core.NewKey[bool]("flood_received")
 
-	stateValue = "flood_value"
+	stateValue = core.NewKey[any]("flood_value")
 
-	stateForwarded = "flood_forwarded"
+	stateForwarded = core.NewKeyWith("flood_forwarded", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 
-	statePending = "flood_pending"
+	statePending = core.NewKeyWith("flood_pending", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 )
 
 const retryInterval = 5
@@ -49,19 +49,14 @@ type Algorithm struct {
 }
 
 func (a *Algorithm) OnStart(n *core.Node) {
-	n.Set(stateForwarded, map[core.NodeID]bool{})
-	n.Set(statePending, map[core.NodeID]bool{})
-
 	if n.ID() == a.Initiator {
-		n.Set(stateReceived, true)
-		n.Set(stateValue, a.Value)
+		stateReceived.Set(n, true)
+		stateValue.Set(n, a.Value)
 		a.floodToNeighbors(n, "", a.Value)
 		return
 	}
 
-	for _, nb := range n.Neighbors() {
-		n.Send(nb, Msg{Kind: kindHello})
-	}
+	n.Broadcast(Msg{Kind: kindHello})
 }
 
 func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
@@ -84,7 +79,7 @@ func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
 }
 
 func (a *Algorithm) OnTick(n *core.Node) {
-	pending := getPending(n)
+	pending := statePending.Get(n)
 	if len(pending) == 0 {
 		return
 	}
@@ -92,7 +87,7 @@ func (a *Algorithm) OnTick(n *core.Node) {
 	// Retransmit in neighbor order, not by ranging over the map: Go's map
 	// iteration order is random, and the order of sends decides which delay
 	// each message draws, so the run would not be reproducible.
-	v, _ := n.Get(stateValue)
+	v := stateValue.Get(n)
 	for _, nb := range n.Neighbors() {
 		if pending[nb] {
 			n.Send(nb, Msg{Kind: kindFlood, Value: v})
@@ -104,44 +99,39 @@ func (a *Algorithm) OnTick(n *core.Node) {
 func (a *Algorithm) handleFlood(n *core.Node, from core.NodeID, value any) {
 	n.Send(from, Msg{Kind: kindAck})
 
-	if rcv, _ := n.Get(stateReceived); rcv == true {
+	if stateReceived.Get(n) {
 		return
 	}
 
-	n.Set(stateReceived, true)
-	n.Set(stateValue, value)
+	stateReceived.Set(n, true)
+	stateValue.Set(n, value)
 	a.floodToNeighbors(n, from /* exclude sender */, value)
 }
 
 func (a *Algorithm) handleAck(n *core.Node, from core.NodeID) {
-	removePending(n, from)
+	delete(statePending.Get(n), from)
 }
 
 func (a *Algorithm) handleHello(n *core.Node, from core.NodeID) {
-	rcv, _ := n.Get(stateReceived)
-	if rcv != true {
+	if !stateReceived.Get(n) {
 		return
 	}
 
-	pending := getPending(n)
+	pending := statePending.Get(n)
 	if pending[from] {
 		return
 	}
 
-	v, _ := n.Get(stateValue)
-	n.Send(from, Msg{Kind: kindFlood, Value: v})
+	n.Send(from, Msg{Kind: kindFlood, Value: stateValue.Get(n)})
 
-	forwarded := getForwarded(n)
-	forwarded[from] = true
+	stateForwarded.Get(n)[from] = true
 	pending[from] = true
-	n.Set(stateForwarded, forwarded)
-	n.Set(statePending, pending)
 	n.SetTimer(retryInterval)
 }
 
 func (a *Algorithm) floodToNeighbors(n *core.Node, exclude core.NodeID, value any) {
-	forwarded := getForwarded(n)
-	pending := getPending(n)
+	forwarded := stateForwarded.Get(n)
+	pending := statePending.Get(n)
 
 	sent := false
 	for _, nb := range n.Neighbors() {
@@ -154,34 +144,9 @@ func (a *Algorithm) floodToNeighbors(n *core.Node, exclude core.NodeID, value an
 		sent = true
 	}
 
-	n.Set(stateForwarded, forwarded)
-	n.Set(statePending, pending)
-
 	if sent {
 		n.SetTimer(retryInterval)
 	}
-}
-
-func getPending(n *core.Node) map[core.NodeID]bool {
-	v, _ := n.Get(statePending)
-	if m, ok := v.(map[core.NodeID]bool); ok {
-		return m
-	}
-	return map[core.NodeID]bool{}
-}
-
-func getForwarded(n *core.Node) map[core.NodeID]bool {
-	v, _ := n.Get(stateForwarded)
-	if m, ok := v.(map[core.NodeID]bool); ok {
-		return m
-	}
-	return map[core.NodeID]bool{}
-}
-
-func removePending(n *core.Node, id core.NodeID) {
-	pending := getPending(n)
-	delete(pending, id)
-	n.Set(statePending, pending)
 }
 
 // ── verification helpers (used in tests) ─────────────────────────────────────
@@ -190,12 +155,11 @@ func removePending(n *core.Node, id core.NodeID) {
 // flooded value.  Permanently crashed nodes are excluded from the check.
 func AllReceived(sim *core.Simulator, ids []core.NodeID) bool {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || sim.IsCrashed(id) {
+		view := sim.Inspect(id)
+		if !view.Exists() || sim.IsCrashed(id) {
 			continue
 		}
-		v, ok := n.Get(stateReceived)
-		if !ok || v != true {
+		if !stateReceived.Get(view) {
 			return false
 		}
 	}
@@ -204,35 +168,25 @@ func AllReceived(sim *core.Simulator, ids []core.NodeID) bool {
 
 // Received returns whether node id has received the flooded value.
 func Received(sim *core.Simulator, id core.NodeID) bool {
-	n := sim.NodeState(id)
-	if n == nil {
-		return false
-	}
-	v, _ := n.Get(stateReceived)
-	return v == true
+	return stateReceived.Get(sim.Inspect(id))
 }
 
 // ReceivedValue returns the value received by the node, if any.
 func ReceivedValue(sim *core.Simulator, id core.NodeID) (any, bool) {
-	n := sim.NodeState(id)
-	if n == nil {
-		return nil, false
-	}
-	v, ok := n.Get(stateValue)
-	return v, ok
+	view := sim.Inspect(id)
+	return stateValue.Get(view), stateValue.Has(view)
 }
 
 // CountCorrectDeliveries returns how many non-crashed, non-Byzantine nodes
 // received the correct value.
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expectedValue any) (delivered, total int) {
 	for _, id := range ids {
-		n := sim.NodeState(id)
-		if n == nil || !sim.IsCorrect(id) {
+		view := sim.Inspect(id)
+		if !view.Exists() || !sim.IsCorrect(id) {
 			continue
 		}
 		total++
-		v, ok := n.Get(stateValue)
-		if ok && v == expectedValue {
+		if stateValue.Has(view) && stateValue.Get(view) == expectedValue {
 			delivered++
 		}
 	}

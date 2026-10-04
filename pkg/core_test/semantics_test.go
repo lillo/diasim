@@ -17,6 +17,14 @@ import (
 
 var bothModes = []core.ExecutionMode{core.ModeSequential, core.ModeParallel}
 
+// State variables of the test algorithms.
+var (
+	received = core.NewKey[bool]("received")
+	ticks    = core.NewKey[int]("ticks")
+	order    = core.NewKey[[]string]("order")
+	shared   = core.NewKey[[]int]("shared")
+)
+
 // idleAlgo does nothing; useful when only the engine's own events matter.
 type idleAlgo struct{}
 
@@ -131,7 +139,7 @@ func (a *lateSender) OnStart(n *core.Node) {
 
 func (a *lateSender) OnMessage(n *core.Node, msg core.Message) {
 	a.rec.add(n.ID(), "message")
-	n.Set("received", true)
+	received.Set(n, true)
 }
 
 func (a *lateSender) OnTick(n *core.Node) {
@@ -161,7 +169,7 @@ func TestCrashedNodeRunsNoHandlers(t *testing.T) {
 			if got := rec.get("B"); !reflect.DeepEqual(got, []string{"start"}) {
 				t.Errorf("handlers run on B = %v, want only [start] (B crashed at t=2)", got)
 			}
-			if v, ok := sim.NodeState("B").Get("received"); ok && v == true {
+			if received.Get(sim.Inspect("B")) {
 				t.Errorf("crashed node B recorded a message delivered after its crash")
 			}
 		})
@@ -178,16 +186,15 @@ type limitedTicker struct {
 }
 
 func (a *limitedTicker) OnStart(n *core.Node) {
-	n.Set("ticks", 0)
+	ticks.Set(n, 0)
 	n.SetTimer(a.period)
 }
 
 func (a *limitedTicker) OnMessage(*core.Node, core.Message) {}
 
 func (a *limitedTicker) OnTick(n *core.Node) {
-	v, _ := n.Get("ticks")
-	count := v.(int) + 1
-	n.Set("ticks", count)
+	count := ticks.Get(n) + 1
+	ticks.Set(n, count)
 	a.rec.add(n.ID(), "tick")
 	if count < a.limit {
 		n.SetTimer(a.period)
@@ -242,9 +249,7 @@ func (a *arrivalOrder) OnStart(n *core.Node) {
 }
 
 func (a *arrivalOrder) OnMessage(n *core.Node, msg core.Message) {
-	v, _ := n.Get("order")
-	order, _ := v.([]string)
-	n.Set("order", append(order, msg.Payload.(string)))
+	order.Set(n, append(order.Get(n), msg.Payload.(string)))
 }
 
 func (a *arrivalOrder) OnTick(*core.Node) {}
@@ -272,9 +277,7 @@ func TestSimultaneousDeliveryOrderDeterministic(t *testing.T) {
 					Mode:      mode,
 				})
 				sim.Run()
-				v, _ := sim.NodeState("SINK").Get("order")
-				order, _ := v.([]string)
-				return order
+				return order.Get(sim.Inspect("SINK"))
 			}
 			first := run()
 			if len(first) != len(ids)-1 {
@@ -365,15 +368,14 @@ func TestByzantineAdversaryActiveInBothEngines(t *testing.T) {
 				},
 			})
 			sim.Run()
-			v, _ := sim.NodeState("D").Get("order")
-			order, _ := v.([]string)
-			for _, from := range order {
+			got := order.Get(sim.Inspect("D"))
+			for _, from := range got {
 				if from == "A" {
-					t.Fatalf("D received a message from the silent Byzantine node A: %v", order)
+					t.Fatalf("D received a message from the silent Byzantine node A: %v", got)
 				}
 			}
-			if len(order) != 2 {
-				t.Fatalf("D received %v, want exactly the messages of B and C", order)
+			if len(got) != 2 {
+				t.Fatalf("D received %v, want exactly the messages of B and C", got)
 			}
 		})
 	}
@@ -390,10 +392,10 @@ func (a *aliasingAlgo) OnStart(n *core.Node) {
 	if n.ID() != a.sender {
 		return
 	}
-	shared := []int{1, 2, 3}
-	n.Set("shared", shared)
+	s := []int{1, 2, 3}
+	shared.Set(n, s)
 	for _, nb := range n.Neighbors() {
-		n.Send(nb, shared)
+		n.Send(nb, s)
 	}
 	n.SetTimer(1)
 }
@@ -406,8 +408,7 @@ func (a *aliasingAlgo) OnMessage(n *core.Node, msg core.Message) {
 
 func (a *aliasingAlgo) OnTick(n *core.Node) {
 	if a.mutator == "sender" {
-		v, _ := n.Get("shared")
-		v.([]int)[1] = 99
+		shared.Get(n)[1] = 99
 	}
 }
 
@@ -580,7 +581,7 @@ func TestCanonicalOrder(t *testing.T) {
 				Delay:     delays, LogOutput: io.Discard, Mode: mode,
 			})
 			sim.Run()
-			v, _ := sim.NodeState("SINK").Get("order")
+			v := order.Get(sim.Inspect("SINK"))
 			if want := []string{"B", "D", "A", "C"}; !reflect.DeepEqual(v, want) {
 				t.Errorf("arrival order = %v, want %v", v, want)
 			}
