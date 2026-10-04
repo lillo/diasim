@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"diasim/pkg/core"
+	"diasim/pkg/outputs"
 )
 
 var (
@@ -57,7 +58,7 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	if n.ID() == a.Initiator {
 		stateReceived.Set(n, true)
 		stateValue.Set(n, a.Value)
-		n.Deliver(a.Value)
+		outputs.Deliver.Emit(n, a.Value)
 		a.floodToNeighbors(n, "", a.Value)
 		return
 	}
@@ -111,7 +112,7 @@ func (a *Algorithm) handleFlood(n *core.Node, from core.NodeID, value any) {
 
 	stateReceived.Set(n, true)
 	stateValue.Set(n, value)
-	n.Deliver(value)
+	outputs.Deliver.Emit(n, value)
 	a.floodToNeighbors(n, from /* exclude sender */, value)
 }
 

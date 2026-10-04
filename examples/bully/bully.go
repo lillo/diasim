@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"diasim/pkg/core"
+	"diasim/pkg/outputs"
 )
 
 // ── Timer intervals ──────────────────────────────────────────────────────────
@@ -389,7 +390,7 @@ func (a *Algorithm) handleAck(n *core.Node, msg Msg) {
 		delivered := sDelivered.Get(n)
 		for i := len(delivered); i < commitIdx; i++ {
 			delivered = append(delivered, replicated[i])
-			n.Output(core.Commit, replicated[i])
+			outputs.Commit.Emit(n, replicated[i])
 		}
 		sDelivered.Set(n, delivered)
 
@@ -462,7 +463,7 @@ func (a *Algorithm) handleReplicate(n *core.Node, msg Msg) {
 	delivered := sDelivered.Get(n)
 	for i := len(delivered); i < msg.LeaderCommit && i < len(localLog); i++ {
 		delivered = append(delivered, localLog[i])
-		n.Output(core.Commit, localLog[i])
+		outputs.Commit.Emit(n, localLog[i])
 	}
 	sDelivered.Set(n, delivered)
 }
@@ -471,7 +472,7 @@ func (a *Algorithm) handleReplicate(n *core.Node, msg Msg) {
 // changes.
 func setLeader(n *core.Node, id core.NodeID) {
 	if sLeaderID.Get(n) != id {
-		n.SetLeader(id)
+		outputs.Leader.Emit(n, id)
 	}
 	sLeaderID.Set(n, id)
 }

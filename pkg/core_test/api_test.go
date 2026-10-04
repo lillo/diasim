@@ -412,48 +412,49 @@ func TestSimulatorView(t *testing.T) {
 
 // ── Outputs, notes, stop conditions, marks (C1b) ─────────────────────────────
 
+var (
+	slot  = core.NewOutput[int]("slot", core.Once)
+	trail = core.NewOutput[string]("trail", core.Sequence)
+	mood  = core.NewOutput[string]("mood", core.Current)
+)
+
 func TestOutputs(t *testing.T) {
 	for _, mode := range bothModes {
 		t.Run(string(mode), func(t *testing.T) {
 			ids := nodeIDs("A", "B", "C")
 			algo := &scripted{
 				start: func(n *core.Node) {
-					n.SetLeader("C")
+					mood.Emit(n, "calm")
 					if n.ID() == "A" {
 						n.Broadcast("v")
-						n.Deliver("v")
-						n.OutputFor("slot1", core.Decide, 7)
-						n.OutputFor("slot2", core.Decide, 8)
+						slot.EmitFor(n, "s1", 7)
+						slot.EmitFor(n, "s2", 8)
 					}
 				},
 				msg: func(n *core.Node, m core.Message) {
-					n.Deliver(m.Payload)
+					slot.Emit(n, 1)
 					n.Note("got %v from %s", m.Payload, m.From)
-					n.Output(core.Commit, "x")
-					n.Output(core.Commit, "y")
-					n.SetLeader("B")
+					trail.Emit(n, "x")
+					trail.Emit(n, "y")
+					mood.Emit(n, "busy")
 				},
 			}
 			sim := runScripted(mode, ids, algo, nil)
-			expect(t, "deliveries", core.OutputsOf[any](sim, core.Deliver), map[core.NodeID]any{"A": "v", "B": "v", "C": "v"})
-			expect(t, "leaders", core.OutputsOf[core.NodeID](sim, core.Leader), map[core.NodeID]core.NodeID{"A": "C", "B": "B", "C": "B"})
+			expect(t, "slot", slot.Last(sim), map[core.NodeID]int{"B": 1, "C": 1})
+			expect(t, "slot s2", slot.LastFor(sim, "s2"), map[core.NodeID]int{"A": 8})
+			expect(t, "mood", mood.Last(sim), map[core.NodeID]string{"A": "calm", "B": "busy", "C": "busy"})
+			expect(t, "trail of B", trail.Values(sim, "B"), []string{"x", "y"})
 			var b []string
-			for _, o := range sim.Outputs("B") {
-				b = append(b, fmt.Sprintf("%d %s %s %v", o.Time, o.Kind, o.Instance, o.Value))
+			for _, e := range sim.Emissions("B") {
+				b = append(b, fmt.Sprintf("%d %s %s %v", e.Time, e.Name, e.Instance, e.Value))
 			}
-			expect(t, "outputs of B", b, []string{"0 leader  C", "1 deliver  v", "1 commit  x", "1 commit  y", "1 leader  B"})
-			var a []string
-			for _, o := range sim.Outputs("A") {
-				if o.Kind == core.Decide {
-					a = append(a, fmt.Sprintf("%s=%v", o.Instance, o.Value))
-				}
-			}
-			expect(t, "decisions of A", a, []string{"slot1=7", "slot2=8"})
+			expect(t, "emissions of B", b, []string{"0 mood  calm", "1 slot  1", "1 trail  x", "1 trail  y", "1 mood  busy"})
 			expect(t, "violations", len(sim.Violations()), 0)
 			expect(t, "trace of B", logOf(sim, "B", "OUTPUT", "NOTE"), []string{
-				"0 OUTPUT leader=C", "1 OUTPUT deliver=v", "1 NOTE got v from A",
-				"1 OUTPUT commit=x", "1 OUTPUT commit=y", "1 OUTPUT leader=B",
+				"0 OUTPUT mood=calm", "1 OUTPUT slot=1", "1 NOTE got v from A",
+				"1 OUTPUT trail=x", "1 OUTPUT trail=y", "1 OUTPUT mood=busy",
 			})
+			expect(t, "semantics", fmt.Sprint(slot.Semantics(), trail.Semantics(), mood.Semantics()), "once sequence current")
 		})
 	}
 }
@@ -462,15 +463,15 @@ func TestOutputViolations(t *testing.T) {
 	for _, mode := range bothModes {
 		t.Run(string(mode), func(t *testing.T) {
 			algo := &scripted{start: func(n *core.Node) {
-				n.Deliver(1)
-				n.Deliver(2)                     // integrity: twice
-				n.OutputFor("i", core.Decide, 1) // other instances are independent
-				n.OutputFor("j", core.Decide, 1)
-				n.OutputFor("j", core.Decide, 2) // twice for instance j
-				n.ExitCS()                       // outside
-				n.EnterCS()
-				n.EnterCS() // already inside
-				n.ExitCS()
+				slot.Emit(n, 1)
+				slot.Emit(n, 2)         // Once: twice
+				slot.EmitFor(n, "i", 1) // other instances are independent
+				slot.EmitFor(n, "j", 1)
+				slot.EmitFor(n, "j", 2) // twice for instance j
+				trail.Emit(n, "a")      // Sequence and Current: no constraint
+				trail.Emit(n, "a")
+				mood.Emit(n, "x")
+				mood.Emit(n, "x")
 			}}
 			sim := runScripted(mode, nodeIDs("A"), algo, nil)
 			var got []string
@@ -478,12 +479,10 @@ func TestOutputViolations(t *testing.T) {
 				got = append(got, v.Text)
 			}
 			expect(t, "violations", got, []string{
-				"deliver output more than once",
-				"decide output more than once (instance j)",
-				"exit_cs outside the critical section",
-				"enter_cs while already in the critical section",
+				"slot output more than once",
+				"slot output more than once (instance j)",
 			})
-			expect(t, "trace", len(logOf(sim, "A", "VIOLATION")), 4)
+			expect(t, "trace", len(logOf(sim, "A", "VIOLATION")), 2)
 		})
 	}
 }
@@ -528,13 +527,13 @@ func TestStopWhenAndMarks(t *testing.T) {
 			ids := nodeIDs("A", "B")
 			algo := &scripted{
 				start: func(n *core.Node) { tA.Every(n, 2) },
-				tick:  func(n *core.Node) { n.Output(core.Estimate, n.Now()) },
+				tick:  func(n *core.Node) { mood.Emit(n, fmt.Sprint(n.Now())) },
 			}
 			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
-				c.StopWhen = func(s *core.Simulator) bool { return len(s.Outputs("B")) >= 4 }
+				c.StopWhen = func(s *core.Simulator) bool { return len(mood.Values(s, "B")) >= 4 }
 				c.Marks = []core.Mark{{Time: 4, Label: "attack"}, {Time: 0, Label: "warm-up"}, {Time: 50, Label: "never"}}
 			})
-			expect(t, "outputs of B", len(sim.Outputs("B")), 4)
+			expect(t, "outputs of B", len(sim.Emissions("B")), 4)
 			var marks []string
 			for _, r := range sim.Logger().Records() {
 				if r.Kind == core.KindMark {

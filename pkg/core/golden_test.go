@@ -17,6 +17,7 @@ import (
 	"diasim/examples/raft"
 	"diasim/examples/raft_robust"
 	"diasim/pkg/core"
+	"diasim/pkg/outputs"
 	"diasim/pkg/topology"
 )
 
@@ -250,18 +251,13 @@ func TestOutputsMatchState(t *testing.T) {
 					sc.apply(&cfg, ids)
 					sim := core.New(cfg)
 					sim.Run()
-					delivered := core.OutputsOf[any](sim, core.Deliver)
-					leaders := core.OutputsOf[core.NodeID](sim, core.Leader)
+					delivered := outputs.Deliver.Last(sim)
+					leaders := outputs.Leader.Last(sim)
 					for _, id := range ids {
 						if sim.RestartCount(id) > 0 {
 							continue
 						}
-						var commits []any
-						for _, o := range sim.Outputs(id) {
-							if o.Kind == core.Commit {
-								commits = append(commits, o.Value)
-							}
-						}
+						commits := outputs.Commit.Values(sim, id)
 						var state any
 						var ok bool
 						switch algo {

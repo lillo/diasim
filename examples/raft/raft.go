@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"diasim/pkg/core"
+	"diasim/pkg/outputs"
 )
 
 // ── Timer intervals ──────────────────────────────────────────────────────────
@@ -464,7 +465,7 @@ func (a *Algorithm) appendEntries(n *core.Node, prefixLen, leaderCommit int, suf
 		delivered := sDelivered.Get(n)
 		for i := commitLength; i < leaderCommit && i < len(log); i++ {
 			delivered = append(delivered, log[i].Value)
-			n.Output(core.Commit, log[i].Value)
+			outputs.Commit.Emit(n, log[i].Value)
 		}
 		sDelivered.Set(n, delivered)
 		sCommitLength.Set(n, leaderCommit)
@@ -520,7 +521,7 @@ func (a *Algorithm) commitLogEntries(n *core.Node) {
 		delivered := sDelivered.Get(n)
 		for i := commitLength; i < readyMax; i++ {
 			delivered = append(delivered, log[i].Value)
-			n.Output(core.Commit, log[i].Value)
+			outputs.Commit.Emit(n, log[i].Value)
 		}
 		sDelivered.Set(n, delivered)
 		sCommitLength.Set(n, readyMax)
@@ -540,7 +541,7 @@ func (a *Algorithm) isDone(n *core.Node) bool {
 // changes.
 func setLeader(n *core.Node, id core.NodeID) {
 	if sCurrentLeader.Get(n) != id {
-		n.SetLeader(id)
+		outputs.Leader.Emit(n, id)
 	}
 	sCurrentLeader.Set(n, id)
 }

@@ -57,9 +57,9 @@ const (
 	KindTimerDiscard        // the timer does not fire; Text = reason
 	KindLinkFail            // link From→To fails
 	KindLinkRecover         // link From→To recovers
-	KindOutput              // Node outputs Payload; Name = output kind, Text = instance
+	KindOutput              // Node emits Payload for output Name; Text = instance
 	KindNote                // Node's note; Text = the note
-	KindViolation           // Node breaks the semantics of an output kind; Text = what
+	KindViolation           // Node breaks the semantics of an output; Text = what
 	KindStopRequest         // Node requests the end of the run
 	KindMark                // a phase marker of the scenario; Name = label
 	KindRun                 // the run's configuration (Text), the first record
@@ -133,8 +133,7 @@ type Record struct {
 	Link    int64
 	At      int64
 	Payload any
-	// Name is the name of a timer, the kind of an output, the label of a
-	// mark.
+	// Name is the name of a timer, of an output, the label of a mark.
 	Name string
 	// Text is the reason of a drop or a discard, the text of a note or a
 	// violation, the instance of an output, why the run stopped (SIM_END).
@@ -351,9 +350,9 @@ func (l *Logger) simEnd(t int64, steps int, stopped string) {
 	l.emit(Record{Time: t, Kind: KindSimEnd, Level: LevelInfo, Count: int32(steps), Text: stopped})
 }
 
-func (l *Logger) output(c cause, t int64, o Output) {
+func (l *Logger) output(c cause, t int64, e Emission) {
 	l.emit(Record{Time: t, Kind: KindOutput, Level: LevelInfo, Node: c.node, Event: c.event,
-		Name: string(o.Kind), Text: o.Instance, Payload: o.Value})
+		Name: e.Name, Text: e.Instance, Payload: e.Value})
 }
 
 func (l *Logger) note(c cause, t int64, text string) {

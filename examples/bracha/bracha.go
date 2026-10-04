@@ -24,6 +24,7 @@ import (
 	"fmt"
 
 	"diasim/pkg/core"
+	"diasim/pkg/outputs"
 )
 
 // ── Message types ────────────────────────────────────────────────────────────
@@ -228,7 +229,7 @@ func (a *Algorithm) checkThresholds(n *core.Node, value any) {
 	if !stateDelivered.Get(n) && readies >= 2*f+1 {
 		stateDelivered.Set(n, true)
 		stateValue.Set(n, value)
-		n.Deliver(value)
+		outputs.Deliver.Emit(n, value)
 	}
 }
 

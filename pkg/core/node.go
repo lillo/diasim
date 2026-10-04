@@ -36,13 +36,12 @@ type Node struct {
 	// fired is the name of the declared timer whose OnTick is running.
 	fired string
 
-	// outputs and violations are what the node has declared (never reset);
-	// emitted remembers the once-only outputs, inCS whether the node is in
-	// the critical section; stopRequested is cleared by a restart.
-	outputs       []Output
+	// emissions and violations are what the node has declared (never
+	// reset); emitted remembers the Once outputs already emitted;
+	// stopRequested is cleared by a restart.
+	emissions     []Emission
 	violations    []Violation
 	emitted       map[string]bool
-	inCS          bool
 	stopRequested bool
 }
 
@@ -77,7 +76,6 @@ func (n *Node) restart() {
 	n.restartCount++
 	n.state = make(map[string]any)
 	n.timers = nil
-	n.inCS = false
 	n.stopRequested = false
 }
 

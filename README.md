@@ -62,7 +62,7 @@ pkg/core/          the simulator core
   state.go         Key[T]: typed state variables
   timer.go         Timer: named timers (Start, Every, Stop, Fired)
   inspect.go       what the simulator knows about nodes, for oracles
-  output.go        outputs (Deliver, Decide, Leader, ...), notes, stop requests
+  output.go        declared outputs (Once, Sequence, Current), notes, stop requests
   types.go         NodeID, Message, Action
   delay.go         DelayModel; Fixed/PerLink/Seeded delays
   byzantine.go     ByzantineAdversary interface + four ready-made adversaries
@@ -76,6 +76,8 @@ pkg/core/          the simulator core
   replay.go        decision record and replay
 
 pkg/topology/      topology graph: Ring, FullMesh, or custom (AddEdge/AddBiEdge)
+
+pkg/outputs/       the shared vocabulary of outputs: Deliver, Decide, Commit, Leader, ...
 
 pkg/trace/         JSON Lines traces, a view grouped by step, filters
 
@@ -198,16 +200,27 @@ detects violations). A handler reads the payload with a type switch.
 
 **Outputs** are the observable facts a specification talks about: a delivery, a
 decision, the leader a node recognises. Declaring them, instead of leaving them
-in the state, makes them visible in the trace and to oracles and metrics, and
-lets the simulator check their semantics:
+in the state, makes them visible in the trace and to oracles and metrics. An
+output is declared once, with the type of its values and how the simulator
+treats them:
 
 ```go
-n.Deliver(v)            // once per instance: a second delivery is a VIOLATION
-n.Decide(v)             // once per instance
-n.Output(core.Commit, v) // a sequence
-n.SetLeader(id)         // a current value (also Parent, Role, Estimate)
-n.EnterCS(); n.ExitCS() // a pair
-n.OutputFor("slot3", core.Decide, v) // one of several instances
+var token = core.NewOutput[int]("token", core.Current) // the value now; may change
+// core.Once: at most once per instance (a second emission is a VIOLATION)
+// core.Sequence: the i-th value is position i of a sequence
+
+token.Emit(n, 3)              // in a handler
+token.EmitFor(n, "ring2", 3)  // one of several instances
+```
+
+The common outputs are declared in package `outputs`, so that examples,
+oracles and metrics agree on them: `outputs.Deliver` and `outputs.Decide`
+(once), `outputs.Commit` (sequence), `outputs.Leader`, `Parent`, `Role`,
+`Estimate`, `InCS` (current value).
+
+```go
+outputs.Deliver.Emit(n, v)
+outputs.Leader.Emit(n, id)
 
 n.Note("votes=%d", k)   // a note in the trace, instead of fmt.Println
 n.RequestStop()         // with SimConfig.StopOnRequest
@@ -220,7 +233,7 @@ from the simulator, with the same state keys the algorithm uses:
 ```go
 sim.Inspect(id)        // read-only view: term.Get(sim.Inspect(id))
 sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)
-sim.Outputs(id), core.OutputsOf[core.NodeID](sim, core.Leader), sim.Violations()
+outputs.Leader.Last(sim), outputs.Commit.Values(sim, id), sim.Emissions(id), sim.Violations()
 ```
 
 ## Configuring a simulation

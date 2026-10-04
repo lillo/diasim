@@ -50,8 +50,9 @@ type Action struct {
 	timer    string
 	timerGen uint64
 
-	// outKind and instance describe an output (actionOutput; the value is
-	// in Payload). The text of a note is in Payload.
-	outKind  OutputKind
+	// outName, outSem and instance describe an output value (actionOutput;
+	// the value is in Payload). The text of a note is in Payload.
+	outName  string
+	outSem   Semantics
 	instance string
 }

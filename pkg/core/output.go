@@ -5,59 +5,117 @@ import (
 	"sort"
 )
 
-// OutputKind is the kind of an output: an observable fact a node declares,
-// such as delivering a message, deciding a value or recognising a leader.
-// Specifications and metrics are written on outputs, not on a node's
-// private state.
-type OutputKind string
+// Semantics says how the simulator treats the values of an output.
+type Semantics uint8
 
-// Predefined kinds. Each has a semantics the simulator checks and the
-// metrics rely on; a custom kind, core.OutputKind("token"), has none.
 const (
-	Deliver  OutputKind = "deliver"  // once per instance (integrity)
-	Decide   OutputKind = "decide"   // once per instance
-	Commit   OutputKind = "commit"   // a sequence: the i-th output is position i
-	Leader   OutputKind = "leader"   // current value, may change
-	Parent   OutputKind = "parent"   // current value (trees)
-	Role     OutputKind = "role"     // current value (colouring, MIS, clusters)
-	Estimate OutputKind = "estimate" // current value, numeric (aggregation, clocks)
-	EnterCS  OutputKind = "enter_cs" // with ExitCS, a pair (mutual exclusion)
-	ExitCS   OutputKind = "exit_cs"
+	// Current: the value the node holds now; it may change at any time
+	// (the leader it recognises, its parent in a tree, an estimate).
+	Current Semantics = iota
+	// Once: at most one value per instance (a delivery, a decision); a
+	// second emission is recorded as a VIOLATION.
+	Once
+	// Sequence: the i-th value is position i of a sequence (the entries a
+	// node commits).
+	Sequence
 )
 
-// Output is one output of a node.
-type Output struct {
+func (s Semantics) String() string {
+	switch s {
+	case Once:
+		return "once"
+	case Sequence:
+		return "sequence"
+	}
+	return "current"
+}
+
+// Output is an observable fact a node declares — a delivery, a decision,
+// the leader it recognises — declared once, with the type of its values
+// and its semantics:
+//
+//	var leader = core.NewOutput[core.NodeID]("leader", core.Current)
+//
+//	leader.Emit(n, id)       // in a handler
+//	leader.Last(sim)         // in an oracle: the last value of every node
+//
+// Specifications and metrics are written on outputs, not on a node's
+// private state. The core knows only the semantics; the vocabulary shared
+// by the examples, the bootcamps and the metrics (Deliver, Decide, Commit,
+// Leader, ...) is in package outputs. Two outputs with the same name are the
+// same output.
+type Output[T any] struct {
+	name string
+	sem  Semantics
+}
+
+// NewOutput declares an output.
+func NewOutput[T any](name string, sem Semantics) Output[T] {
+	if name == "" {
+		panic("core.NewOutput: empty name")
+	}
+	return Output[T]{name: name, sem: sem}
+}
+
+// Name returns the name of the output.
+func (o Output[T]) Name() string { return o.name }
+
+// Semantics returns the semantics of the output.
+func (o Output[T]) Semantics() Semantics { return o.sem }
+
+// Emit declares a value of the output. It is recorded in the trace when the
+// handler returns (a node that crashes in between produces nothing).
+func (o Output[T]) Emit(n *Node, v T) { o.EmitFor(n, "", v) }
+
+// EmitFor declares a value for one instance of the algorithm (the broadcast
+// of one sender, the consensus of one slot); Once applies per instance.
+func (o Output[T]) EmitFor(n *Node, instance string, v T) {
+	n.runtime.AddAction(Action{Type: actionOutput, Payload: v, outName: o.name, outSem: o.sem, instance: instance})
+}
+
+// Last returns, for every node that emitted the output (single instance),
+// the last value it emitted.
+func (o Output[T]) Last(s *Simulator) map[NodeID]T { return o.LastFor(s, "") }
+
+// LastFor is Last for one instance.
+func (o Output[T]) LastFor(s *Simulator, instance string) map[NodeID]T {
+	out := make(map[NodeID]T)
+	for _, id := range s.cfg.Nodes {
+		for _, e := range s.nodes[id].emissions {
+			if e.Name == o.name && e.Instance == instance {
+				if v, ok := e.Value.(T); ok {
+					out[id] = v
+				}
+			}
+		}
+	}
+	return out
+}
+
+// Values returns the values node id emitted (single instance), in order:
+// for a Sequence, the sequence.
+func (o Output[T]) Values(s *Simulator, id NodeID) []T {
+	var out []T
+	if n := s.nodes[id]; n != nil {
+		for _, e := range n.emissions {
+			if e.Name == o.name && e.Instance == "" {
+				if v, ok := e.Value.(T); ok {
+					out = append(out, v)
+				}
+			}
+		}
+	}
+	return out
+}
+
+// Emission is one value of an output, as the simulator recorded it.
+type Emission struct {
 	Time     int64
 	Node     NodeID
-	Kind     OutputKind
+	Name     string
 	Instance string // "" for algorithms with a single instance
 	Value    any
 }
-
-// Output declares an output of the node, recorded in the trace when the
-// handler returns (a node that crashes in between produces nothing).
-func (n *Node) Output(kind OutputKind, value any) { n.OutputFor("", kind, value) }
-
-// OutputFor declares an output of one instance of the algorithm (e.g. the
-// broadcast of one sender, the consensus of one slot).
-func (n *Node) OutputFor(instance string, kind OutputKind, value any) {
-	n.runtime.AddAction(Action{Type: actionOutput, Payload: value, outKind: kind, instance: instance})
-}
-
-// Deliver declares the delivery of value: Output(Deliver, value).
-func (n *Node) Deliver(value any) { n.Output(Deliver, value) }
-
-// Decide declares the decision value: Output(Decide, value).
-func (n *Node) Decide(value any) { n.Output(Decide, value) }
-
-// SetLeader declares the leader the node recognises: Output(Leader, id).
-func (n *Node) SetLeader(id NodeID) { n.Output(Leader, id) }
-
-// EnterCS declares that the node enters the critical section.
-func (n *Node) EnterCS() { n.Output(EnterCS, nil) }
-
-// ExitCS declares that the node leaves the critical section.
-func (n *Node) ExitCS() { n.Output(ExitCS, nil) }
 
 // Note adds an annotation to the trace, for debugging: unlike fmt.Println it
 // carries the time and the node, and keeps its place among the node's
@@ -72,31 +130,20 @@ func (n *Node) Note(format string, args ...any) {
 // request.
 func (n *Node) RequestStop() { n.runtime.AddAction(Action{Type: actionStop}) }
 
-// commitOutput records an output and checks the semantics of its kind.
+// commitOutput records an emission and checks the semantics of its output.
 func (c *committer) commitOutput(cs cause, t int64, n *Node, a Action) {
-	o := Output{Time: t, Node: n.id, Kind: a.outKind, Instance: a.instance, Value: a.Payload}
-	n.outputs = append(n.outputs, o)
-	c.log.output(cs, t, o)
-	key := a.instance + "\x00" + string(a.outKind)
-	switch a.outKind {
-	case Deliver, Decide:
+	e := Emission{Time: t, Node: n.id, Name: a.outName, Instance: a.instance, Value: a.Payload}
+	n.emissions = append(n.emissions, e)
+	c.log.output(cs, t, e)
+	if a.outSem == Once {
+		key := a.instance + "\x00" + a.outName
 		if n.emitted == nil {
 			n.emitted = make(map[string]bool)
 		}
 		if n.emitted[key] {
-			c.violation(cs, t, n, fmt.Sprintf("%s output more than once%s", a.outKind, instanceSuffix(a.instance)))
+			c.violation(cs, t, n, fmt.Sprintf("%s output more than once%s", a.outName, instanceSuffix(a.instance)))
 		}
 		n.emitted[key] = true
-	case EnterCS:
-		if n.inCS {
-			c.violation(cs, t, n, "enter_cs while already in the critical section")
-		}
-		n.inCS = true
-	case ExitCS:
-		if !n.inCS {
-			c.violation(cs, t, n, "exit_cs outside the critical section")
-		}
-		n.inCS = false
 	}
 }
 
@@ -107,7 +154,7 @@ func instanceSuffix(instance string) string {
 	return " (instance " + instance + ")"
 }
 
-// Violation is a breach of the semantics of an output kind, detected by the
+// Violation is a breach of the semantics of an output, detected by the
 // simulator.
 type Violation struct {
 	Time int64
@@ -120,10 +167,11 @@ func (c *committer) violation(cs cause, t int64, n *Node, text string) {
 	c.log.violation(cs, t, text)
 }
 
-// Outputs returns the outputs of node id, in the order it produced them.
-func (s *Simulator) Outputs(id NodeID) []Output {
+// Emissions returns the output values node id emitted, of every output,
+// in order.
+func (s *Simulator) Emissions(id NodeID) []Emission {
 	if n := s.nodes[id]; n != nil {
-		return append([]Output(nil), n.outputs...)
+		return append([]Emission(nil), n.emissions...)
 	}
 	return nil
 }
@@ -140,22 +188,5 @@ func (s *Simulator) Violations() []Violation {
 		}
 		return out[i].Node < out[j].Node
 	})
-	return out
-}
-
-// OutputsOf returns, for every node that produced an output of the given
-// kind (single instance), the last such value. A value of another type than
-// T is skipped.
-func OutputsOf[T any](s *Simulator, kind OutputKind) map[NodeID]T {
-	out := make(map[NodeID]T)
-	for _, id := range s.cfg.Nodes {
-		for _, o := range s.nodes[id].outputs {
-			if o.Kind == kind && o.Instance == "" {
-				if v, ok := o.Value.(T); ok {
-					out[id] = v
-				}
-			}
-		}
-	}
 	return out
 }
