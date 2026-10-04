@@ -1,6 +1,5 @@
 steps=294
 node N0 status=ALIVE byzantine=false restarts=1
-  raft_ackedLength = map[]
   raft_allNodes = [N0 N1 N2 N3 N4 N5 N6]
   raft_commitLength = 3
   raft_currentLeader = N2
@@ -12,12 +11,8 @@ node N0 status=ALIVE byzantine=false restarts=1
   raft_leaderLeaseTick = 4
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 0
-  raft_sentLength = map[]
   raft_tickCount = 4
-  raft_votedFor = 
-  raft_votesReceived = map[]
 node N1 status=ALIVE byzantine=false restarts=1
-  raft_ackedLength = map[]
   raft_allNodes = [N1 N0 N2 N3 N4 N5 N6]
   raft_commitLength = 3
   raft_currentLeader = N2
@@ -25,14 +20,11 @@ node N1 status=ALIVE byzantine=false restarts=1
   raft_currentTerm = 1
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 9
-  raft_lastKnownLeader = 
   raft_leaderLeaseTick = 9
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 1
-  raft_sentLength = map[]
   raft_tickCount = 9
   raft_votedFor = N2
-  raft_votesReceived = map[]
 node N2 status=ALIVE byzantine=false restarts=0
   raft_ackedLength = map[N0:3 N1:3 N2:3 N3:3 N4:3 N5:3 N6:3]
   raft_allNodes = [N2 N0 N1 N3 N4 N5 N6]
@@ -42,7 +34,6 @@ node N2 status=ALIVE byzantine=false restarts=0
   raft_currentTerm = 1
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 5
-  raft_lastKnownLeader = 
   raft_leaderLeaseTick = -15
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 2
@@ -51,7 +42,6 @@ node N2 status=ALIVE byzantine=false restarts=0
   raft_votedFor = N2
   raft_votesReceived = map[N2:true N3:true N5:true N6:true]
 node N3 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N3 N0 N1 N2 N4 N5 N6]
   raft_commitLength = 3
   raft_currentLeader = N2
@@ -59,16 +49,12 @@ node N3 status=ALIVE byzantine=false restarts=0
   raft_currentTerm = 1
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 13
-  raft_lastKnownLeader = 
   raft_leaderLeaseTick = 13
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 3
-  raft_sentLength = map[]
   raft_tickCount = 13
   raft_votedFor = N2
-  raft_votesReceived = map[]
 node N4 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N4 N0 N1 N2 N3 N5 N6]
   raft_commitLength = 3
   raft_currentLeader = N2
@@ -76,16 +62,12 @@ node N4 status=ALIVE byzantine=false restarts=0
   raft_currentTerm = 1
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 13
-  raft_lastKnownLeader = 
   raft_leaderLeaseTick = 13
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 4
-  raft_sentLength = map[]
   raft_tickCount = 13
   raft_votedFor = N2
-  raft_votesReceived = map[]
 node N5 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N5 N0 N1 N2 N3 N4 N6]
   raft_commitLength = 3
   raft_currentLeader = N2
@@ -93,16 +75,12 @@ node N5 status=ALIVE byzantine=false restarts=0
   raft_currentTerm = 1
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 13
-  raft_lastKnownLeader = 
   raft_leaderLeaseTick = 13
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 5
-  raft_sentLength = map[]
   raft_tickCount = 13
   raft_votedFor = N2
-  raft_votesReceived = map[]
 node N6 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N6 N0 N1 N2 N3 N4 N5]
   raft_commitLength = 3
   raft_currentLeader = N2
@@ -110,14 +88,11 @@ node N6 status=ALIVE byzantine=false restarts=0
   raft_currentTerm = 1
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 13
-  raft_lastKnownLeader = 
   raft_leaderLeaseTick = 13
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 6
-  raft_sentLength = map[]
   raft_tickCount = 13
   raft_votedFor = N2
-  raft_votesReceived = map[]
 --- trace
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    INFO  NODE_START     N0         node initialised

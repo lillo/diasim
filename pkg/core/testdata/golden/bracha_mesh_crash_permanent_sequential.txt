@@ -15,7 +15,6 @@ node N1 status=CRASHED byzantine=false restarts=0
   bracha_echoSent = true
   bracha_f = 2
   bracha_n = 7
-  bracha_readyCount = map[]
   bracha_readySent = false
   bracha_sendReceived = true
 node N2 status=CRASHED byzantine=false restarts=0
@@ -24,7 +23,6 @@ node N2 status=CRASHED byzantine=false restarts=0
   bracha_echoSent = false
   bracha_f = 2
   bracha_n = 7
-  bracha_readyCount = map[]
   bracha_readySent = false
   bracha_sendReceived = false
 node N3 status=ALIVE byzantine=false restarts=0

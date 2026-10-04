@@ -16,7 +16,6 @@ node N0 status=ALIVE byzantine=false restarts=0
   raft_votedFor = N0
   raft_votesReceived = map[N0:true N1:true]
 node N1 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N1 N0 N2]
   raft_commitLength = 3
   raft_currentLeader = N0
@@ -24,79 +23,50 @@ node N1 status=ALIVE byzantine=false restarts=0
   raft_currentTerm = 14
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 7
-  raft_lastKnownLeader = 
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 1
-  raft_sentLength = map[]
   raft_tickCount = 7
-  raft_votedFor = 
-  raft_votesReceived = map[]
 node N2 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N2 N1 N3]
   raft_commitLength = 0
-  raft_currentLeader = 
   raft_currentRole = candidate
   raft_currentTerm = 15
-  raft_delivered = []
   raft_lastHeartbeat = 60
-  raft_lastKnownLeader = 
-  raft_log = []
   raft_nodeIndex = 1
-  raft_sentLength = map[]
   raft_tickCount = 60
   raft_votedFor = N2
   raft_votesReceived = map[N2:true]
 node N3 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N3 N2 N4]
   raft_commitLength = 0
-  raft_currentLeader = 
   raft_currentRole = candidate
   raft_currentTerm = 15
-  raft_delivered = []
   raft_lastHeartbeat = 60
-  raft_lastKnownLeader = 
-  raft_log = []
   raft_nodeIndex = 1
-  raft_sentLength = map[]
   raft_tickCount = 60
   raft_votedFor = N3
   raft_votesReceived = map[N3:true]
 node N4 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N4 N3 N5]
   raft_commitLength = 0
-  raft_currentLeader = 
   raft_currentRole = candidate
   raft_currentTerm = 15
-  raft_delivered = []
   raft_lastHeartbeat = 60
-  raft_lastKnownLeader = 
-  raft_log = []
   raft_nodeIndex = 1
-  raft_sentLength = map[]
   raft_tickCount = 60
   raft_votedFor = N4
   raft_votesReceived = map[N4:true]
 node N5 status=ALIVE byzantine=true restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N5 N4 N6]
   raft_commitLength = 0
-  raft_currentLeader = 
   raft_currentRole = candidate
   raft_currentTerm = 15
-  raft_delivered = []
   raft_lastHeartbeat = 60
-  raft_lastKnownLeader = 
-  raft_log = []
   raft_nodeIndex = 1
-  raft_sentLength = map[]
   raft_tickCount = 60
   raft_votedFor = N5
   raft_votesReceived = map[N5:true]
 node N6 status=ALIVE byzantine=false restarts=0
-  raft_ackedLength = map[]
   raft_allNodes = [N6 N5 N0]
   raft_commitLength = 3
   raft_currentLeader = N0
@@ -104,13 +74,9 @@ node N6 status=ALIVE byzantine=false restarts=0
   raft_currentTerm = 12
   raft_delivered = [v1 v2 v3]
   raft_lastHeartbeat = 6
-  raft_lastKnownLeader = 
   raft_log = [{1 v1} {1 v2} {1 v3}]
   raft_nodeIndex = 2
-  raft_sentLength = map[]
   raft_tickCount = 6
-  raft_votedFor = 
-  raft_votesReceived = map[]
 --- trace
 t=0    DEBUG TIMER_SET      N0         fireAt=5
 t=0    DEBUG TIMER_SET      N1         fireAt=5

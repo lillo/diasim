@@ -1,6 +1,5 @@
 steps=321
 node N0 status=ALIVE byzantine=false restarts=0
-  bully_ackCounts = map[]
   bully_allNodes = [N0 N1 N6]
   bully_commitIndex = 0
   bully_delivered = [v2 v3 v1]
@@ -12,85 +11,58 @@ node N0 status=ALIVE byzantine=false restarts=0
   bully_leaderID = N6
   bully_leaderPri = 6
   bully_localLog = [v2 v3 v1]
-  bully_pendingValues = []
   bully_priority = 0
-  bully_replicatedVals = []
   bully_tickCount = 8
   bully_valuesInjected = true
 node N1 status=CRASHED byzantine=false restarts=0
-  bully_ackCounts = map[]
   bully_allNodes = [N1 N0 N2]
   bully_commitIndex = 0
-  bully_delivered = []
   bully_electing = true
   bully_electionStart = 0
   bully_gotAnswer = false
   bully_isLeader = false
   bully_lastHeartbeat = 0
-  bully_leaderID = 
   bully_leaderPri = -1
-  bully_localLog = []
-  bully_pendingValues = []
   bully_priority = 1
-  bully_replicatedVals = []
   bully_tickCount = 0
   bully_valuesInjected = false
 node N2 status=CRASHED byzantine=false restarts=0
-  bully_ackCounts = map[]
   bully_allNodes = [N2 N1 N3]
   bully_commitIndex = 0
-  bully_delivered = []
   bully_electing = true
   bully_electionStart = 0
   bully_gotAnswer = false
   bully_isLeader = false
   bully_lastHeartbeat = 0
-  bully_leaderID = 
   bully_leaderPri = -1
-  bully_localLog = []
-  bully_pendingValues = []
   bully_priority = 2
-  bully_replicatedVals = []
   bully_tickCount = 0
   bully_valuesInjected = false
 node N3 status=ALIVE byzantine=false restarts=0
-  bully_ackCounts = map[]
   bully_allNodes = [N3 N2 N4]
   bully_commitIndex = 0
-  bully_delivered = []
   bully_electing = true
   bully_electionStart = 99
   bully_gotAnswer = false
   bully_isLeader = false
   bully_lastHeartbeat = 0
-  bully_leaderID = 
   bully_leaderPri = -1
-  bully_localLog = []
-  bully_pendingValues = []
   bully_priority = 3
-  bully_replicatedVals = []
   bully_tickCount = 100
   bully_valuesInjected = false
 node N4 status=ALIVE byzantine=false restarts=0
-  bully_ackCounts = map[]
   bully_allNodes = [N4 N3 N5]
   bully_commitIndex = 0
-  bully_delivered = []
   bully_electing = true
   bully_electionStart = 99
   bully_gotAnswer = false
   bully_isLeader = false
   bully_lastHeartbeat = 0
-  bully_leaderID = 
   bully_leaderPri = -1
-  bully_localLog = []
-  bully_pendingValues = []
   bully_priority = 4
-  bully_replicatedVals = []
   bully_tickCount = 100
   bully_valuesInjected = false
 node N5 status=ALIVE byzantine=false restarts=0
-  bully_ackCounts = map[]
   bully_allNodes = [N5 N4 N6]
   bully_commitIndex = 0
   bully_delivered = [v2 v3 v1]
@@ -102,9 +74,7 @@ node N5 status=ALIVE byzantine=false restarts=0
   bully_leaderID = N6
   bully_leaderPri = 6
   bully_localLog = [v2 v3 v1]
-  bully_pendingValues = []
   bully_priority = 5
-  bully_replicatedVals = []
   bully_tickCount = 9
   bully_valuesInjected = false
 node N6 status=ALIVE byzantine=false restarts=0
@@ -119,7 +89,6 @@ node N6 status=ALIVE byzantine=false restarts=0
   bully_lastHeartbeat = 0
   bully_leaderID = N6
   bully_leaderPri = 6
-  bully_localLog = []
   bully_pendingValues = [v2 v3 v1]
   bully_priority = 6
   bully_replicatedVals = [v2 v3 v1]

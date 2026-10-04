@@ -2,12 +2,16 @@ package core
 
 import (
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 )
 
 // DumpNodes renders the final state of every node (status, Byzantine flag,
 // restart count and state variables, keys sorted) for the golden tests.
+// Variables holding nil or an empty map, slice or string are omitted: to an
+// algorithm they are indistinguishable from unset ones (Key.Get returns the
+// same value), and NewKeyWith stores the initial value when it is first read.
 func DumpNodes(s *Simulator) string {
 	var b strings.Builder
 	for _, id := range s.cfg.Nodes {
@@ -24,8 +28,22 @@ func DumpNodes(s *Simulator) string {
 		}
 		sort.Strings(keys)
 		for _, k := range keys {
+			if isEmpty(n.state[k]) {
+				continue
+			}
 			fmt.Fprintf(&b, "  %s = %v\n", k, n.state[k])
 		}
 	}
 	return b.String()
+}
+
+func isEmpty(v any) bool {
+	if v == nil {
+		return true
+	}
+	switch r := reflect.ValueOf(v); r.Kind() {
+	case reflect.Map, reflect.Slice, reflect.String:
+		return r.Len() == 0
+	}
+	return false
 }

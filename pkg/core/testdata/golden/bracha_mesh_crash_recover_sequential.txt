@@ -5,7 +5,6 @@ node N0 status=ALIVE byzantine=false restarts=1
   bracha_echoSent = true
   bracha_f = 2
   bracha_n = 7
-  bracha_readyCount = map[]
   bracha_readySent = false
   bracha_sendReceived = true
 node N1 status=ALIVE byzantine=false restarts=0
@@ -64,7 +63,6 @@ node N6 status=ALIVE byzantine=false restarts=1
   bracha_echoSent = true
   bracha_f = 2
   bracha_n = 7
-  bracha_readyCount = map[]
   bracha_readySent = false
   bracha_sendReceived = true
 --- trace

@@ -1,37 +1,30 @@
 steps=117
 node N0 status=ALIVE byzantine=false restarts=1
   flood_forwarded = map[N1:true N6:true]
-  flood_pending = map[]
   flood_received = true
   flood_value = x
 node N1 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N2:true]
-  flood_pending = map[]
   flood_received = true
   flood_value = x
 node N2 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N3:true]
-  flood_pending = map[]
   flood_received = true
   flood_value = x
 node N3 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N4:true]
-  flood_pending = map[]
   flood_received = true
   flood_value = x
 node N4 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N5:true]
-  flood_pending = map[]
   flood_received = true
   flood_value = x
 node N5 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N6:true]
-  flood_pending = map[]
   flood_received = true
   flood_value = x
 node N6 status=ALIVE byzantine=false restarts=1
   flood_forwarded = map[N0:true]
-  flood_pending = map[]
   flood_received = true
   flood_value = x
 --- trace
