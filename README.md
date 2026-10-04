@@ -38,8 +38,8 @@ experiments.
 
 - **Discrete-event core.** A single logical clock and a global event queue. Time
   advances only when an event is processed; there is no wall-clock time in the
-  model. Events are totally ordered by `(Time, SeqNum)`, which makes the ordering
-  deterministic.
+  model. Simultaneous events are processed in a canonical order (see
+  [Design notes](#design-notes)) that both engines follow.
 - **Compute–commit execution.** An algorithm handler never acts directly: calls
   to `Send` and `SetTimer` only record *intentions* in a private buffer. The
   simulator's commit phase decides, centrally, whether and when each intention
@@ -50,20 +50,26 @@ experiments.
   does when something happens to it; it says nothing about *when* things happen or
   what happens on failure. All of that is the simulator's responsibility.
 - **Determinism.** Same configuration + same seed ⇒ same run. The parallel engine
-  preserves the *algorithmic outcome* exactly (see below).
+  runs the same execution as the sequential one (see below).
 
 ## Repository layout
 
 ```
 pkg/core/          the simulator core
-  types.go         Event, Message, Action, EventType
-  algorithm.go     Algorithm and DelayModel interfaces; Fixed/PerLink/Seeded delays
-  node.go          Node and its narrow API (identity, status, state, Send, SetTimer)
-  eventqueue.go    binary-heap event queue
-  simulator.go     SimConfig, New(), sequential run loop, compute/commit
+  algorithm.go     the Algorithm interface
+  node.go          Node: the API for algorithm writers (Send, Broadcast, ...)
+  state.go         Key[T]: typed state variables
+  timer.go         Timer: named timers (Start, Every, Stop, Fired)
+  inspect.go       what the simulator knows about nodes, for oracles
+  types.go         NodeID, Message, Action
+  delay.go         DelayModel; Fixed/PerLink/Seeded delays
+  byzantine.go     ByzantineAdversary interface + four ready-made adversaries
+  simulator.go     SimConfig, New(), failure scheduling
+  commit.go        semantics of a node event, shared by both engines
+  event.go         events, their canonical order, the event queue
+  sequential.go    sequential engine
   parallel.go      CMB-based parallel engine (barrier synchronization)
   lp.go            Logical Process, unbounded inbox, barrier loop
-  byzatine.go      ByzantineAdversary interface + four ready-made adversaries
   logger.go        structured, thread-safe logging
 
 pkg/topology/      topology graph: Ring, FullMesh, or custom (AddEdge/AddBiEdge)
@@ -123,30 +129,75 @@ algorithm and the engine:
 
 ```go
 type Algorithm interface {
-    OnStart(n *Node)              // called once when a node is initialised
+    OnStart(n *Node)                // called when a node starts (and restarts after a crash)
     OnMessage(n *Node, msg Message) // called when a message is delivered
-    OnTick(n *Node)              // called when a timer fires
+    OnTick(n *Node)                 // called when a timer fires
 }
 ```
 
 Inside a handler, a node can only do what a real node in an asynchronous
-message-passing system could: inspect its own identity and status, query the
-topology for its neighbours, read and write its own key-value state, and record
-two kinds of intention.
+message-passing system could: know its identity and its neighbours, read and
+write its own state, send messages and set timers. Sends and timers are
+*intentions*, carried out by the simulator when the handler returns.
 
 ```go
-n.ID()                     // this node's identifier
-n.Status()                 // alive / crashed
-n.Neighbors()              // neighbours in the (immutable) topology
-n.IsNeighbor(to)           // is there an edge to `to`?
-n.Get(key) / n.Set(key,v)  // private per-node key-value store
+n.ID()                          // this node's identifier
+n.Neighbors(), n.IsNeighbor(id) // the topology as this node sees it
+n.Now()                         // time of the event being handled (ideal clock)
 
-n.Send(to, payload)        // record intent to send (applied at commit)
-n.SetTimer(delay)          // record intent to set a timer (delay >= 1)
+n.Send(to, payload)             // to one neighbour
+n.Broadcast(payload, except...) // to every neighbour, minus the listed ones
+n.Multicast(payload, to...)     // to the listed nodes
+
+n.SetTimer(delay)               // anonymous timer: OnTick after delay (>= 1)
 ```
 
-A node has no way to inspect the event queue, wall-clock time, or another node's
-state — this is the system model enforced at the level of the API.
+**State** is declared once, as typed variables; a misspelt name is a compile
+error and no type assertion is needed:
+
+```go
+var (
+    term  = core.NewKey[int64]("term")
+    votes = core.NewKeyWith("votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+)
+
+term.Set(n, term.Get(n)+1)  // unset variables read as the zero value
+votes.Get(n)[from] = true   // NewKeyWith: maps and slices updated in place
+```
+
+**Timers** with a name can be told apart, reset and stopped. Starting a pending
+timer resets it; a stopped or reset timer never fires; a crash cancels every
+timer. This is the election timeout of Raft:
+
+```go
+var (
+    election  = core.NewTimer("election")
+    heartbeat = core.NewTimer("heartbeat")
+)
+
+func (a *Algorithm) OnTick(n *core.Node) {
+    switch {
+    case heartbeat.Fired(n): // leader: replicate the log
+    case election.Fired(n):  // follower: no leader for a while, run for election
+    }
+}
+
+election.Start(n, timeout)            // on every message from the leader
+election.Stop(n); heartbeat.Every(n, 5) // on becoming leader
+```
+
+**Payloads** are immutable once sent: slices and maps inside a payload must not
+be modified in place by the sender or the receivers (`CheckPayloadIsolation`
+detects violations). A handler reads the payload with a type switch.
+
+What a node cannot know — whether it is crashed or Byzantine, the event queue,
+another node's state — is not on the node. **Oracles** that check a run read it
+from the simulator, with the same state keys the algorithm uses:
+
+```go
+sim.Inspect(id)        // read-only view: term.Get(sim.Inspect(id))
+sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)
+```
 
 ## Configuring a simulation
 
@@ -164,7 +215,9 @@ Everything is set through `SimConfig`:
 | `ScheduledCrashes` / `ScheduledRecoveries` | deterministic per-node crash/recovery times |
 | `Mode` | `ModeSequential` (default) or `ModeParallel` |
 | `BatchSize` | events computed together per timestamp (sequential engine) |
-| `MaxSteps` | hard cap on processed events (guards against non-terminating runs) |
+| `MaxSteps` | hard cap on processed events (sequential engine only) |
+| `MaxTime` | horizon: events after this logical time are not processed (both engines) |
+| `CheckPayloadIsolation` | debug check that payloads are not modified after sending |
 | `LogLevel` | `LevelDebug`, `LevelInfo`, `LevelWarn` |
 | `LogOutput` | where the streamed trace goes (`os.Stdout`, a file, `io.Discard`, …) |
 
@@ -186,16 +239,19 @@ algorithms whose per-event work is light.
 
 The **parallel** engine (`Mode: core.ModeParallel`) runs each node as a *Logical
 Process* on its own goroutine, using conservative, barrier-synchronized parallel
-discrete-event simulation (the Chandy–Misra–Bryant discipline). It preserves the
-sequential engine's **algorithmic outcome** exactly — every node ends in the same
-state, every message is delivered or dropped for the same reason — while
-distributing per-event work across cores. The one thing it does *not* fix is the
-exact interleaving of log lines from different processes; the committed result is
-identical, the order two unrelated log entries happen to be written may differ.
+discrete-event simulation (the Chandy–Misra–Bryant discipline). Both engines
+share the semantics of a node event (`commit.go`) and the order of simultaneous
+events, so each node sees the same sequence of events: with a delay model that
+draws no per-message random numbers (`FixedDelay`, `PerLinkDelay`) and no
+Byzantine adversary, the two engines run **the same execution** — same trace,
+same final state (`TestEnginesEquivalent`). `SeededDelay` and the adversaries
+draw from per-process random streams in the parallel engine, so there the runs
+differ but each engine is reproducible. The log lines of different processes
+are interleaved in a nondeterministic order.
 
-Parallelism pays only when per-event work is heavy enough to amortize the barrier
-cost (e.g. Raft), and saturates well below the core count; for light workloads
-(e.g. flooding) the sequential engine is faster. See `cmd/benchmark`.
+With lookahead 1 the barrier synchronizes every time unit, and a correct barrier
+leaves little room for parallelism: on Raft the parallel engine is currently no
+faster than the sequential one. See `cmd/benchmark`.
 
 ## Failure injection
 
@@ -275,21 +331,34 @@ report the median wall time over the repetitions and the speedup
 go test ./...
 ```
 
-- `examples/flooding/flooding_test.go` — flooding behaviour.
-- `pkg/core_test/parallel_test.go` — sequential/parallel equivalence.
-- `pkg/core_test/byzantine_test.go` — Byzantine injection.
+- `pkg/core/golden_test.go` — **golden regression tests**: every example, on
+  ring and full mesh, in five failure scenarios, in both engines; the complete
+  trace and the final state of every node are compared with
+  `pkg/core/testdata/golden`. A refactoring must leave them unchanged; an
+  intended change of behaviour regenerates them
+  (`go test ./pkg/core -run TestGolden -update`) and the diff is reviewed.
+  `TestEnginesEquivalent` checks that the two engines run the same execution.
+- `pkg/core_test/semantics_test.go` — execution semantics: event order, crashed
+  nodes run no code, clean restart, horizon, payload isolation.
+- `pkg/core_test/api_test.go` — the API for algorithm writers (state keys,
+  Broadcast/Multicast, timers, the simulator's view).
+- `examples/flooding/flooding_test.go`, `pkg/core_test/parallel_test.go`,
+  `pkg/core_test/byzantine_test.go` — examples under failures.
 
 ## Design notes
 
-- **Event ordering** is `(Time, SeqNum)`: timestamp first, then a per-simulator
-  monotone sequence number assigned at creation. The sequence number alone makes
-  the order total and deterministic.
+- **Event ordering.** Events are processed by time. Simultaneous events come in
+  a canonical order: first those the simulator schedules itself (start,
+  failures, recoveries), in creation order; then those created by nodes,
+  earlier-created first, then by creating node ID, then in that node's creation
+  order. Every quantity in the key is known to both engines.
 - **The inbox** connecting two Logical Processes is a mutex-protected, *unbounded*
   queue, so a sender never blocks — important for high-fan-out algorithms like a
   Raft leader messaging every follower within one barrier cycle.
 - **Timers** are logical-time only; a delay below one is clamped to one, so time
-  always strictly advances. There is no timer cancellation — algorithms simply
-  ignore ticks that are no longer relevant.
+  always strictly advances. A named timer has a generation per node: starting or
+  stopping it changes the generation, and a timer event fires only if it carries
+  the current one. A node's restart count plays the same role across crashes.
 - **The logger** is safe to call from multiple goroutines: every Logical Process
   writes to the same shared logger under the parallel engine.
 ```

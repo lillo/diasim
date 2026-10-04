@@ -10,11 +10,26 @@ import (
 
 // ── Timer intervals ──────────────────────────────────────────────────────────
 
+// Durate in unità di tempo. La versione originale contava i tick di un
+// timer da 3 unità: l'heartbeat partiva a ogni tick (la costante
+// heartbeatInterval = 5 non era usata) e i timeout, scritti 20 e 10, erano
+// in tick e scattavano dopo 21 e 11 tick. I valori qui sotto conservano
+// quelle durate.
 const (
-	heartbeatInterval   = 5
-	electionTimeout     = 20
-	electionWaitTimeout = 10
-	tickInterval        = 3
+	heartbeatInterval   = 3
+	electionTimeout     = 63 // nessuna notizia dal leader
+	electionWaitTimeout = 33 // attesa di ANSWER, o di COORDINATOR dopo un ANSWER
+)
+
+// ── Timers ───────────────────────────────────────────────────────────────────
+
+var (
+	// heartbeat: periodico sul leader (HEARTBEAT e REPLICATE).
+	heartbeat = core.NewTimer("heartbeat")
+	// leaderTimeout: un follower non ha notizie dal leader da electionTimeout.
+	leaderTimeout = core.NewTimer("leaderTimeout")
+	// electionWait: un candidato attende ANSWER o COORDINATOR.
+	electionWait = core.NewTimer("electionWait")
 )
 
 // ── Message types ────────────────────────────────────────────────────────────
@@ -73,9 +88,6 @@ var (
 	sLeaderPriority = core.NewKey[int]("bully_leaderPri")
 	sElecting       = core.NewKey[bool]("bully_electing")
 	sGotAnswer      = core.NewKey[bool]("bully_gotAnswer")
-	sTickCount      = core.NewKey[int64]("bully_tickCount")
-	sLastHeartbeat  = core.NewKey[int64]("bully_lastHeartbeat")
-	sElectionStart  = core.NewKey[int64]("bully_electionStart")
 	sAllNodes       = core.NewKey[[]core.NodeID]("bully_allNodes")
 	sDelivered      = core.NewKey[[]any]("bully_delivered")
 	sValuesInjected = core.NewKey[bool]("bully_valuesInjected")
@@ -115,9 +127,6 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	sLeaderPriority.Set(n, -1)
 	sElecting.Set(n, false)
 	sGotAnswer.Set(n, false)
-	sTickCount.Set(n, 0)
-	sLastHeartbeat.Set(n, 0)
-	sElectionStart.Set(n, 0)
 	sAllNodes.Set(n, allNodes)
 	sDelivered.Set(n, []any{})
 	sLocalLog.Set(n, []any{}) // FIX #2
@@ -129,7 +138,6 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	sIsLeader.Set(n, false)
 
 	a.startElection(n)
-	n.SetTimer(tickInterval)
 }
 
 func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
@@ -158,47 +166,44 @@ func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
 
 func (a *Algorithm) OnTick(n *core.Node) {
 	if a.isDone(n) {
+		heartbeat.Stop(n)
+		leaderTimeout.Stop(n)
+		electionWait.Stop(n)
 		return
 	}
 
-	tc := sTickCount.Get(n) + 1
-	sTickCount.Set(n, tc)
-
-	isLeader := sIsLeader.Get(n)
-
-	if isLeader {
+	switch {
+	case heartbeat.Fired(n):
 		a.leaderTick(n)
-	} else {
-		electing := sElecting.Get(n)
-		if electing {
-			gotAnswer := sGotAnswer.Get(n)
-			elStart := sElectionStart.Get(n)
-			if gotAnswer && (tc-elStart) > electionWaitTimeout {
-				a.startElection(n)
-			}
-			if !gotAnswer && (tc-elStart) > electionWaitTimeout {
-				a.becomeLeader(n)
-			}
+	case electionWait.Fired(n):
+		// Nessun COORDINATOR: se un nodo superiore ha risposto ma non si è
+		// proclamato, si ricomincia; se nessuno ha risposto, si vince.
+		if sGotAnswer.Get(n) {
+			a.startElection(n)
 		} else {
-			lastHB := sLastHeartbeat.Get(n)
-			if (tc - lastHB) > electionTimeout {
-				a.startElection(n)
-			}
+			a.becomeLeader(n)
 		}
+	case leaderTimeout.Fired(n):
+		a.startElection(n)
 	}
+}
 
-	n.SetTimer(tickInterval)
+// heardFromLeader riarma il timeout di un follower che ha ricevuto notizie
+// dal leader, e chiude un'eventuale elezione in corso.
+func heardFromLeader(n *core.Node) {
+	electionWait.Stop(n)
+	leaderTimeout.Start(n, electionTimeout)
 }
 
 // ── Election logic ───────────────────────────────────────────────────────────
 
 func (a *Algorithm) startElection(n *core.Node) {
 	pri := sPriority.Get(n)
-	tc := sTickCount.Get(n)
 
 	sElecting.Set(n, true)
 	sGotAnswer.Set(n, false)
-	sElectionStart.Set(n, tc)
+	leaderTimeout.Stop(n)
+	electionWait.Start(n, electionWaitTimeout)
 
 	hasHigher := false
 	for _, nb := range n.Neighbors() {
@@ -256,7 +261,8 @@ func (a *Algorithm) handleCoordinator(n *core.Node, msg Msg) {
 	sElecting.Set(n, false)
 	sGotAnswer.Set(n, false)
 	sIsLeader.Set(n, false)
-	sLastHeartbeat.Set(n, sTickCount.Get(n))
+	heartbeat.Stop(n)
+	heardFromLeader(n)
 
 	if n.ID() == a.Initiator && len(a.Values) > 0 {
 		delivered := sDelivered.Get(n)
@@ -275,6 +281,9 @@ func (a *Algorithm) becomeLeader(n *core.Node) {
 	sIsLeader.Set(n, true)
 	sElecting.Set(n, false)
 	sGotAnswer.Set(n, false)
+	electionWait.Stop(n)
+	leaderTimeout.Stop(n)
+	heartbeat.Every(n, heartbeatInterval)
 	sLeaderID.Set(n, n.ID())
 	sLeaderPriority.Set(n, pri)
 
@@ -405,13 +414,15 @@ func (a *Algorithm) handleAck(n *core.Node, msg Msg) {
 // ── Follower logic ───────────────────────────────────────────────────────────
 
 func (a *Algorithm) handleHeartbeat(n *core.Node, msg Msg) {
-	tc := sTickCount.Get(n)
-	sLastHeartbeat.Set(n, tc)
+	if !sIsLeader.Get(n) && !sElecting.Get(n) {
+		leaderTimeout.Start(n, electionTimeout)
+	}
 
 	currentLeader := sLeaderID.Get(n)
 	if currentLeader == "" || currentLeader == msg.From {
 		sLeaderID.Set(n, msg.From)
 		sElecting.Set(n, false)
+		heardFromLeader(n)
 	}
 }
 
@@ -431,10 +442,11 @@ func (a *Algorithm) handleHeartbeat(n *core.Node, msg Msg) {
 //  2. Consegna (sDelivered) solo fino a msg.LeaderCommit, che rappresenta
 //     l'indice fino al quale il leader ha ricevuto la maggioranza degli ACK.
 func (a *Algorithm) handleReplicate(n *core.Node, msg Msg) {
-	tc := sTickCount.Get(n)
-	sLastHeartbeat.Set(n, tc)
 	sLeaderID.Set(n, msg.From)
 	sElecting.Set(n, false)
+	if !sIsLeader.Get(n) {
+		heardFromLeader(n)
+	}
 
 	// 1. Aggiorna il log locale e manda ACK per ogni nuova entry.
 	localLog := sLocalLog.Get(n)

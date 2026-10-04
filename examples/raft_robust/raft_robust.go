@@ -26,7 +26,7 @@ const (
 	// poiché il limite è n×5 = 155 per n=31.
 	termBoundMultiplier = int64(5)
 
-	// leaderLeaseTicks: durata della "leader lease" in tick. Dopo aver ricevuto
+	// leaderLease: durata della "leader lease" in unità di tempo. Dopo aver ricevuto
 	// un LOG_REQ valido dal leader corrente, un follower entra in un periodo
 	// protetto durante il quale ignora richieste di cambio leader provenienti
 	// da altri nodi.
@@ -37,13 +37,15 @@ const (
 	// Difende da: byz_leader con EquivocatingAdversary — N30 invia LOG_REQ
 	// corrotti con lTerm=1 che tentano di destabilizzare il leader corretto.
 	// Con la lease, il follower rimane fedele al leader legittimo per almeno
-	// leaderLeaseTicks tick dopo l'ultimo heartbeat valido.
+	// leaderLease unità di tempo dopo l'ultimo heartbeat valido.
 	//
 	// Costo: dopo un crash del leader, i follower attendono fino a
-	// leaderLeaseTicks tick aggiuntivi prima di avviare una nuova elezione.
-	// Con leaderLeaseTicks = electionBaseInterval = 15 ticks, il ritardo è
-	// contenuto e accettabile in crash-stop.
-	leaderLeaseTicks = int64(15)
+	// leaderLease unità di tempo aggiuntive prima di avviare una nuova
+	// elezione. La lease era misurata in tick del timer di replica (15 tick
+	// da replicationInterval = 5): 75 unità di tempo, non le 15 di
+	// electionBaseInterval come diceva il commento originale. Il valore è
+	// stato conservato.
+	leaderLease = int64(15 * replicationInterval)
 )
 
 // ── Roles ────────────────────────────────────────────────────────────────────
@@ -133,8 +135,6 @@ var (
 	sNodeIndex     = core.NewKey[int]("raft_nodeIndex")
 	sDelivered     = core.NewKey[[]any]("raft_delivered")
 	sAllNodes      = core.NewKey[[]core.NodeID]("raft_allNodes")
-	sLastHeartbeat = core.NewKey[int64]("raft_lastHeartbeat")
-	sTickCount     = core.NewKey[int64]("raft_tickCount")
 	// FIX #3: sostituisce il flag booleano sValuesInjected con l'ID dell'ultimo
 	// leader a cui l'initiator ha inoltrato i valori.
 	//
@@ -149,9 +149,19 @@ var (
 	// valori non ancora committati. La dedup in handleForward impedisce che
 	// lo stesso valore venga aggiunto più volte al log.
 	sLastKnownLeader = core.NewKey[core.NodeID]("raft_lastKnownLeader")
-	// sLeaderLeaseTick: tick count dell'ultimo LOG_REQ valido ricevuto dal
+	// sLeaderLeaseAt: istante dell'ultimo LOG_REQ valido ricevuto dal
 	// leader corrente. Usato per calcolare se la lease è ancora attiva.
-	sLeaderLeaseTick = core.NewKey[int64]("raft_leaderLeaseTick")
+	sLeaderLeaseAt = core.NewKey[int64]("raft_leaderLeaseAt")
+)
+
+// ── Timers ───────────────────────────────────────────────────────────────────
+
+var (
+	// election fires when a follower or candidate has heard from no leader
+	// for its election timeout.
+	election = core.NewTimer("election")
+	// heartbeat fires every replicationInterval on the leader.
+	heartbeat = core.NewTimer("heartbeat")
 )
 
 // ── Algorithm ────────────────────────────────────────────────────────────────
@@ -184,12 +194,10 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	sNodeIndex.Set(n, nodeIndex)
 	sDelivered.Set(n, []any{})
 	sAllNodes.Set(n, allNodes)
-	sLastHeartbeat.Set(n, 0)
-	sTickCount.Set(n, 0)
 	sLastKnownLeader.Set(n, "")                // FIX #3
-	sLeaderLeaseTick.Set(n, -leaderLeaseTicks) // ROBUSTEZZA: nessuna lease attiva all'avvio
+	sLeaderLeaseAt.Set(n, n.Now()-leaderLease) // ROBUSTEZZA: nessuna lease attiva all'avvio
 
-	n.SetTimer(replicationInterval)
+	election.Start(n, a.electionTimeout(n))
 }
 
 func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
@@ -214,28 +222,19 @@ func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
 
 func (a *Algorithm) OnTick(n *core.Node) {
 	if a.isDone(n) {
+		heartbeat.Stop(n)
+		election.Stop(n)
 		return
 	}
 
-	tickCount := sTickCount.Get(n) + 1
-	sTickCount.Set(n, tickCount)
-
-	currentRole := sCurrentRole.Get(n)
-
-	if currentRole == roleLeader {
+	switch {
+	case heartbeat.Fired(n):
 		for _, nb := range n.Neighbors() {
 			a.replicateLog(n, nb)
 		}
-	} else {
-		electionTicks := int64(electionBaseInterval/replicationInterval) + int64(sNodeIndex.Get(n))
-		lastHB := sLastHeartbeat.Get(n)
-
-		if tickCount-lastHB >= electionTicks {
-			a.handleElectionTimeout(n)
-		}
+	case election.Fired(n):
+		a.handleElectionTimeout(n)
 	}
-
-	n.SetTimer(replicationInterval)
 }
 
 // ── Election timeout ─────────────────────────────────────────────────────────
@@ -331,6 +330,7 @@ func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
 		majority := (len(allNodes) + 1) / 2
 		if len(votes) >= majority {
 			sCurrentRole.Set(n, roleLeader)
+			becomeLeaderTimers(n)
 			sCurrentLeader.Set(n, n.ID())
 
 			log := sLog.Get(n)
@@ -463,7 +463,6 @@ func (a *Algorithm) replicateLog(n *core.Node, followerID core.NodeID) {
 func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 	currentTerm := sCurrentTerm.Get(n)
 	allNodes := sAllNodes.Get(n)
-	tickCount := sTickCount.Get(n)
 
 	// ROBUSTEZZA – Modifica 1: Term bound.
 	// Rifiuta term implausibilmente alti che non possono provenire da un leader
@@ -485,12 +484,11 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 		// term superiore. Questo protegge il leader corretto durante la
 		// finestra temporale in cui il Byzantine tenta di destabilizzarlo.
 		//
-		// La lease scade dopo leaderLeaseTicks ticks senza heartbeat valido,
+		// La lease scade dopo leaderLease unità di tempo senza heartbeat valido,
 		// consentendo elezioni normali dopo un vero crash del leader.
 		knownLeader := sCurrentLeader.Get(n)
 		if knownLeader != "" && msg.LeaderID != knownLeader {
-			lastLease := sLeaderLeaseTick.Get(n)
-			if tickCount-lastLease < leaderLeaseTicks {
+			if n.Now()-sLeaderLeaseAt.Get(n) < leaderLease {
 				// Lease attiva: ignora il tentativo di destabilizzazione.
 				// Non aggiorniamo il term, non resettiamo il timer.
 				return
@@ -533,11 +531,11 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 		ack := msg.PrefixLen + len(msg.Suffix)
 
 		// ROBUSTEZZA – Modifica 2: rinnovo della leader lease.
-		// Aggiorniamo il tick dell'ultima validazione solo quando il LOG_REQ
+		// Aggiorniamo l'istante dell'ultima validazione solo quando il LOG_REQ
 		// ha superato ENTRAMBE le verifiche: term corretto E log consistente.
 		// Un messaggio con log inconsistente potrebbe venire da un Byzantine
 		// che ha indovinato il term corrente; non deve rinnovare la lease.
-		sLeaderLeaseTick.Set(n, tickCount)
+		sLeaderLeaseAt.Set(n, n.Now())
 
 		n.Send(msg.LeaderID, Msg{
 			Kind:       kindLogResponse,
@@ -660,8 +658,27 @@ func (a *Algorithm) isDone(n *core.Node) bool {
 
 // ── Timer helpers ────────────────────────────────────────────────────────────
 
+// electionTimeout staggers the timeouts by node index, so that one node
+// usually times out first and wins the election.
+func (a *Algorithm) electionTimeout(n *core.Node) int64 {
+	return electionBaseInterval + replicationInterval*int64(sNodeIndex.Get(n))
+}
+
+// resetElectionTimer restarts the election timeout of a follower or a
+// candidate, and stops the heartbeat of a leader that has just stepped down.
 func (a *Algorithm) resetElectionTimer(n *core.Node) {
-	sLastHeartbeat.Set(n, sTickCount.Get(n))
+	if sCurrentRole.Get(n) == roleLeader {
+		return
+	}
+	heartbeat.Stop(n)
+	election.Start(n, a.electionTimeout(n))
+}
+
+// becomeLeaderTimers: a leader has no election timeout and sends a
+// heartbeat (log replication) every replicationInterval.
+func becomeLeaderTimers(n *core.Node) {
+	election.Stop(n)
+	heartbeat.Every(n, replicationInterval)
 }
 
 // ── Verification helpers ─────────────────────────────────────────────────────

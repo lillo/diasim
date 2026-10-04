@@ -101,9 +101,17 @@ var (
 	sNodeIndex       = core.NewKey[int]("raft_nodeIndex")
 	sDelivered       = core.NewKey[[]any]("raft_delivered")
 	sAllNodes        = core.NewKey[[]core.NodeID]("raft_allNodes")
-	sLastHeartbeat   = core.NewKey[int64]("raft_lastHeartbeat")
-	sTickCount       = core.NewKey[int64]("raft_tickCount")
 	sLastKnownLeader = core.NewKey[core.NodeID]("raft_lastKnownLeader")
+)
+
+// ── Timers ───────────────────────────────────────────────────────────────────
+
+var (
+	// election fires when a follower or candidate has heard from no leader
+	// for its election timeout.
+	election = core.NewTimer("election")
+	// heartbeat fires every replicationInterval on the leader.
+	heartbeat = core.NewTimer("heartbeat")
 )
 
 // ── Algorithm ────────────────────────────────────────────────────────────────
@@ -136,11 +144,9 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	sNodeIndex.Set(n, nodeIndex)
 	sDelivered.Set(n, []any{})
 	sAllNodes.Set(n, allNodes)
-	sLastHeartbeat.Set(n, 0)
-	sTickCount.Set(n, 0)
 	sLastKnownLeader.Set(n, "") // FIX #3
 
-	n.SetTimer(replicationInterval)
+	election.Start(n, a.electionTimeout(n))
 }
 
 func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
@@ -165,26 +171,19 @@ func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
 
 func (a *Algorithm) OnTick(n *core.Node) {
 	if a.isDone(n) {
+		heartbeat.Stop(n)
+		election.Stop(n)
 		return
 	}
 
-	tickCount := sTickCount.Get(n) + 1
-	sTickCount.Set(n, tickCount)
-
-	if sCurrentRole.Get(n) == roleLeader {
+	switch {
+	case heartbeat.Fired(n):
 		for _, nb := range n.Neighbors() {
 			a.replicateLog(n, nb)
 		}
-	} else {
-		electionTicks := int64(electionBaseInterval/replicationInterval) + int64(sNodeIndex.Get(n))
-		lastHB := sLastHeartbeat.Get(n)
-
-		if tickCount-lastHB >= electionTicks {
-			a.handleElectionTimeout(n)
-		}
+	case election.Fired(n):
+		a.handleElectionTimeout(n)
 	}
-
-	n.SetTimer(replicationInterval)
 }
 
 // ── Election timeout ─────────────────────────────────────────────────────────
@@ -269,6 +268,7 @@ func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
 		majority := (len(allNodes) + 1) / 2
 		if len(votes) >= majority {
 			sCurrentRole.Set(n, roleLeader)
+			becomeLeaderTimers(n)
 			sCurrentLeader.Set(n, n.ID())
 
 			log := sLog.Get(n)
@@ -535,8 +535,27 @@ func (a *Algorithm) isDone(n *core.Node) bool {
 
 // ── Timer helpers ────────────────────────────────────────────────────────────
 
+// electionTimeout staggers the timeouts by node index, so that one node
+// usually times out first and wins the election.
+func (a *Algorithm) electionTimeout(n *core.Node) int64 {
+	return electionBaseInterval + replicationInterval*int64(sNodeIndex.Get(n))
+}
+
+// resetElectionTimer restarts the election timeout of a follower or a
+// candidate, and stops the heartbeat of a leader that has just stepped down.
 func (a *Algorithm) resetElectionTimer(n *core.Node) {
-	sLastHeartbeat.Set(n, sTickCount.Get(n))
+	if sCurrentRole.Get(n) == roleLeader {
+		return
+	}
+	heartbeat.Stop(n)
+	election.Start(n, a.electionTimeout(n))
+}
+
+// becomeLeaderTimers: a leader has no election timeout and sends a
+// heartbeat (log replication) every replicationInterval.
+func becomeLeaderTimers(n *core.Node) {
+	election.Stop(n)
+	heartbeat.Every(n, replicationInterval)
 }
 
 // ── Verification helpers ─────────────────────────────────────────────────────

@@ -112,7 +112,7 @@ t=0    DEBUG MSG_SEND       N6         to=N2 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N3 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N4 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N5 payload=FLOOD_HELLO
-t=0    DEBUG TIMER_SET      N0         fireAt=5
+t=0    DEBUG TIMER_SET      N0         fireAt=5 timer=retry
 t=0    INFO  NODE_START     N0         node initialised
 t=0    INFO  NODE_START     N1         node initialised
 t=0    INFO  NODE_START     N2         node initialised
@@ -173,9 +173,9 @@ t=10   DEBUG MSG_SEND       N4         to=N5 payload=FLOOD(x)
 t=10   DEBUG MSG_SEND       N4         to=N6 payload=FLOOD(x)
 t=10   DEBUG MSG_SEND       N4         to=N6 payload=FLOOD_ACK
 t=10   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
-t=10   DEBUG TIMER_SET      N0         fireAt=15
-t=10   DEBUG TIMER_SET      N1         fireAt=15
-t=10   DEBUG TIMER_SET      N4         fireAt=15
+t=10   DEBUG TIMER_SET      N0         fireAt=15 timer=retry
+t=10   DEBUG TIMER_SET      N1         fireAt=15 timer=retry
+t=10   DEBUG TIMER_SET      N4         fireAt=15 timer=retry
 t=10   INFO  MSG_DELIVER    N0         from=N4 payload=FLOOD_ACK
 t=10   INFO  MSG_DELIVER    N2         from=N0 payload=FLOOD(x)
 t=10   INFO  MSG_DELIVER    N3         from=N2 payload=FLOOD(x)
@@ -186,9 +186,9 @@ t=10   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_HELLO
 t=10   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD_HELLO
 t=10   INFO  MSG_DELIVER    N4         from=N6 payload=FLOOD(x)
 t=10   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
-t=10   INFO  TIMER_FIRE     N0         
-t=10   INFO  TIMER_FIRE     N1         
-t=10   INFO  TIMER_FIRE     N4         
+t=10   INFO  TIMER_FIRE     N0         timer=retry
+t=10   INFO  TIMER_FIRE     N1         timer=retry
+t=10   INFO  TIMER_FIRE     N4         timer=retry
 t=11   DEBUG MSG_SCHED      N5         to=N0 deliverAt=20 payload=FLOOD(x)
 t=11   DEBUG MSG_SCHED      N5         to=N2 deliverAt=15 payload=evil
 t=11   DEBUG MSG_SCHED      N5         to=N3 deliverAt=16 payload=FLOOD(x)
@@ -199,10 +199,10 @@ t=11   DEBUG MSG_SEND       N5         to=N2 payload=evil
 t=11   DEBUG MSG_SEND       N5         to=N3 payload=FLOOD(x)
 t=11   DEBUG MSG_SEND       N5         to=N4 payload=FLOOD(x)
 t=11   DEBUG MSG_SEND       N5         to=N6 payload=FLOOD(x)
-t=11   DEBUG TIMER_SET      N5         fireAt=16
+t=11   DEBUG TIMER_SET      N5         fireAt=16 timer=retry
 t=11   INFO  MSG_DELIVER    N1         from=N5 payload=FLOOD_ACK
 t=11   INFO  MSG_DELIVER    N1         from=N6 payload=FLOOD_ACK
-t=11   INFO  TIMER_FIRE     N5         
+t=11   INFO  TIMER_FIRE     N5         timer=retry
 t=11   WARN  BYZ_SEND       N5         to=N0 payload=FLOOD(x) (adversary-controlled)
 t=11   WARN  BYZ_SEND       N5         to=N2 payload=evil (adversary-controlled)
 t=11   WARN  BYZ_SEND       N5         to=N3 payload=FLOOD(x) (adversary-controlled)
@@ -255,7 +255,7 @@ t=13   DEBUG MSG_SEND       N5         to=N3 payload=evil
 t=13   DEBUG MSG_SEND       N5         to=N4 payload=FLOOD_ACK
 t=13   DEBUG MSG_SEND       N6         to=N5 payload=FLOOD_ACK
 t=13   DEBUG MSG_SEND       N6         to=N5 payload=FLOOD_ACK
-t=13   DEBUG TIMER_SET      N2         fireAt=18
+t=13   DEBUG TIMER_SET      N2         fireAt=18 timer=retry
 t=13   INFO  MSG_DELIVER    N0         from=N3 payload=FLOOD_ACK
 t=13   INFO  MSG_DELIVER    N0         from=N4 payload=FLOOD_ACK
 t=13   INFO  MSG_DELIVER    N0         from=N5 payload=FLOOD(x)
@@ -266,7 +266,7 @@ t=13   INFO  MSG_DELIVER    N5         from=N3 payload=FLOOD(x)
 t=13   INFO  MSG_DELIVER    N5         from=N4 payload=FLOOD(x)
 t=13   INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD(x)
 t=13   INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD(x)
-t=13   INFO  TIMER_FIRE     N2         
+t=13   INFO  TIMER_FIRE     N2         timer=retry
 t=13   WARN  BYZ_SEND       N5         to=N3 payload=evil (adversary-controlled)
 t=13   WARN  BYZ_SEND       N5         to=N4 payload=FLOOD_ACK (adversary-controlled)
 t=14   DEBUG MSG_SCHED      N0         to=N6 deliverAt=20 payload=FLOOD_ACK
@@ -299,8 +299,8 @@ t=14   DEBUG MSG_SEND       N6         to=N2 payload=FLOOD(x)
 t=14   DEBUG MSG_SEND       N6         to=N3 payload=FLOOD(x)
 t=14   DEBUG MSG_SEND       N6         to=N4 payload=FLOOD(x)
 t=14   DEBUG MSG_SEND       N6         to=N5 payload=FLOOD(x)
-t=14   DEBUG TIMER_SET      N3         fireAt=19
-t=14   DEBUG TIMER_SET      N6         fireAt=19
+t=14   DEBUG TIMER_SET      N3         fireAt=19 timer=retry
+t=14   DEBUG TIMER_SET      N6         fireAt=19 timer=retry
 t=14   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD(x)
 t=14   INFO  MSG_DELIVER    N3         from=N1 payload=FLOOD(x)
 t=14   INFO  MSG_DELIVER    N4         from=N2 payload=FLOOD(x)
@@ -308,8 +308,8 @@ t=14   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD_ACK
 t=14   INFO  MSG_DELIVER    N5         from=N1 payload=FLOOD(x)
 t=14   INFO  MSG_DELIVER    N5         from=N2 payload=FLOOD(x)
 t=14   INFO  MSG_DELIVER    N5         from=N4 payload=FLOOD_ACK
-t=14   INFO  TIMER_FIRE     N3         
-t=14   INFO  TIMER_FIRE     N6         
+t=14   INFO  TIMER_FIRE     N3         timer=retry
+t=14   INFO  TIMER_FIRE     N6         timer=retry
 t=14   WARN  BYZ_SEND       N5         to=N1 payload=FLOOD_ACK (adversary-controlled)
 t=14   WARN  BYZ_SEND       N5         to=N2 payload=evil (adversary-controlled)
 t=15   DEBUG MSG_SCHED      N0         to=N5 deliverAt=16 payload=FLOOD(x)
@@ -336,9 +336,9 @@ t=15   DEBUG MSG_SEND       N4         to=N2 payload=FLOOD(x)
 t=15   DEBUG MSG_SEND       N4         to=N3 payload=FLOOD(x)
 t=15   DEBUG MSG_SEND       N4         to=N6 payload=FLOOD(x)
 t=15   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
-t=15   DEBUG TIMER_SET      N0         fireAt=20
-t=15   DEBUG TIMER_SET      N1         fireAt=20
-t=15   DEBUG TIMER_SET      N4         fireAt=20
+t=15   DEBUG TIMER_SET      N0         fireAt=20 timer=retry
+t=15   DEBUG TIMER_SET      N1         fireAt=20 timer=retry
+t=15   DEBUG TIMER_SET      N4         fireAt=20 timer=retry
 t=15   INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD(x)
 t=15   INFO  MSG_DELIVER    N2         from=N4 payload=FLOOD(x)
 t=15   INFO  MSG_DELIVER    N2         from=N4 payload=FLOOD_ACK
@@ -346,9 +346,9 @@ t=15   INFO  MSG_DELIVER    N2         from=N5 payload=evil
 t=15   INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD_ACK
 t=15   INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD_ACK
 t=15   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
-t=15   INFO  TIMER_FIRE     N0         
-t=15   INFO  TIMER_FIRE     N1         
-t=15   INFO  TIMER_FIRE     N4         
+t=15   INFO  TIMER_FIRE     N0         timer=retry
+t=15   INFO  TIMER_FIRE     N1         timer=retry
+t=15   INFO  TIMER_FIRE     N4         timer=retry
 t=16   DEBUG MSG_SCHED      N1         to=N4 deliverAt=26 payload=FLOOD_ACK
 t=16   DEBUG MSG_SCHED      N3         to=N5 deliverAt=17 payload=FLOOD_ACK
 t=16   DEBUG MSG_SCHED      N3         to=N6 deliverAt=22 payload=FLOOD_ACK
@@ -371,7 +371,7 @@ t=16   DEBUG MSG_SEND       N5         to=N3 payload=evil
 t=16   DEBUG MSG_SEND       N5         to=N6 payload=evil
 t=16   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
 t=16   DEBUG MSG_SEND       N6         to=N2 payload=FLOOD_ACK
-t=16   DEBUG TIMER_SET      N5         fireAt=21
+t=16   DEBUG TIMER_SET      N5         fireAt=21 timer=retry
 t=16   INFO  MSG_DELIVER    N0         from=N1 payload=FLOOD_ACK
 t=16   INFO  MSG_DELIVER    N1         from=N3 payload=FLOOD_ACK
 t=16   INFO  MSG_DELIVER    N1         from=N4 payload=FLOOD(x)
@@ -387,7 +387,7 @@ t=16   INFO  MSG_DELIVER    N5         from=N2 payload=FLOOD(x)
 t=16   INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD(x)
 t=16   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
 t=16   INFO  MSG_DELIVER    N6         from=N2 payload=FLOOD(x)
-t=16   INFO  TIMER_FIRE     N5         
+t=16   INFO  TIMER_FIRE     N5         timer=retry
 t=16   WARN  BYZ_SEND       N5         to=N0 payload=evil (adversary-controlled)
 t=16   WARN  BYZ_SEND       N5         to=N2 payload=FLOOD_ACK (adversary-controlled)
 t=16   WARN  BYZ_SEND       N5         to=N2 payload=evil (adversary-controlled)
@@ -441,7 +441,7 @@ t=18   DEBUG MSG_SEND       N3         to=N4 payload=FLOOD_ACK
 t=18   DEBUG MSG_SEND       N4         to=N3 payload=FLOOD_ACK
 t=18   DEBUG MSG_SEND       N5         to=N0 payload=FLOOD_ACK
 t=18   DEBUG MSG_SEND       N5         to=N6 payload=FLOOD_ACK
-t=18   DEBUG TIMER_SET      N2         fireAt=23
+t=18   DEBUG TIMER_SET      N2         fireAt=23 timer=retry
 t=18   INFO  MSG_DELIVER    N0         from=N5 payload=evil
 t=18   INFO  MSG_DELIVER    N1         from=N4 payload=FLOOD_ACK
 t=18   INFO  MSG_DELIVER    N2         from=N1 payload=FLOOD(x)
@@ -451,7 +451,7 @@ t=18   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD(x)
 t=18   INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD(x)
 t=18   INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD(x)
 t=18   INFO  MSG_DELIVER    N6         from=N2 payload=FLOOD_ACK
-t=18   INFO  TIMER_FIRE     N2         
+t=18   INFO  TIMER_FIRE     N2         timer=retry
 t=18   WARN  BYZ_SEND       N5         to=N0 payload=FLOOD_ACK (adversary-controlled)
 t=18   WARN  BYZ_SEND       N5         to=N6 payload=FLOOD_ACK (adversary-controlled)
 t=19   DEBUG MSG_SCHED      N1         to=N4 deliverAt=22 payload=FLOOD_ACK
@@ -476,8 +476,8 @@ t=19   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD(x)
 t=19   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
 t=19   DEBUG MSG_SEND       N6         to=N3 payload=FLOOD(x)
 t=19   DEBUG MSG_SEND       N6         to=N5 payload=FLOOD(x)
-t=19   DEBUG TIMER_SET      N3         fireAt=24
-t=19   DEBUG TIMER_SET      N6         fireAt=24
+t=19   DEBUG TIMER_SET      N3         fireAt=24 timer=retry
+t=19   DEBUG TIMER_SET      N6         fireAt=24 timer=retry
 t=19   INFO  MSG_DELIVER    N0         from=N3 payload=FLOOD_ACK
 t=19   INFO  MSG_DELIVER    N1         from=N4 payload=FLOOD(x)
 t=19   INFO  MSG_DELIVER    N1         from=N4 payload=FLOOD_ACK
@@ -489,8 +489,8 @@ t=19   INFO  MSG_DELIVER    N3         from=N5 payload=evil
 t=19   INFO  MSG_DELIVER    N4         from=N2 payload=FLOOD_ACK
 t=19   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
 t=19   INFO  MSG_DELIVER    N6         from=N4 payload=FLOOD_ACK
-t=19   INFO  TIMER_FIRE     N3         
-t=19   INFO  TIMER_FIRE     N6         
+t=19   INFO  TIMER_FIRE     N3         timer=retry
+t=19   INFO  TIMER_FIRE     N6         timer=retry
 t=2    INFO  MSG_DELIVER    N0         from=N2 payload=FLOOD_HELLO
 t=2    INFO  MSG_DELIVER    N2         from=N1 payload=FLOOD_HELLO
 t=2    INFO  MSG_DELIVER    N2         from=N4 payload=FLOOD_HELLO
@@ -510,7 +510,7 @@ t=20   DEBUG MSG_SEND       N3         to=N4 payload=FLOOD_ACK
 t=20   DEBUG MSG_SEND       N3         to=N6 payload=FLOOD_ACK
 t=20   DEBUG MSG_SEND       N4         to=N6 payload=FLOOD_ACK
 t=20   DEBUG MSG_SEND       N6         to=N3 payload=FLOOD_ACK
-t=20   DEBUG TIMER_SET      N1         fireAt=25
+t=20   DEBUG TIMER_SET      N1         fireAt=25 timer=retry
 t=20   INFO  MSG_DELIVER    N0         from=N5 payload=FLOOD(x)
 t=20   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_ACK
 t=20   INFO  MSG_DELIVER    N1         from=N3 payload=FLOOD_ACK
@@ -524,21 +524,21 @@ t=20   INFO  MSG_DELIVER    N4         from=N6 payload=FLOOD(x)
 t=20   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD_ACK
 t=20   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD_ACK
 t=20   INFO  MSG_DELIVER    N6         from=N3 payload=FLOOD(x)
-t=20   INFO  TIMER_FIRE     N0         
-t=20   INFO  TIMER_FIRE     N1         
-t=20   INFO  TIMER_FIRE     N4         
+t=20   INFO  TIMER_FIRE     N0         timer=retry
+t=20   INFO  TIMER_FIRE     N1         timer=retry
+t=20   INFO  TIMER_FIRE     N4         timer=retry
 t=21   DEBUG MSG_SCHED      N1         to=N2 deliverAt=30 payload=FLOOD_ACK
 t=21   DEBUG MSG_SCHED      N3         to=N6 deliverAt=26 payload=FLOOD_ACK
 t=21   DEBUG MSG_SCHED      N5         to=N2 deliverAt=26 payload=FLOOD(x)
 t=21   DEBUG MSG_SEND       N1         to=N2 payload=FLOOD_ACK
 t=21   DEBUG MSG_SEND       N3         to=N6 payload=FLOOD_ACK
 t=21   DEBUG MSG_SEND       N5         to=N2 payload=FLOOD(x)
-t=21   DEBUG TIMER_SET      N5         fireAt=26
+t=21   DEBUG TIMER_SET      N5         fireAt=26 timer=retry
 t=21   INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD(x)
 t=21   INFO  MSG_DELIVER    N3         from=N6 payload=FLOOD(x)
 t=21   INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD_ACK
 t=21   INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD_ACK
-t=21   INFO  TIMER_FIRE     N5         
+t=21   INFO  TIMER_FIRE     N5         timer=retry
 t=21   WARN  BYZ_SEND       N5         to=N2 payload=FLOOD(x) (adversary-controlled)
 t=22   DEBUG MSG_SCHED      N4         to=N1 deliverAt=29 payload=FLOOD_ACK
 t=22   DEBUG MSG_SCHED      N4         to=N3 deliverAt=24 payload=FLOOD_ACK
@@ -572,7 +572,7 @@ t=23   DEBUG MSG_SEND       N4         to=N2 payload=FLOOD_ACK
 t=23   DEBUG MSG_SEND       N5         to=N3 payload=FLOOD_ACK
 t=23   DEBUG MSG_SEND       N6         to=N2 payload=FLOOD_ACK
 t=23   DEBUG MSG_SEND       N6         to=N3 payload=FLOOD_ACK
-t=23   DEBUG TIMER_SET      N2         fireAt=28
+t=23   DEBUG TIMER_SET      N2         fireAt=28 timer=retry
 t=23   INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD(x)
 t=23   INFO  MSG_DELIVER    N1         from=N3 payload=FLOOD_ACK
 t=23   INFO  MSG_DELIVER    N2         from=N4 payload=FLOOD(x)
@@ -581,7 +581,7 @@ t=23   INFO  MSG_DELIVER    N4         from=N2 payload=FLOOD(x)
 t=23   INFO  MSG_DELIVER    N5         from=N3 payload=FLOOD(x)
 t=23   INFO  MSG_DELIVER    N6         from=N2 payload=FLOOD(x)
 t=23   INFO  MSG_DELIVER    N6         from=N3 payload=FLOOD(x)
-t=23   INFO  TIMER_FIRE     N2         
+t=23   INFO  TIMER_FIRE     N2         timer=retry
 t=23   WARN  BYZ_SEND       N5         to=N3 payload=FLOOD_ACK (adversary-controlled)
 t=24   DEBUG MSG_SCHED      N1         to=N3 deliverAt=30 payload=FLOOD_ACK
 t=24   DEBUG MSG_SCHED      N3         to=N4 deliverAt=25 payload=FLOOD(x)
@@ -593,7 +593,7 @@ t=24   DEBUG MSG_SEND       N3         to=N4 payload=FLOOD(x)
 t=24   DEBUG MSG_SEND       N3         to=N5 payload=FLOOD(x)
 t=24   DEBUG MSG_SEND       N5         to=N3 payload=evil
 t=24   DEBUG MSG_SEND       N6         to=N4 payload=FLOOD_ACK
-t=24   DEBUG TIMER_SET      N3         fireAt=29
+t=24   DEBUG TIMER_SET      N3         fireAt=29 timer=retry
 t=24   INFO  MSG_DELIVER    N0         from=N5 payload=evil
 t=24   INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD_ACK
 t=24   INFO  MSG_DELIVER    N1         from=N3 payload=FLOOD(x)
@@ -607,8 +607,8 @@ t=24   INFO  MSG_DELIVER    N5         from=N3 payload=FLOOD(x)
 t=24   INFO  MSG_DELIVER    N6         from=N2 payload=FLOOD_ACK
 t=24   INFO  MSG_DELIVER    N6         from=N3 payload=FLOOD_ACK
 t=24   INFO  MSG_DELIVER    N6         from=N4 payload=FLOOD(x)
-t=24   INFO  TIMER_FIRE     N3         
-t=24   INFO  TIMER_FIRE     N6         
+t=24   INFO  TIMER_FIRE     N3         timer=retry
+t=24   INFO  TIMER_FIRE     N6         timer=retry
 t=24   WARN  BYZ_SEND       N5         to=N3 payload=evil (adversary-controlled)
 t=25   DEBUG MSG_SCHED      N0         to=N6 deliverAt=28 payload=FLOOD_ACK
 t=25   DEBUG MSG_SCHED      N4         to=N3 deliverAt=35 payload=FLOOD_ACK
@@ -624,7 +624,7 @@ t=25   INFO  MSG_DELIVER    N3         from=N2 payload=FLOOD_ACK
 t=25   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD(x)
 t=25   INFO  MSG_DELIVER    N5         from=N2 payload=FLOOD(x)
 t=25   INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD(x)
-t=25   INFO  TIMER_FIRE     N1         
+t=25   INFO  TIMER_FIRE     N1         timer=retry
 t=25   WARN  BYZ_SEND       N5         to=N2 payload=FLOOD_ACK (adversary-controlled)
 t=25   WARN  BYZ_SEND       N5         to=N6 payload=FLOOD_ACK (adversary-controlled)
 t=26   DEBUG MSG_SCHED      N2         to=N1 deliverAt=28 payload=FLOOD_ACK
@@ -633,7 +633,7 @@ t=26   DEBUG MSG_SCHED      N5         to=N2 deliverAt=31 payload=evil
 t=26   DEBUG MSG_SEND       N2         to=N1 payload=FLOOD_ACK
 t=26   DEBUG MSG_SEND       N2         to=N5 payload=FLOOD_ACK
 t=26   DEBUG MSG_SEND       N5         to=N2 payload=evil
-t=26   DEBUG TIMER_SET      N5         fireAt=31
+t=26   DEBUG TIMER_SET      N5         fireAt=31 timer=retry
 t=26   INFO  MSG_DELIVER    N0         from=N4 payload=FLOOD_ACK
 t=26   INFO  MSG_DELIVER    N1         from=N6 payload=FLOOD_ACK
 t=26   INFO  MSG_DELIVER    N2         from=N1 payload=FLOOD(x)
@@ -642,7 +642,7 @@ t=26   INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD_ACK
 t=26   INFO  MSG_DELIVER    N4         from=N1 payload=FLOOD_ACK
 t=26   INFO  MSG_DELIVER    N5         from=N4 payload=FLOOD_ACK
 t=26   INFO  MSG_DELIVER    N6         from=N3 payload=FLOOD_ACK
-t=26   INFO  TIMER_FIRE     N5         
+t=26   INFO  TIMER_FIRE     N5         timer=retry
 t=26   WARN  BYZ_SEND       N5         to=N2 payload=evil (adversary-controlled)
 t=27   DEBUG MSG_SCHED      N2         to=N3 deliverAt=37 payload=FLOOD_ACK
 t=27   DEBUG MSG_SCHED      N4         to=N3 deliverAt=30 payload=FLOOD_ACK
@@ -658,7 +658,7 @@ t=28   INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD_ACK
 t=28   INFO  MSG_DELIVER    N4         from=N2 payload=FLOOD_ACK
 t=28   INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD_ACK
 t=28   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD_ACK
-t=28   INFO  TIMER_FIRE     N2         
+t=28   INFO  TIMER_FIRE     N2         timer=retry
 t=29   DEBUG MSG_SCHED      N1         to=N2 deliverAt=37 payload=FLOOD_ACK
 t=29   DEBUG MSG_SEND       N1         to=N2 payload=FLOOD_ACK
 t=29   INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD(x)
@@ -667,7 +667,7 @@ t=29   INFO  MSG_DELIVER    N2         from=N6 payload=FLOOD_ACK
 t=29   INFO  MSG_DELIVER    N3         from=N6 payload=FLOOD_ACK
 t=29   INFO  MSG_DELIVER    N3         from=N6 payload=FLOOD_ACK
 t=29   INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD_ACK
-t=29   INFO  TIMER_FIRE     N3         
+t=29   INFO  TIMER_FIRE     N3         timer=retry
 t=3    INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD_HELLO
 t=3    INFO  MSG_DELIVER    N2         from=N3 payload=FLOOD_HELLO
 t=3    INFO  MSG_DELIVER    N3         from=N2 payload=FLOOD_HELLO
@@ -683,7 +683,7 @@ t=30   INFO  MSG_DELIVER    N6         from=N4 payload=FLOOD_ACK
 t=31   INFO  MSG_DELIVER    N2         from=N4 payload=FLOOD_ACK
 t=31   INFO  MSG_DELIVER    N2         from=N5 payload=evil
 t=31   INFO  MSG_DELIVER    N4         from=N6 payload=FLOOD_ACK
-t=31   INFO  TIMER_FIRE     N5         
+t=31   INFO  TIMER_FIRE     N5         timer=retry
 t=33   INFO  MSG_DELIVER    N2         from=N1 payload=FLOOD_ACK
 t=33   INFO  MSG_DELIVER    N2         from=N5 payload=FLOOD_ACK
 t=34   DEBUG MSG_SCHED      N5         to=N3 deliverAt=39 payload=evil
@@ -732,9 +732,9 @@ t=5    DEBUG MSG_SEND       N4         to=N2 payload=FLOOD(x)
 t=5    DEBUG MSG_SEND       N4         to=N3 payload=FLOOD(x)
 t=5    DEBUG MSG_SEND       N4         to=N5 payload=FLOOD(x)
 t=5    DEBUG MSG_SEND       N4         to=N6 payload=FLOOD(x)
-t=5    DEBUG TIMER_SET      N0         fireAt=10
-t=5    DEBUG TIMER_SET      N1         fireAt=10
-t=5    DEBUG TIMER_SET      N4         fireAt=10
+t=5    DEBUG TIMER_SET      N0         fireAt=10 timer=retry
+t=5    DEBUG TIMER_SET      N1         fireAt=10 timer=retry
+t=5    DEBUG TIMER_SET      N4         fireAt=10 timer=retry
 t=5    INFO  MSG_DELIVER    N0         from=N5 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N1         from=N0 payload=FLOOD(x)
 t=5    INFO  MSG_DELIVER    N1         from=N3 payload=FLOOD_HELLO
@@ -743,7 +743,7 @@ t=5    INFO  MSG_DELIVER    N1         from=N6 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N3         from=N5 payload=evil
 t=5    INFO  MSG_DELIVER    N4         from=N0 payload=FLOOD(x)
 t=5    INFO  MSG_DELIVER    N4         from=N1 payload=FLOOD_HELLO
-t=5    INFO  TIMER_FIRE     N0         
+t=5    INFO  TIMER_FIRE     N0         timer=retry
 t=6    DEBUG MSG_SCHED      N1         to=N4 deliverAt=16 payload=FLOOD_ACK
 t=6    DEBUG MSG_SCHED      N5         to=N0 deliverAt=13 payload=FLOOD(x)
 t=6    DEBUG MSG_SCHED      N5         to=N1 deliverAt=11 payload=FLOOD_ACK
@@ -758,7 +758,7 @@ t=6    DEBUG MSG_SEND       N5         to=N2 payload=evil
 t=6    DEBUG MSG_SEND       N5         to=N3 payload=evil
 t=6    DEBUG MSG_SEND       N5         to=N4 payload=FLOOD(x)
 t=6    DEBUG MSG_SEND       N5         to=N6 payload=FLOOD(x)
-t=6    DEBUG TIMER_SET      N5         fireAt=11
+t=6    DEBUG TIMER_SET      N5         fireAt=11 timer=retry
 t=6    INFO  MSG_DELIVER    N0         from=N3 payload=FLOOD_HELLO
 t=6    INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_HELLO
 t=6    INFO  MSG_DELIVER    N1         from=N4 payload=FLOOD(x)
@@ -796,7 +796,7 @@ t=8    DEBUG MSG_SEND       N2         to=N6 payload=FLOOD(x)
 t=8    DEBUG MSG_SEND       N4         to=N5 payload=FLOOD_ACK
 t=8    DEBUG MSG_SEND       N5         to=N0 payload=FLOOD_ACK
 t=8    DEBUG MSG_SEND       N5         to=N0 payload=evil
-t=8    DEBUG TIMER_SET      N2         fireAt=13
+t=8    DEBUG TIMER_SET      N2         fireAt=13 timer=retry
 t=8    INFO  MSG_DELIVER    N0         from=N1 payload=FLOOD_ACK
 t=8    INFO  MSG_DELIVER    N1         from=N4 payload=FLOOD_HELLO
 t=8    INFO  MSG_DELIVER    N2         from=N0 payload=FLOOD(x)
@@ -831,8 +831,8 @@ t=9    DEBUG MSG_SEND       N6         to=N2 payload=FLOOD(x)
 t=9    DEBUG MSG_SEND       N6         to=N3 payload=FLOOD(x)
 t=9    DEBUG MSG_SEND       N6         to=N4 payload=FLOOD(x)
 t=9    DEBUG MSG_SEND       N6         to=N5 payload=FLOOD(x)
-t=9    DEBUG TIMER_SET      N3         fireAt=14
-t=9    DEBUG TIMER_SET      N6         fireAt=14
+t=9    DEBUG TIMER_SET      N3         fireAt=14 timer=retry
+t=9    DEBUG TIMER_SET      N6         fireAt=14 timer=retry
 t=9    INFO  MSG_DELIVER    N0         from=N2 payload=FLOOD_ACK
 t=9    INFO  MSG_DELIVER    N3         from=N0 payload=FLOOD(x)
 t=9    INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD_HELLO

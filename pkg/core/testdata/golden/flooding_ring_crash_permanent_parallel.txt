@@ -52,7 +52,7 @@ t=0    DEBUG MSG_SEND       N5         to=N4 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N5         to=N6 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_HELLO
 t=0    DEBUG MSG_SEND       N6         to=N5 payload=FLOOD_HELLO
-t=0    DEBUG TIMER_SET      N0         fireAt=5
+t=0    DEBUG TIMER_SET      N0         fireAt=5 timer=retry
 t=0    INFO  NODE_START     N0         node initialised
 t=0    INFO  NODE_START     N1         node initialised
 t=0    INFO  NODE_START     N2         node initialised
@@ -70,210 +70,210 @@ t=10   DEBUG MSG_SCHED      N6         to=N0 deliverAt=14 payload=FLOOD_ACK
 t=10   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
 t=10   DEBUG MSG_SEND       N0         to=N6 payload=FLOOD(x)
 t=10   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
-t=10   DEBUG TIMER_SET      N0         fireAt=15
+t=10   DEBUG TIMER_SET      N0         fireAt=15 timer=retry
 t=10   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
-t=10   INFO  TIMER_FIRE     N0         
+t=10   INFO  TIMER_FIRE     N0         timer=retry
 t=100  DEBUG MSG_SCHED      N0         to=N1 deliverAt=108 payload=FLOOD(x)
 t=100  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=100  DEBUG TIMER_SET      N0         fireAt=105
-t=100  INFO  TIMER_FIRE     N0         
+t=100  DEBUG TIMER_SET      N0         fireAt=105 timer=retry
+t=100  INFO  TIMER_FIRE     N0         timer=retry
 t=102  DEBUG MSG_SCHED      N3         to=N2 deliverAt=112 payload=FLOOD(x)
 t=102  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=102  DEBUG TIMER_SET      N3         fireAt=107
-t=102  INFO  TIMER_FIRE     N3         
+t=102  DEBUG TIMER_SET      N3         fireAt=107 timer=retry
+t=102  INFO  TIMER_FIRE     N3         timer=retry
 t=105  DEBUG MSG_SCHED      N0         to=N1 deliverAt=110 payload=FLOOD(x)
 t=105  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=105  DEBUG TIMER_SET      N0         fireAt=110
-t=105  INFO  TIMER_FIRE     N0         
+t=105  DEBUG TIMER_SET      N0         fireAt=110 timer=retry
+t=105  INFO  TIMER_FIRE     N0         timer=retry
 t=105  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=107  DEBUG MSG_SCHED      N3         to=N2 deliverAt=116 payload=FLOOD(x)
 t=107  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=107  DEBUG TIMER_SET      N3         fireAt=112
-t=107  INFO  TIMER_FIRE     N3         
+t=107  DEBUG TIMER_SET      N3         fireAt=112 timer=retry
+t=107  INFO  TIMER_FIRE     N3         timer=retry
 t=108  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=110  DEBUG MSG_SCHED      N0         to=N1 deliverAt=120 payload=FLOOD(x)
 t=110  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=110  DEBUG TIMER_SET      N0         fireAt=115
-t=110  INFO  TIMER_FIRE     N0         
+t=110  DEBUG TIMER_SET      N0         fireAt=115 timer=retry
+t=110  INFO  TIMER_FIRE     N0         timer=retry
 t=110  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=112  DEBUG MSG_SCHED      N3         to=N2 deliverAt=118 payload=FLOOD(x)
 t=112  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=112  DEBUG TIMER_SET      N3         fireAt=117
-t=112  INFO  TIMER_FIRE     N3         
+t=112  DEBUG TIMER_SET      N3         fireAt=117 timer=retry
+t=112  INFO  TIMER_FIRE     N3         timer=retry
 t=112  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=115  DEBUG MSG_SCHED      N0         to=N1 deliverAt=123 payload=FLOOD(x)
 t=115  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=115  DEBUG TIMER_SET      N0         fireAt=120
-t=115  INFO  TIMER_FIRE     N0         
+t=115  DEBUG TIMER_SET      N0         fireAt=120 timer=retry
+t=115  INFO  TIMER_FIRE     N0         timer=retry
 t=116  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=117  DEBUG MSG_SCHED      N3         to=N2 deliverAt=118 payload=FLOOD(x)
 t=117  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=117  DEBUG TIMER_SET      N3         fireAt=122
-t=117  INFO  TIMER_FIRE     N3         
+t=117  DEBUG TIMER_SET      N3         fireAt=122 timer=retry
+t=117  INFO  TIMER_FIRE     N3         timer=retry
 t=118  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=118  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=120  DEBUG MSG_SCHED      N0         to=N1 deliverAt=130 payload=FLOOD(x)
 t=120  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=120  DEBUG TIMER_SET      N0         fireAt=125
-t=120  INFO  TIMER_FIRE     N0         
+t=120  DEBUG TIMER_SET      N0         fireAt=125 timer=retry
+t=120  INFO  TIMER_FIRE     N0         timer=retry
 t=120  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=122  DEBUG MSG_SCHED      N3         to=N2 deliverAt=128 payload=FLOOD(x)
 t=122  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=122  DEBUG TIMER_SET      N3         fireAt=127
-t=122  INFO  TIMER_FIRE     N3         
+t=122  DEBUG TIMER_SET      N3         fireAt=127 timer=retry
+t=122  INFO  TIMER_FIRE     N3         timer=retry
 t=123  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=125  DEBUG MSG_SCHED      N0         to=N1 deliverAt=135 payload=FLOOD(x)
 t=125  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=125  DEBUG TIMER_SET      N0         fireAt=130
-t=125  INFO  TIMER_FIRE     N0         
+t=125  DEBUG TIMER_SET      N0         fireAt=130 timer=retry
+t=125  INFO  TIMER_FIRE     N0         timer=retry
 t=127  DEBUG MSG_SCHED      N3         to=N2 deliverAt=131 payload=FLOOD(x)
 t=127  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=127  DEBUG TIMER_SET      N3         fireAt=132
-t=127  INFO  TIMER_FIRE     N3         
+t=127  DEBUG TIMER_SET      N3         fireAt=132 timer=retry
+t=127  INFO  TIMER_FIRE     N3         timer=retry
 t=128  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=13   DEBUG MSG_SCHED      N6         to=N5 deliverAt=14 payload=FLOOD(x)
 t=13   DEBUG MSG_SEND       N6         to=N5 payload=FLOOD(x)
-t=13   DEBUG TIMER_SET      N6         fireAt=18
-t=13   INFO  TIMER_FIRE     N6         
+t=13   DEBUG TIMER_SET      N6         fireAt=18 timer=retry
+t=13   INFO  TIMER_FIRE     N6         timer=retry
 t=130  DEBUG MSG_SCHED      N0         to=N1 deliverAt=140 payload=FLOOD(x)
 t=130  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=130  DEBUG TIMER_SET      N0         fireAt=135
-t=130  INFO  TIMER_FIRE     N0         
+t=130  DEBUG TIMER_SET      N0         fireAt=135 timer=retry
+t=130  INFO  TIMER_FIRE     N0         timer=retry
 t=130  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=131  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=132  DEBUG MSG_SCHED      N3         to=N2 deliverAt=134 payload=FLOOD(x)
 t=132  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=132  DEBUG TIMER_SET      N3         fireAt=137
-t=132  INFO  TIMER_FIRE     N3         
+t=132  DEBUG TIMER_SET      N3         fireAt=137 timer=retry
+t=132  INFO  TIMER_FIRE     N3         timer=retry
 t=134  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=135  DEBUG MSG_SCHED      N0         to=N1 deliverAt=136 payload=FLOOD(x)
 t=135  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=135  DEBUG TIMER_SET      N0         fireAt=140
-t=135  INFO  TIMER_FIRE     N0         
+t=135  DEBUG TIMER_SET      N0         fireAt=140 timer=retry
+t=135  INFO  TIMER_FIRE     N0         timer=retry
 t=135  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=136  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=137  DEBUG MSG_SCHED      N3         to=N2 deliverAt=145 payload=FLOOD(x)
 t=137  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=137  DEBUG TIMER_SET      N3         fireAt=142
-t=137  INFO  TIMER_FIRE     N3         
+t=137  DEBUG TIMER_SET      N3         fireAt=142 timer=retry
+t=137  INFO  TIMER_FIRE     N3         timer=retry
 t=14   DEBUG MSG_SCHED      N5         to=N4 deliverAt=19 payload=FLOOD(x)
 t=14   DEBUG MSG_SCHED      N5         to=N6 deliverAt=15 payload=FLOOD_ACK
 t=14   DEBUG MSG_SEND       N5         to=N4 payload=FLOOD(x)
 t=14   DEBUG MSG_SEND       N5         to=N6 payload=FLOOD_ACK
-t=14   DEBUG TIMER_SET      N5         fireAt=19
+t=14   DEBUG TIMER_SET      N5         fireAt=19 timer=retry
 t=14   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_ACK
 t=14   INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD(x)
 t=14   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=140  DEBUG MSG_SCHED      N0         to=N1 deliverAt=149 payload=FLOOD(x)
 t=140  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=140  DEBUG TIMER_SET      N0         fireAt=145
-t=140  INFO  TIMER_FIRE     N0         
+t=140  DEBUG TIMER_SET      N0         fireAt=145 timer=retry
+t=140  INFO  TIMER_FIRE     N0         timer=retry
 t=140  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=142  DEBUG MSG_SCHED      N3         to=N2 deliverAt=150 payload=FLOOD(x)
 t=142  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=142  DEBUG TIMER_SET      N3         fireAt=147
-t=142  INFO  TIMER_FIRE     N3         
+t=142  DEBUG TIMER_SET      N3         fireAt=147 timer=retry
+t=142  INFO  TIMER_FIRE     N3         timer=retry
 t=145  DEBUG MSG_SCHED      N0         to=N1 deliverAt=152 payload=FLOOD(x)
 t=145  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=145  DEBUG TIMER_SET      N0         fireAt=150
-t=145  INFO  TIMER_FIRE     N0         
+t=145  DEBUG TIMER_SET      N0         fireAt=150 timer=retry
+t=145  INFO  TIMER_FIRE     N0         timer=retry
 t=145  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=147  DEBUG MSG_SCHED      N3         to=N2 deliverAt=151 payload=FLOOD(x)
 t=147  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=147  DEBUG TIMER_SET      N3         fireAt=152
-t=147  INFO  TIMER_FIRE     N3         
+t=147  DEBUG TIMER_SET      N3         fireAt=152 timer=retry
+t=147  INFO  TIMER_FIRE     N3         timer=retry
 t=149  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=15   DEBUG MSG_SCHED      N0         to=N1 deliverAt=17 payload=FLOOD(x)
 t=15   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=15   DEBUG TIMER_SET      N0         fireAt=20
+t=15   DEBUG TIMER_SET      N0         fireAt=20 timer=retry
 t=15   INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD_ACK
-t=15   INFO  TIMER_FIRE     N0         
+t=15   INFO  TIMER_FIRE     N0         timer=retry
 t=150  DEBUG MSG_SCHED      N0         to=N1 deliverAt=155 payload=FLOOD(x)
 t=150  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=150  DEBUG TIMER_SET      N0         fireAt=155
-t=150  INFO  TIMER_FIRE     N0         
+t=150  DEBUG TIMER_SET      N0         fireAt=155 timer=retry
+t=150  INFO  TIMER_FIRE     N0         timer=retry
 t=150  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=151  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=152  DEBUG MSG_SCHED      N3         to=N2 deliverAt=153 payload=FLOOD(x)
 t=152  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=152  DEBUG TIMER_SET      N3         fireAt=157
-t=152  INFO  TIMER_FIRE     N3         
+t=152  DEBUG TIMER_SET      N3         fireAt=157 timer=retry
+t=152  INFO  TIMER_FIRE     N3         timer=retry
 t=152  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=153  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=155  DEBUG MSG_SCHED      N0         to=N1 deliverAt=161 payload=FLOOD(x)
 t=155  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=155  DEBUG TIMER_SET      N0         fireAt=160
-t=155  INFO  TIMER_FIRE     N0         
+t=155  DEBUG TIMER_SET      N0         fireAt=160 timer=retry
+t=155  INFO  TIMER_FIRE     N0         timer=retry
 t=155  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=157  DEBUG MSG_SCHED      N3         to=N2 deliverAt=164 payload=FLOOD(x)
 t=157  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=157  DEBUG TIMER_SET      N3         fireAt=162
-t=157  INFO  TIMER_FIRE     N3         
+t=157  DEBUG TIMER_SET      N3         fireAt=162 timer=retry
+t=157  INFO  TIMER_FIRE     N3         timer=retry
 t=16   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_ACK
 t=160  DEBUG MSG_SCHED      N0         to=N1 deliverAt=166 payload=FLOOD(x)
 t=160  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=160  DEBUG TIMER_SET      N0         fireAt=165
-t=160  INFO  TIMER_FIRE     N0         
+t=160  DEBUG TIMER_SET      N0         fireAt=165 timer=retry
+t=160  INFO  TIMER_FIRE     N0         timer=retry
 t=161  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=162  DEBUG MSG_SCHED      N3         to=N2 deliverAt=166 payload=FLOOD(x)
 t=162  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=162  DEBUG TIMER_SET      N3         fireAt=167
-t=162  INFO  TIMER_FIRE     N3         
+t=162  DEBUG TIMER_SET      N3         fireAt=167 timer=retry
+t=162  INFO  TIMER_FIRE     N3         timer=retry
 t=164  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=165  DEBUG MSG_SCHED      N0         to=N1 deliverAt=170 payload=FLOOD(x)
 t=165  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=165  DEBUG TIMER_SET      N0         fireAt=170
-t=165  INFO  TIMER_FIRE     N0         
+t=165  DEBUG TIMER_SET      N0         fireAt=170 timer=retry
+t=165  INFO  TIMER_FIRE     N0         timer=retry
 t=166  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=166  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=167  DEBUG MSG_SCHED      N3         to=N2 deliverAt=172 payload=FLOOD(x)
 t=167  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=167  DEBUG TIMER_SET      N3         fireAt=172
-t=167  INFO  TIMER_FIRE     N3         
+t=167  DEBUG TIMER_SET      N3         fireAt=172 timer=retry
+t=167  INFO  TIMER_FIRE     N3         timer=retry
 t=17   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=170  DEBUG MSG_SCHED      N0         to=N1 deliverAt=178 payload=FLOOD(x)
 t=170  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=170  DEBUG TIMER_SET      N0         fireAt=175
-t=170  INFO  TIMER_FIRE     N0         
+t=170  DEBUG TIMER_SET      N0         fireAt=175 timer=retry
+t=170  INFO  TIMER_FIRE     N0         timer=retry
 t=170  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=172  DEBUG MSG_SCHED      N3         to=N2 deliverAt=176 payload=FLOOD(x)
 t=172  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=172  DEBUG TIMER_SET      N3         fireAt=177
-t=172  INFO  TIMER_FIRE     N3         
+t=172  DEBUG TIMER_SET      N3         fireAt=177 timer=retry
+t=172  INFO  TIMER_FIRE     N3         timer=retry
 t=172  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=175  DEBUG MSG_SCHED      N0         to=N1 deliverAt=184 payload=FLOOD(x)
 t=175  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=175  DEBUG TIMER_SET      N0         fireAt=180
-t=175  INFO  TIMER_FIRE     N0         
+t=175  DEBUG TIMER_SET      N0         fireAt=180 timer=retry
+t=175  INFO  TIMER_FIRE     N0         timer=retry
 t=176  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=177  DEBUG MSG_SCHED      N3         to=N2 deliverAt=178 payload=FLOOD(x)
 t=177  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=177  DEBUG TIMER_SET      N3         fireAt=182
-t=177  INFO  TIMER_FIRE     N3         
+t=177  DEBUG TIMER_SET      N3         fireAt=182 timer=retry
+t=177  INFO  TIMER_FIRE     N3         timer=retry
 t=178  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=178  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=18   DEBUG MSG_SCHED      N5         to=N6 deliverAt=28 payload=FLOOD_ACK
 t=18   DEBUG MSG_SEND       N5         to=N6 payload=FLOOD_ACK
 t=18   INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD(x)
-t=18   INFO  TIMER_FIRE     N6         
+t=18   INFO  TIMER_FIRE     N6         timer=retry
 t=18   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=180  DEBUG MSG_SCHED      N0         to=N1 deliverAt=188 payload=FLOOD(x)
 t=180  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=180  DEBUG TIMER_SET      N0         fireAt=185
-t=180  INFO  TIMER_FIRE     N0         
+t=180  DEBUG TIMER_SET      N0         fireAt=185 timer=retry
+t=180  INFO  TIMER_FIRE     N0         timer=retry
 t=182  DEBUG MSG_SCHED      N3         to=N2 deliverAt=192 payload=FLOOD(x)
 t=182  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=182  DEBUG TIMER_SET      N3         fireAt=187
-t=182  INFO  TIMER_FIRE     N3         
+t=182  DEBUG TIMER_SET      N3         fireAt=187 timer=retry
+t=182  INFO  TIMER_FIRE     N3         timer=retry
 t=184  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=185  DEBUG MSG_SCHED      N0         to=N1 deliverAt=195 payload=FLOOD(x)
 t=185  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=185  DEBUG TIMER_SET      N0         fireAt=190
-t=185  INFO  TIMER_FIRE     N0         
+t=185  DEBUG TIMER_SET      N0         fireAt=190 timer=retry
+t=185  INFO  TIMER_FIRE     N0         timer=retry
 t=187  DEBUG MSG_SCHED      N3         to=N2 deliverAt=192 payload=FLOOD(x)
 t=187  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=187  DEBUG TIMER_SET      N3         fireAt=192
-t=187  INFO  TIMER_FIRE     N3         
+t=187  DEBUG TIMER_SET      N3         fireAt=192 timer=retry
+t=187  INFO  TIMER_FIRE     N3         timer=retry
 t=188  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=19   DEBUG MSG_SCHED      N4         to=N3 deliverAt=28 payload=FLOOD(x)
 t=19   DEBUG MSG_SCHED      N4         to=N5 deliverAt=21 payload=FLOOD_ACK
@@ -281,30 +281,30 @@ t=19   DEBUG MSG_SCHED      N5         to=N4 deliverAt=22 payload=FLOOD(x)
 t=19   DEBUG MSG_SEND       N4         to=N3 payload=FLOOD(x)
 t=19   DEBUG MSG_SEND       N4         to=N5 payload=FLOOD_ACK
 t=19   DEBUG MSG_SEND       N5         to=N4 payload=FLOOD(x)
-t=19   DEBUG TIMER_SET      N4         fireAt=24
-t=19   DEBUG TIMER_SET      N5         fireAt=24
+t=19   DEBUG TIMER_SET      N4         fireAt=24 timer=retry
+t=19   DEBUG TIMER_SET      N5         fireAt=24 timer=retry
 t=19   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD(x)
-t=19   INFO  TIMER_FIRE     N5         
+t=19   INFO  TIMER_FIRE     N5         timer=retry
 t=190  DEBUG MSG_SCHED      N0         to=N1 deliverAt=195 payload=FLOOD(x)
 t=190  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=190  DEBUG TIMER_SET      N0         fireAt=195
-t=190  INFO  TIMER_FIRE     N0         
+t=190  DEBUG TIMER_SET      N0         fireAt=195 timer=retry
+t=190  INFO  TIMER_FIRE     N0         timer=retry
 t=192  DEBUG MSG_SCHED      N3         to=N2 deliverAt=199 payload=FLOOD(x)
 t=192  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=192  DEBUG TIMER_SET      N3         fireAt=197
-t=192  INFO  TIMER_FIRE     N3         
+t=192  DEBUG TIMER_SET      N3         fireAt=197 timer=retry
+t=192  INFO  TIMER_FIRE     N3         timer=retry
 t=192  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=192  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=195  DEBUG MSG_SCHED      N0         to=N1 deliverAt=202 payload=FLOOD(x)
 t=195  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=195  DEBUG TIMER_SET      N0         fireAt=200
-t=195  INFO  TIMER_FIRE     N0         
+t=195  DEBUG TIMER_SET      N0         fireAt=200 timer=retry
+t=195  INFO  TIMER_FIRE     N0         timer=retry
 t=195  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=195  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=197  DEBUG MSG_SCHED      N3         to=N2 deliverAt=199 payload=FLOOD(x)
 t=197  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=197  DEBUG TIMER_SET      N3         fireAt=202
-t=197  INFO  TIMER_FIRE     N3         
+t=197  DEBUG TIMER_SET      N3         fireAt=202 timer=retry
+t=197  INFO  TIMER_FIRE     N3         timer=retry
 t=199  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=199  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=2    INFO  MSG_DELIVER    N1         from=N2 payload=FLOOD_HELLO
@@ -313,48 +313,48 @@ t=20   DEBUG MSG_SCHED      N0         to=N1 deliverAt=25 payload=FLOOD(x)
 t=20   DEBUG MSG_SCHED      N6         to=N0 deliverAt=22 payload=FLOOD_ACK
 t=20   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
 t=20   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
-t=20   DEBUG TIMER_SET      N0         fireAt=25
+t=20   DEBUG TIMER_SET      N0         fireAt=25 timer=retry
 t=20   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
-t=20   INFO  TIMER_FIRE     N0         
+t=20   INFO  TIMER_FIRE     N0         timer=retry
 t=200  DEBUG MSG_SCHED      N0         to=N1 deliverAt=208 payload=FLOOD(x)
 t=200  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=200  DEBUG TIMER_SET      N0         fireAt=205
-t=200  INFO  TIMER_FIRE     N0         
+t=200  DEBUG TIMER_SET      N0         fireAt=205 timer=retry
+t=200  INFO  TIMER_FIRE     N0         timer=retry
 t=202  DEBUG MSG_SCHED      N3         to=N2 deliverAt=210 payload=FLOOD(x)
 t=202  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=202  DEBUG TIMER_SET      N3         fireAt=207
-t=202  INFO  TIMER_FIRE     N3         
+t=202  DEBUG TIMER_SET      N3         fireAt=207 timer=retry
+t=202  INFO  TIMER_FIRE     N3         timer=retry
 t=202  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=205  DEBUG MSG_SCHED      N0         to=N1 deliverAt=213 payload=FLOOD(x)
 t=205  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=205  DEBUG TIMER_SET      N0         fireAt=210
-t=205  INFO  TIMER_FIRE     N0         
+t=205  DEBUG TIMER_SET      N0         fireAt=210 timer=retry
+t=205  INFO  TIMER_FIRE     N0         timer=retry
 t=207  DEBUG MSG_SCHED      N3         to=N2 deliverAt=211 payload=FLOOD(x)
 t=207  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=207  DEBUG TIMER_SET      N3         fireAt=212
-t=207  INFO  TIMER_FIRE     N3         
+t=207  DEBUG TIMER_SET      N3         fireAt=212 timer=retry
+t=207  INFO  TIMER_FIRE     N3         timer=retry
 t=208  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=21   INFO  MSG_DELIVER    N5         from=N4 payload=FLOOD_ACK
 t=210  DEBUG MSG_SCHED      N0         to=N1 deliverAt=216 payload=FLOOD(x)
 t=210  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=210  DEBUG TIMER_SET      N0         fireAt=215
-t=210  INFO  TIMER_FIRE     N0         
+t=210  DEBUG TIMER_SET      N0         fireAt=215 timer=retry
+t=210  INFO  TIMER_FIRE     N0         timer=retry
 t=210  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=211  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=212  DEBUG MSG_SCHED      N3         to=N2 deliverAt=220 payload=FLOOD(x)
 t=212  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=212  DEBUG TIMER_SET      N3         fireAt=217
-t=212  INFO  TIMER_FIRE     N3         
+t=212  DEBUG TIMER_SET      N3         fireAt=217 timer=retry
+t=212  INFO  TIMER_FIRE     N3         timer=retry
 t=213  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=215  DEBUG MSG_SCHED      N0         to=N1 deliverAt=219 payload=FLOOD(x)
 t=215  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=215  DEBUG TIMER_SET      N0         fireAt=220
-t=215  INFO  TIMER_FIRE     N0         
+t=215  DEBUG TIMER_SET      N0         fireAt=220 timer=retry
+t=215  INFO  TIMER_FIRE     N0         timer=retry
 t=216  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=217  DEBUG MSG_SCHED      N3         to=N2 deliverAt=224 payload=FLOOD(x)
 t=217  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=217  DEBUG TIMER_SET      N3         fireAt=222
-t=217  INFO  TIMER_FIRE     N3         
+t=217  DEBUG TIMER_SET      N3         fireAt=222 timer=retry
+t=217  INFO  TIMER_FIRE     N3         timer=retry
 t=219  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=22   DEBUG MSG_SCHED      N4         to=N5 deliverAt=24 payload=FLOOD_ACK
 t=22   DEBUG MSG_SEND       N4         to=N5 payload=FLOOD_ACK
@@ -362,140 +362,140 @@ t=22   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_ACK
 t=22   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD(x)
 t=220  DEBUG MSG_SCHED      N0         to=N1 deliverAt=222 payload=FLOOD(x)
 t=220  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=220  DEBUG TIMER_SET      N0         fireAt=225
-t=220  INFO  TIMER_FIRE     N0         
+t=220  DEBUG TIMER_SET      N0         fireAt=225 timer=retry
+t=220  INFO  TIMER_FIRE     N0         timer=retry
 t=220  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=222  DEBUG MSG_SCHED      N3         to=N2 deliverAt=231 payload=FLOOD(x)
 t=222  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=222  DEBUG TIMER_SET      N3         fireAt=227
-t=222  INFO  TIMER_FIRE     N3         
+t=222  DEBUG TIMER_SET      N3         fireAt=227 timer=retry
+t=222  INFO  TIMER_FIRE     N3         timer=retry
 t=222  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=224  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=225  DEBUG MSG_SCHED      N0         to=N1 deliverAt=231 payload=FLOOD(x)
 t=225  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=225  DEBUG TIMER_SET      N0         fireAt=230
-t=225  INFO  TIMER_FIRE     N0         
+t=225  DEBUG TIMER_SET      N0         fireAt=230 timer=retry
+t=225  INFO  TIMER_FIRE     N0         timer=retry
 t=227  DEBUG MSG_SCHED      N3         to=N2 deliverAt=230 payload=FLOOD(x)
 t=227  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=227  DEBUG TIMER_SET      N3         fireAt=232
-t=227  INFO  TIMER_FIRE     N3         
+t=227  DEBUG TIMER_SET      N3         fireAt=232 timer=retry
+t=227  INFO  TIMER_FIRE     N3         timer=retry
 t=230  DEBUG MSG_SCHED      N0         to=N1 deliverAt=233 payload=FLOOD(x)
 t=230  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=230  DEBUG TIMER_SET      N0         fireAt=235
-t=230  INFO  TIMER_FIRE     N0         
+t=230  DEBUG TIMER_SET      N0         fireAt=235 timer=retry
+t=230  INFO  TIMER_FIRE     N0         timer=retry
 t=230  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=231  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=231  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=232  DEBUG MSG_SCHED      N3         to=N2 deliverAt=242 payload=FLOOD(x)
 t=232  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=232  DEBUG TIMER_SET      N3         fireAt=237
-t=232  INFO  TIMER_FIRE     N3         
+t=232  DEBUG TIMER_SET      N3         fireAt=237 timer=retry
+t=232  INFO  TIMER_FIRE     N3         timer=retry
 t=233  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=235  DEBUG MSG_SCHED      N0         to=N1 deliverAt=240 payload=FLOOD(x)
 t=235  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=235  DEBUG TIMER_SET      N0         fireAt=240
-t=235  INFO  TIMER_FIRE     N0         
+t=235  DEBUG TIMER_SET      N0         fireAt=240 timer=retry
+t=235  INFO  TIMER_FIRE     N0         timer=retry
 t=237  DEBUG MSG_SCHED      N3         to=N2 deliverAt=244 payload=FLOOD(x)
 t=237  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=237  DEBUG TIMER_SET      N3         fireAt=242
-t=237  INFO  TIMER_FIRE     N3         
+t=237  DEBUG TIMER_SET      N3         fireAt=242 timer=retry
+t=237  INFO  TIMER_FIRE     N3         timer=retry
 t=24   DEBUG MSG_SCHED      N4         to=N3 deliverAt=27 payload=FLOOD(x)
 t=24   DEBUG MSG_SEND       N4         to=N3 payload=FLOOD(x)
-t=24   DEBUG TIMER_SET      N4         fireAt=29
+t=24   DEBUG TIMER_SET      N4         fireAt=29 timer=retry
 t=24   INFO  MSG_DELIVER    N5         from=N4 payload=FLOOD_ACK
-t=24   INFO  TIMER_FIRE     N4         
-t=24   INFO  TIMER_FIRE     N5         
+t=24   INFO  TIMER_FIRE     N4         timer=retry
+t=24   INFO  TIMER_FIRE     N5         timer=retry
 t=240  DEBUG MSG_SCHED      N0         to=N1 deliverAt=245 payload=FLOOD(x)
 t=240  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=240  DEBUG TIMER_SET      N0         fireAt=245
-t=240  INFO  TIMER_FIRE     N0         
+t=240  DEBUG TIMER_SET      N0         fireAt=245 timer=retry
+t=240  INFO  TIMER_FIRE     N0         timer=retry
 t=240  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=242  DEBUG MSG_SCHED      N3         to=N2 deliverAt=245 payload=FLOOD(x)
 t=242  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=242  DEBUG TIMER_SET      N3         fireAt=247
-t=242  INFO  TIMER_FIRE     N3         
+t=242  DEBUG TIMER_SET      N3         fireAt=247 timer=retry
+t=242  INFO  TIMER_FIRE     N3         timer=retry
 t=242  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=244  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=245  DEBUG MSG_SCHED      N0         to=N1 deliverAt=251 payload=FLOOD(x)
 t=245  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=245  DEBUG TIMER_SET      N0         fireAt=250
-t=245  INFO  TIMER_FIRE     N0         
+t=245  DEBUG TIMER_SET      N0         fireAt=250 timer=retry
+t=245  INFO  TIMER_FIRE     N0         timer=retry
 t=245  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=245  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=247  DEBUG MSG_SCHED      N3         to=N2 deliverAt=251 payload=FLOOD(x)
 t=247  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=247  DEBUG TIMER_SET      N3         fireAt=252
-t=247  INFO  TIMER_FIRE     N3         
+t=247  DEBUG TIMER_SET      N3         fireAt=252 timer=retry
+t=247  INFO  TIMER_FIRE     N3         timer=retry
 t=25   DEBUG MSG_SCHED      N0         to=N1 deliverAt=32 payload=FLOOD(x)
 t=25   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=25   DEBUG TIMER_SET      N0         fireAt=30
-t=25   INFO  TIMER_FIRE     N0         
+t=25   DEBUG TIMER_SET      N0         fireAt=30 timer=retry
+t=25   INFO  TIMER_FIRE     N0         timer=retry
 t=25   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=250  DEBUG MSG_SCHED      N0         to=N1 deliverAt=256 payload=FLOOD(x)
 t=250  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=250  DEBUG TIMER_SET      N0         fireAt=255
-t=250  INFO  TIMER_FIRE     N0         
+t=250  DEBUG TIMER_SET      N0         fireAt=255 timer=retry
+t=250  INFO  TIMER_FIRE     N0         timer=retry
 t=251  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=251  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=252  DEBUG MSG_SCHED      N3         to=N2 deliverAt=257 payload=FLOOD(x)
 t=252  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=252  DEBUG TIMER_SET      N3         fireAt=257
-t=252  INFO  TIMER_FIRE     N3         
+t=252  DEBUG TIMER_SET      N3         fireAt=257 timer=retry
+t=252  INFO  TIMER_FIRE     N3         timer=retry
 t=255  DEBUG MSG_SCHED      N0         to=N1 deliverAt=263 payload=FLOOD(x)
 t=255  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=255  DEBUG TIMER_SET      N0         fireAt=260
-t=255  INFO  TIMER_FIRE     N0         
+t=255  DEBUG TIMER_SET      N0         fireAt=260 timer=retry
+t=255  INFO  TIMER_FIRE     N0         timer=retry
 t=256  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=257  DEBUG MSG_SCHED      N3         to=N2 deliverAt=265 payload=FLOOD(x)
 t=257  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=257  DEBUG TIMER_SET      N3         fireAt=262
-t=257  INFO  TIMER_FIRE     N3         
+t=257  DEBUG TIMER_SET      N3         fireAt=262 timer=retry
+t=257  INFO  TIMER_FIRE     N3         timer=retry
 t=257  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=260  DEBUG MSG_SCHED      N0         to=N1 deliverAt=264 payload=FLOOD(x)
 t=260  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=260  DEBUG TIMER_SET      N0         fireAt=265
-t=260  INFO  TIMER_FIRE     N0         
+t=260  DEBUG TIMER_SET      N0         fireAt=265 timer=retry
+t=260  INFO  TIMER_FIRE     N0         timer=retry
 t=262  DEBUG MSG_SCHED      N3         to=N2 deliverAt=266 payload=FLOOD(x)
 t=262  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=262  DEBUG TIMER_SET      N3         fireAt=267
-t=262  INFO  TIMER_FIRE     N3         
+t=262  DEBUG TIMER_SET      N3         fireAt=267 timer=retry
+t=262  INFO  TIMER_FIRE     N3         timer=retry
 t=263  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=264  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=265  DEBUG MSG_SCHED      N0         to=N1 deliverAt=268 payload=FLOOD(x)
 t=265  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=265  DEBUG TIMER_SET      N0         fireAt=270
-t=265  INFO  TIMER_FIRE     N0         
+t=265  DEBUG TIMER_SET      N0         fireAt=270 timer=retry
+t=265  INFO  TIMER_FIRE     N0         timer=retry
 t=265  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=266  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=267  DEBUG MSG_SCHED      N3         to=N2 deliverAt=268 payload=FLOOD(x)
 t=267  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=267  DEBUG TIMER_SET      N3         fireAt=272
-t=267  INFO  TIMER_FIRE     N3         
+t=267  DEBUG TIMER_SET      N3         fireAt=272 timer=retry
+t=267  INFO  TIMER_FIRE     N3         timer=retry
 t=268  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=268  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=27   DEBUG MSG_SCHED      N3         to=N2 deliverAt=37 payload=FLOOD(x)
 t=27   DEBUG MSG_SCHED      N3         to=N4 deliverAt=30 payload=FLOOD_ACK
 t=27   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
 t=27   DEBUG MSG_SEND       N3         to=N4 payload=FLOOD_ACK
-t=27   DEBUG TIMER_SET      N3         fireAt=32
+t=27   DEBUG TIMER_SET      N3         fireAt=32 timer=retry
 t=27   INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD(x)
 t=270  DEBUG MSG_SCHED      N0         to=N1 deliverAt=275 payload=FLOOD(x)
 t=270  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=270  DEBUG TIMER_SET      N0         fireAt=275
-t=270  INFO  TIMER_FIRE     N0         
+t=270  DEBUG TIMER_SET      N0         fireAt=275 timer=retry
+t=270  INFO  TIMER_FIRE     N0         timer=retry
 t=272  DEBUG MSG_SCHED      N3         to=N2 deliverAt=277 payload=FLOOD(x)
 t=272  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=272  DEBUG TIMER_SET      N3         fireAt=277
-t=272  INFO  TIMER_FIRE     N3         
+t=272  DEBUG TIMER_SET      N3         fireAt=277 timer=retry
+t=272  INFO  TIMER_FIRE     N3         timer=retry
 t=275  DEBUG MSG_SCHED      N0         to=N1 deliverAt=285 payload=FLOOD(x)
 t=275  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=275  DEBUG TIMER_SET      N0         fireAt=280
-t=275  INFO  TIMER_FIRE     N0         
+t=275  DEBUG TIMER_SET      N0         fireAt=280 timer=retry
+t=275  INFO  TIMER_FIRE     N0         timer=retry
 t=275  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=277  DEBUG MSG_SCHED      N3         to=N2 deliverAt=281 payload=FLOOD(x)
 t=277  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=277  DEBUG TIMER_SET      N3         fireAt=282
-t=277  INFO  TIMER_FIRE     N3         
+t=277  DEBUG TIMER_SET      N3         fireAt=282 timer=retry
+t=277  INFO  TIMER_FIRE     N3         timer=retry
 t=277  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=28   DEBUG MSG_SCHED      N3         to=N4 deliverAt=35 payload=FLOOD_ACK
 t=28   DEBUG MSG_SEND       N3         to=N4 payload=FLOOD_ACK
@@ -503,45 +503,45 @@ t=28   INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD(x)
 t=28   INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD_ACK
 t=280  DEBUG MSG_SCHED      N0         to=N1 deliverAt=289 payload=FLOOD(x)
 t=280  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=280  DEBUG TIMER_SET      N0         fireAt=285
-t=280  INFO  TIMER_FIRE     N0         
+t=280  DEBUG TIMER_SET      N0         fireAt=285 timer=retry
+t=280  INFO  TIMER_FIRE     N0         timer=retry
 t=281  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=282  DEBUG MSG_SCHED      N3         to=N2 deliverAt=284 payload=FLOOD(x)
 t=282  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=282  DEBUG TIMER_SET      N3         fireAt=287
-t=282  INFO  TIMER_FIRE     N3         
+t=282  DEBUG TIMER_SET      N3         fireAt=287 timer=retry
+t=282  INFO  TIMER_FIRE     N3         timer=retry
 t=284  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=285  DEBUG MSG_SCHED      N0         to=N1 deliverAt=295 payload=FLOOD(x)
 t=285  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=285  DEBUG TIMER_SET      N0         fireAt=290
-t=285  INFO  TIMER_FIRE     N0         
+t=285  DEBUG TIMER_SET      N0         fireAt=290 timer=retry
+t=285  INFO  TIMER_FIRE     N0         timer=retry
 t=285  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=287  DEBUG MSG_SCHED      N3         to=N2 deliverAt=297 payload=FLOOD(x)
 t=287  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=287  DEBUG TIMER_SET      N3         fireAt=292
-t=287  INFO  TIMER_FIRE     N3         
+t=287  DEBUG TIMER_SET      N3         fireAt=292 timer=retry
+t=287  INFO  TIMER_FIRE     N3         timer=retry
 t=289  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=29   DEBUG MSG_SCHED      N4         to=N3 deliverAt=37 payload=FLOOD(x)
 t=29   DEBUG MSG_SEND       N4         to=N3 payload=FLOOD(x)
-t=29   DEBUG TIMER_SET      N4         fireAt=34
-t=29   INFO  TIMER_FIRE     N4         
+t=29   DEBUG TIMER_SET      N4         fireAt=34 timer=retry
+t=29   INFO  TIMER_FIRE     N4         timer=retry
 t=290  DEBUG MSG_SCHED      N0         to=N1 deliverAt=300 payload=FLOOD(x)
 t=290  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=290  DEBUG TIMER_SET      N0         fireAt=295
-t=290  INFO  TIMER_FIRE     N0         
+t=290  DEBUG TIMER_SET      N0         fireAt=295 timer=retry
+t=290  INFO  TIMER_FIRE     N0         timer=retry
 t=292  DEBUG MSG_SCHED      N3         to=N2 deliverAt=297 payload=FLOOD(x)
 t=292  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=292  DEBUG TIMER_SET      N3         fireAt=297
-t=292  INFO  TIMER_FIRE     N3         
+t=292  DEBUG TIMER_SET      N3         fireAt=297 timer=retry
+t=292  INFO  TIMER_FIRE     N3         timer=retry
 t=295  DEBUG MSG_SCHED      N0         to=N1 deliverAt=304 payload=FLOOD(x)
 t=295  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=295  DEBUG TIMER_SET      N0         fireAt=300
-t=295  INFO  TIMER_FIRE     N0         
+t=295  DEBUG TIMER_SET      N0         fireAt=300 timer=retry
+t=295  INFO  TIMER_FIRE     N0         timer=retry
 t=295  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=297  DEBUG MSG_SCHED      N3         to=N2 deliverAt=299 payload=FLOOD(x)
 t=297  DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=297  DEBUG TIMER_SET      N3         fireAt=302
-t=297  INFO  TIMER_FIRE     N3         
+t=297  DEBUG TIMER_SET      N3         fireAt=302 timer=retry
+t=297  INFO  TIMER_FIRE     N3         timer=retry
 t=297  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=297  WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=299  WARN  MSG_DROP       N2         from=N3 reason=node crashed
@@ -550,173 +550,173 @@ t=3    WARN  NODE_CRASH     N1         node crashed
 t=3    WARN  NODE_CRASH     N2         node crashed
 t=30   DEBUG MSG_SCHED      N0         to=N1 deliverAt=32 payload=FLOOD(x)
 t=30   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=30   DEBUG TIMER_SET      N0         fireAt=35
+t=30   DEBUG TIMER_SET      N0         fireAt=35 timer=retry
 t=30   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_ACK
-t=30   INFO  TIMER_FIRE     N0         
+t=30   INFO  TIMER_FIRE     N0         timer=retry
 t=300  DEBUG MSG_SCHED      N0         to=N1 deliverAt=301 payload=FLOOD(x)
 t=300  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=300  DEBUG TIMER_SET      N0         fireAt=305
-t=300  INFO  TIMER_FIRE     N0         
+t=300  DEBUG TIMER_SET      N0         fireAt=305 timer=retry
+t=300  INFO  TIMER_FIRE     N0         timer=retry
 t=300  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=32   DEBUG MSG_SCHED      N3         to=N2 deliverAt=36 payload=FLOOD(x)
 t=32   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=32   DEBUG TIMER_SET      N3         fireAt=37
-t=32   INFO  TIMER_FIRE     N3         
+t=32   DEBUG TIMER_SET      N3         fireAt=37 timer=retry
+t=32   INFO  TIMER_FIRE     N3         timer=retry
 t=32   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=32   WARN  MSG_DROP       N1         from=N0 reason=node crashed
-t=34   INFO  TIMER_FIRE     N4         
+t=34   INFO  TIMER_FIRE     N4         timer=retry
 t=35   DEBUG MSG_SCHED      N0         to=N1 deliverAt=38 payload=FLOOD(x)
 t=35   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=35   DEBUG TIMER_SET      N0         fireAt=40
+t=35   DEBUG TIMER_SET      N0         fireAt=40 timer=retry
 t=35   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_ACK
-t=35   INFO  TIMER_FIRE     N0         
+t=35   INFO  TIMER_FIRE     N0         timer=retry
 t=36   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=37   DEBUG MSG_SCHED      N3         to=N2 deliverAt=40 payload=FLOOD(x)
 t=37   DEBUG MSG_SCHED      N3         to=N4 deliverAt=47 payload=FLOOD_ACK
 t=37   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
 t=37   DEBUG MSG_SEND       N3         to=N4 payload=FLOOD_ACK
-t=37   DEBUG TIMER_SET      N3         fireAt=42
+t=37   DEBUG TIMER_SET      N3         fireAt=42 timer=retry
 t=37   INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD(x)
-t=37   INFO  TIMER_FIRE     N3         
+t=37   INFO  TIMER_FIRE     N3         timer=retry
 t=37   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=38   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=40   DEBUG MSG_SCHED      N0         to=N1 deliverAt=50 payload=FLOOD(x)
 t=40   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=40   DEBUG TIMER_SET      N0         fireAt=45
-t=40   INFO  TIMER_FIRE     N0         
+t=40   DEBUG TIMER_SET      N0         fireAt=45 timer=retry
+t=40   INFO  TIMER_FIRE     N0         timer=retry
 t=40   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=42   DEBUG MSG_SCHED      N3         to=N2 deliverAt=50 payload=FLOOD(x)
 t=42   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=42   DEBUG TIMER_SET      N3         fireAt=47
-t=42   INFO  TIMER_FIRE     N3         
+t=42   DEBUG TIMER_SET      N3         fireAt=47 timer=retry
+t=42   INFO  TIMER_FIRE     N3         timer=retry
 t=45   DEBUG MSG_SCHED      N0         to=N1 deliverAt=53 payload=FLOOD(x)
 t=45   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=45   DEBUG TIMER_SET      N0         fireAt=50
-t=45   INFO  TIMER_FIRE     N0         
+t=45   DEBUG TIMER_SET      N0         fireAt=50 timer=retry
+t=45   INFO  TIMER_FIRE     N0         timer=retry
 t=47   DEBUG MSG_SCHED      N3         to=N2 deliverAt=56 payload=FLOOD(x)
 t=47   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=47   DEBUG TIMER_SET      N3         fireAt=52
+t=47   DEBUG TIMER_SET      N3         fireAt=52 timer=retry
 t=47   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_ACK
-t=47   INFO  TIMER_FIRE     N3         
+t=47   INFO  TIMER_FIRE     N3         timer=retry
 t=5    DEBUG MSG_SCHED      N0         to=N1 deliverAt=14 payload=FLOOD(x)
 t=5    DEBUG MSG_SCHED      N0         to=N6 deliverAt=10 payload=FLOOD(x)
 t=5    DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
 t=5    DEBUG MSG_SEND       N0         to=N6 payload=FLOOD(x)
-t=5    DEBUG TIMER_SET      N0         fireAt=10
+t=5    DEBUG TIMER_SET      N0         fireAt=10 timer=retry
 t=5    INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD_HELLO
-t=5    INFO  TIMER_FIRE     N0         
+t=5    INFO  TIMER_FIRE     N0         timer=retry
 t=5    WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=50   DEBUG MSG_SCHED      N0         to=N1 deliverAt=57 payload=FLOOD(x)
 t=50   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=50   DEBUG TIMER_SET      N0         fireAt=55
-t=50   INFO  TIMER_FIRE     N0         
+t=50   DEBUG TIMER_SET      N0         fireAt=55 timer=retry
+t=50   INFO  TIMER_FIRE     N0         timer=retry
 t=50   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=50   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=52   DEBUG MSG_SCHED      N3         to=N2 deliverAt=56 payload=FLOOD(x)
 t=52   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=52   DEBUG TIMER_SET      N3         fireAt=57
-t=52   INFO  TIMER_FIRE     N3         
+t=52   DEBUG TIMER_SET      N3         fireAt=57 timer=retry
+t=52   INFO  TIMER_FIRE     N3         timer=retry
 t=53   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=55   DEBUG MSG_SCHED      N0         to=N1 deliverAt=63 payload=FLOOD(x)
 t=55   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=55   DEBUG TIMER_SET      N0         fireAt=60
-t=55   INFO  TIMER_FIRE     N0         
+t=55   DEBUG TIMER_SET      N0         fireAt=60 timer=retry
+t=55   INFO  TIMER_FIRE     N0         timer=retry
 t=56   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=56   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=57   DEBUG MSG_SCHED      N3         to=N2 deliverAt=60 payload=FLOOD(x)
 t=57   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=57   DEBUG TIMER_SET      N3         fireAt=62
-t=57   INFO  TIMER_FIRE     N3         
+t=57   DEBUG TIMER_SET      N3         fireAt=62 timer=retry
+t=57   INFO  TIMER_FIRE     N3         timer=retry
 t=57   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=6    INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD_HELLO
 t=6    WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=60   DEBUG MSG_SCHED      N0         to=N1 deliverAt=66 payload=FLOOD(x)
 t=60   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=60   DEBUG TIMER_SET      N0         fireAt=65
-t=60   INFO  TIMER_FIRE     N0         
+t=60   DEBUG TIMER_SET      N0         fireAt=65 timer=retry
+t=60   INFO  TIMER_FIRE     N0         timer=retry
 t=60   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=62   DEBUG MSG_SCHED      N3         to=N2 deliverAt=72 payload=FLOOD(x)
 t=62   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=62   DEBUG TIMER_SET      N3         fireAt=67
-t=62   INFO  TIMER_FIRE     N3         
+t=62   DEBUG TIMER_SET      N3         fireAt=67 timer=retry
+t=62   INFO  TIMER_FIRE     N3         timer=retry
 t=63   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=65   DEBUG MSG_SCHED      N0         to=N1 deliverAt=67 payload=FLOOD(x)
 t=65   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=65   DEBUG TIMER_SET      N0         fireAt=70
-t=65   INFO  TIMER_FIRE     N0         
+t=65   DEBUG TIMER_SET      N0         fireAt=70 timer=retry
+t=65   INFO  TIMER_FIRE     N0         timer=retry
 t=66   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=67   DEBUG MSG_SCHED      N3         to=N2 deliverAt=70 payload=FLOOD(x)
 t=67   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=67   DEBUG TIMER_SET      N3         fireAt=72
-t=67   INFO  TIMER_FIRE     N3         
+t=67   DEBUG TIMER_SET      N3         fireAt=72 timer=retry
+t=67   INFO  TIMER_FIRE     N3         timer=retry
 t=67   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=70   DEBUG MSG_SCHED      N0         to=N1 deliverAt=76 payload=FLOOD(x)
 t=70   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=70   DEBUG TIMER_SET      N0         fireAt=75
-t=70   INFO  TIMER_FIRE     N0         
+t=70   DEBUG TIMER_SET      N0         fireAt=75 timer=retry
+t=70   INFO  TIMER_FIRE     N0         timer=retry
 t=70   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=72   DEBUG MSG_SCHED      N3         to=N2 deliverAt=73 payload=FLOOD(x)
 t=72   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=72   DEBUG TIMER_SET      N3         fireAt=77
-t=72   INFO  TIMER_FIRE     N3         
+t=72   DEBUG TIMER_SET      N3         fireAt=77 timer=retry
+t=72   INFO  TIMER_FIRE     N3         timer=retry
 t=72   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=73   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=75   DEBUG MSG_SCHED      N0         to=N1 deliverAt=76 payload=FLOOD(x)
 t=75   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=75   DEBUG TIMER_SET      N0         fireAt=80
-t=75   INFO  TIMER_FIRE     N0         
+t=75   DEBUG TIMER_SET      N0         fireAt=80 timer=retry
+t=75   INFO  TIMER_FIRE     N0         timer=retry
 t=76   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=76   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=77   DEBUG MSG_SCHED      N3         to=N2 deliverAt=85 payload=FLOOD(x)
 t=77   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=77   DEBUG TIMER_SET      N3         fireAt=82
-t=77   INFO  TIMER_FIRE     N3         
+t=77   DEBUG TIMER_SET      N3         fireAt=82 timer=retry
+t=77   INFO  TIMER_FIRE     N3         timer=retry
 t=8    DEBUG MSG_SCHED      N6         to=N0 deliverAt=16 payload=FLOOD_ACK
 t=8    DEBUG MSG_SCHED      N6         to=N5 deliverAt=18 payload=FLOOD(x)
 t=8    DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
 t=8    DEBUG MSG_SEND       N6         to=N5 payload=FLOOD(x)
-t=8    DEBUG TIMER_SET      N6         fireAt=13
+t=8    DEBUG TIMER_SET      N6         fireAt=13 timer=retry
 t=8    INFO  MSG_DELIVER    N5         from=N4 payload=FLOOD_HELLO
 t=8    INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
 t=80   DEBUG MSG_SCHED      N0         to=N1 deliverAt=84 payload=FLOOD(x)
 t=80   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=80   DEBUG TIMER_SET      N0         fireAt=85
-t=80   INFO  TIMER_FIRE     N0         
+t=80   DEBUG TIMER_SET      N0         fireAt=85 timer=retry
+t=80   INFO  TIMER_FIRE     N0         timer=retry
 t=82   DEBUG MSG_SCHED      N3         to=N2 deliverAt=84 payload=FLOOD(x)
 t=82   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=82   DEBUG TIMER_SET      N3         fireAt=87
-t=82   INFO  TIMER_FIRE     N3         
+t=82   DEBUG TIMER_SET      N3         fireAt=87 timer=retry
+t=82   INFO  TIMER_FIRE     N3         timer=retry
 t=84   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=84   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=85   DEBUG MSG_SCHED      N0         to=N1 deliverAt=88 payload=FLOOD(x)
 t=85   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=85   DEBUG TIMER_SET      N0         fireAt=90
-t=85   INFO  TIMER_FIRE     N0         
+t=85   DEBUG TIMER_SET      N0         fireAt=90 timer=retry
+t=85   INFO  TIMER_FIRE     N0         timer=retry
 t=85   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=87   DEBUG MSG_SCHED      N3         to=N2 deliverAt=97 payload=FLOOD(x)
 t=87   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=87   DEBUG TIMER_SET      N3         fireAt=92
-t=87   INFO  TIMER_FIRE     N3         
+t=87   DEBUG TIMER_SET      N3         fireAt=92 timer=retry
+t=87   INFO  TIMER_FIRE     N3         timer=retry
 t=88   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=90   DEBUG MSG_SCHED      N0         to=N1 deliverAt=98 payload=FLOOD(x)
 t=90   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=90   DEBUG TIMER_SET      N0         fireAt=95
-t=90   INFO  TIMER_FIRE     N0         
+t=90   DEBUG TIMER_SET      N0         fireAt=95 timer=retry
+t=90   INFO  TIMER_FIRE     N0         timer=retry
 t=92   DEBUG MSG_SCHED      N3         to=N2 deliverAt=97 payload=FLOOD(x)
 t=92   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=92   DEBUG TIMER_SET      N3         fireAt=97
-t=92   INFO  TIMER_FIRE     N3         
+t=92   DEBUG TIMER_SET      N3         fireAt=97 timer=retry
+t=92   INFO  TIMER_FIRE     N3         timer=retry
 t=95   DEBUG MSG_SCHED      N0         to=N1 deliverAt=98 payload=FLOOD(x)
 t=95   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
-t=95   DEBUG TIMER_SET      N0         fireAt=100
-t=95   INFO  TIMER_FIRE     N0         
+t=95   DEBUG TIMER_SET      N0         fireAt=100 timer=retry
+t=95   INFO  TIMER_FIRE     N0         timer=retry
 t=97   DEBUG MSG_SCHED      N3         to=N2 deliverAt=105 payload=FLOOD(x)
 t=97   DEBUG MSG_SEND       N3         to=N2 payload=FLOOD(x)
-t=97   DEBUG TIMER_SET      N3         fireAt=102
-t=97   INFO  TIMER_FIRE     N3         
+t=97   DEBUG TIMER_SET      N3         fireAt=102 timer=retry
+t=97   INFO  TIMER_FIRE     N3         timer=retry
 t=97   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=97   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=98   WARN  MSG_DROP       N1         from=N0 reason=node crashed

@@ -18,6 +18,11 @@ var (
 
 const retryInterval = 5
 
+// retry fires every retryInterval while some neighbour has not acknowledged
+// the value. A single timer per node: forwarding to more neighbours does not
+// start a second chain of retransmissions.
+var retry = core.NewTimer("retry")
+
 type msgKind string
 
 const (
@@ -93,7 +98,7 @@ func (a *Algorithm) OnTick(n *core.Node) {
 			n.Send(nb, Msg{Kind: kindFlood, Value: v})
 		}
 	}
-	n.SetTimer(retryInterval)
+	retry.Start(n, retryInterval)
 }
 
 func (a *Algorithm) handleFlood(n *core.Node, from core.NodeID, value any) {
@@ -126,7 +131,9 @@ func (a *Algorithm) handleHello(n *core.Node, from core.NodeID) {
 
 	stateForwarded.Get(n)[from] = true
 	pending[from] = true
-	n.SetTimer(retryInterval)
+	if !retry.Pending(n) {
+		retry.Start(n, retryInterval)
+	}
 }
 
 func (a *Algorithm) floodToNeighbors(n *core.Node, exclude core.NodeID, value any) {
@@ -144,8 +151,8 @@ func (a *Algorithm) floodToNeighbors(n *core.Node, exclude core.NodeID, value an
 		sent = true
 	}
 
-	if sent {
-		n.SetTimer(retryInterval)
+	if sent && !retry.Pending(n) {
+		retry.Start(n, retryInterval)
 	}
 }
 
