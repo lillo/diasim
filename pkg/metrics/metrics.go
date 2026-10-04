@@ -1,0 +1,352 @@
+// Package metrics computes the standard measures of the metrics framework
+// on a finished run, from the outputs the nodes declared (package outputs):
+// broadcast (BCAST profile) and replication/election (CONS profile), and
+// the time to the first violation of safety.
+//
+// Each measure exists as a function on the simulator — for a single
+// simulation, during development — and as an experiment.Measure for
+// campaigns. "Correct" nodes are those neither crashed nor Byzantine at the
+// end of the run.
+package metrics
+
+import (
+	"fmt"
+	"sort"
+
+	"diasim/pkg/core"
+	"diasim/pkg/outputs"
+)
+
+// Correct returns the nodes neither crashed nor Byzantine.
+func Correct(sim *core.Simulator, nodes []core.NodeID) []core.NodeID {
+	var out []core.NodeID
+	for _, id := range nodes {
+		if sim.IsCorrect(id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
+// ── Broadcast ────────────────────────────────────────────────────────────────
+
+// Deliveries returns what each correct node delivered (first delivery).
+func Deliveries(sim *core.Simulator, nodes []core.NodeID) map[core.NodeID]any {
+	out := map[core.NodeID]any{}
+	for _, id := range Correct(sim, nodes) {
+		for _, e := range sim.Emissions(id) {
+			if e.Name == outputs.Deliver.Name() && e.Instance == "" {
+				out[id] = e.Value
+				break
+			}
+		}
+	}
+	return out
+}
+
+// ValidityRate is the fraction of correct nodes that delivered v (the
+// delivery rate of the thesis).
+func ValidityRate(sim *core.Simulator, nodes []core.NodeID, v any) float64 {
+	correct := Correct(sim, nodes)
+	if len(correct) == 0 {
+		return 0
+	}
+	d, n := Deliveries(sim, nodes), 0
+	for _, id := range correct {
+		if got, ok := d[id]; ok && got == v {
+			n++
+		}
+	}
+	return float64(n) / float64(len(correct))
+}
+
+// AgreementRate is the fraction of the correct nodes that delivered
+// something which agree on the most delivered value (1 if none delivered:
+// the agreement rate of the thesis).
+func AgreementRate(sim *core.Simulator, nodes []core.NodeID) float64 {
+	d := Deliveries(sim, nodes)
+	if len(d) == 0 {
+		return 1
+	}
+	count := map[string]int{}
+	best := 0
+	for _, v := range d {
+		k := fmt.Sprintf("%v", v)
+		count[k]++
+		if count[k] > best {
+			best = count[k]
+		}
+	}
+	return float64(best) / float64(len(d))
+}
+
+// Agreement: no two correct nodes delivered different values.
+func Agreement(sim *core.Simulator, nodes []core.NodeID) bool { return AgreementRate(sim, nodes) == 1 }
+
+// Totality: if a correct node delivered, every correct node delivered.
+func Totality(sim *core.Simulator, nodes []core.NodeID) bool {
+	d := Deliveries(sim, nodes)
+	return len(d) == 0 || len(d) == len(Correct(sim, nodes))
+}
+
+// DeliveryLatency is the time by which a fraction q of the correct nodes
+// had delivered; false if that never happened.
+func DeliveryLatency(sim *core.Simulator, nodes []core.NodeID, q float64) (float64, bool) {
+	correct := Correct(sim, nodes)
+	var times []int64
+	for _, id := range correct {
+		for _, e := range sim.Emissions(id) {
+			if e.Name == outputs.Deliver.Name() && e.Instance == "" {
+				times = append(times, e.Time)
+				break
+			}
+		}
+	}
+	need := int(q*float64(len(correct)) + 0.999999)
+	if need == 0 {
+		return 0, true
+	}
+	if len(times) < need {
+		return 0, false
+	}
+	sort.Slice(times, func(i, j int) bool { return times[i] < times[j] })
+	return float64(times[need-1]), true
+}
+
+// BroadcastViolation is the time of the first violation of the safety of a
+// broadcast of v by broadcaster: a correct node delivers a value different
+// from one another correct node delivered (agreement), or, if the
+// broadcaster is correct, a value other than v (validity), or delivers
+// twice (integrity). False if safety held throughout.
+func BroadcastViolation(sim *core.Simulator, nodes []core.NodeID, broadcaster core.NodeID, v any) (float64, bool) {
+	type del struct {
+		t int64
+		v any
+	}
+	var ds []del
+	correct := Correct(sim, nodes)
+	for _, id := range correct {
+		for _, e := range sim.Emissions(id) {
+			if e.Name == outputs.Deliver.Name() && e.Instance == "" {
+				ds = append(ds, del{e.Time, e.Value})
+			}
+		}
+	}
+	sort.SliceStable(ds, func(i, j int) bool { return ds[i].t < ds[j].t })
+	first := int64(-1)
+	note := func(t int64) {
+		if first < 0 || t < first {
+			first = t
+		}
+	}
+	validity := sim.IsCorrect(broadcaster)
+	var seen string
+	for _, d := range ds {
+		k := fmt.Sprintf("%v", d.v)
+		if validity && d.v != v {
+			note(d.t)
+		}
+		if seen == "" {
+			seen = k
+		} else if k != seen {
+			note(d.t)
+		}
+	}
+	for _, vi := range sim.Violations() {
+		if sim.IsCorrect(vi.Node) {
+			note(vi.Time)
+		}
+	}
+	return float64(first), first >= 0
+}
+
+// ── Replication and election ─────────────────────────────────────────────────
+
+// Commits returns the sequence each correct node committed (outputs.Commit).
+func Commits(sim *core.Simulator, nodes []core.NodeID) map[core.NodeID][]any {
+	out := map[core.NodeID][]any{}
+	for _, id := range Correct(sim, nodes) {
+		out[id] = outputs.Commit.Values(sim, id)
+	}
+	return out
+}
+
+// matches reports whether a committed sequence contains the values: in
+// order as a prefix (ordered), or as a set.
+func matches(cv, values []any, ordered bool) bool {
+	if len(cv) < len(values) {
+		return false
+	}
+	if ordered {
+		for i, v := range values {
+			if cv[i] != v {
+				return false
+			}
+		}
+		return true
+	}
+	have := map[string]bool{}
+	for _, v := range cv {
+		have[fmt.Sprintf("%v", v)] = true
+	}
+	for _, v := range values {
+		if !have[fmt.Sprintf("%v", v)] {
+			return false
+		}
+	}
+	return true
+}
+
+// ValuesCommittedRate is the fraction of correct nodes that committed at
+// least len(values) entries.
+func ValuesCommittedRate(sim *core.Simulator, nodes []core.NodeID, values []any) float64 {
+	c, n := Commits(sim, nodes), 0
+	if len(c) == 0 {
+		return 0
+	}
+	for _, cv := range c {
+		if len(cv) >= len(values) {
+			n++
+		}
+	}
+	return float64(n) / float64(len(c))
+}
+
+// ValuesCorrectRate is the fraction of correct nodes whose committed
+// sequence contains the values (in order if ordered, as a set otherwise).
+func ValuesCorrectRate(sim *core.Simulator, nodes []core.NodeID, values []any, ordered bool) float64 {
+	c, n := Commits(sim, nodes), 0
+	if len(c) == 0 {
+		return 0
+	}
+	for _, cv := range c {
+		if matches(cv, values, ordered) {
+			n++
+		}
+	}
+	return float64(n) / float64(len(c))
+}
+
+// Leaders returns the leader each correct node recognises at the end (its
+// last outputs.Leader).
+func Leaders(sim *core.Simulator, nodes []core.NodeID) map[core.NodeID]core.NodeID {
+	out := map[core.NodeID]core.NodeID{}
+	last := outputs.Leader.Last(sim)
+	for _, id := range Correct(sim, nodes) {
+		if l, ok := last[id]; ok && l != "" {
+			out[id] = l
+		}
+	}
+	return out
+}
+
+// LeaderAgreementRate is the fraction of correct nodes that recognise the
+// most recognised leader at the end.
+func LeaderAgreementRate(sim *core.Simulator, nodes []core.NodeID) float64 {
+	correct := Correct(sim, nodes)
+	if len(correct) == 0 {
+		return 0
+	}
+	count, best := map[core.NodeID]int{}, 0
+	for _, l := range Leaders(sim, nodes) {
+		count[l]++
+		if count[l] > best {
+			best = count[l]
+		}
+	}
+	return float64(best) / float64(len(correct))
+}
+
+// ElectionTime is the first time a majority of the correct nodes recognised
+// the same leader; false if that never happened.
+func ElectionTime(sim *core.Simulator, nodes []core.NodeID) (float64, bool) {
+	correct := Correct(sim, nodes)
+	type ev struct {
+		t    int64
+		node core.NodeID
+		l    core.NodeID
+	}
+	var evs []ev
+	for _, id := range correct {
+		for _, e := range sim.Emissions(id) {
+			if e.Name == outputs.Leader.Name() && e.Instance == "" {
+				l, _ := e.Value.(core.NodeID)
+				evs = append(evs, ev{e.Time, id, l})
+			}
+		}
+	}
+	sort.SliceStable(evs, func(i, j int) bool { return evs[i].t < evs[j].t })
+	cur := map[core.NodeID]core.NodeID{}
+	for i := 0; i < len(evs); {
+		t := evs[i].t
+		for ; i < len(evs) && evs[i].t == t; i++ {
+			cur[evs[i].node] = evs[i].l
+		}
+		count := map[core.NodeID]int{}
+		for _, l := range cur {
+			if l != "" {
+				count[l]++
+				if 2*count[l] > len(correct) {
+					return float64(t), true
+				}
+			}
+		}
+	}
+	return 0, false
+}
+
+// LogViolation is the time of the first violation of state machine safety:
+// two correct nodes have committed different values at the same position.
+// False if the committed logs were always prefixes of one another.
+func LogViolation(sim *core.Simulator, nodes []core.NodeID) (float64, bool) {
+	type ev struct {
+		t   int64
+		pos int
+		v   string
+	}
+	var evs []ev
+	for _, id := range Correct(sim, nodes) {
+		pos := 0
+		for _, e := range sim.Emissions(id) {
+			if e.Name == outputs.Commit.Name() && e.Instance == "" {
+				evs = append(evs, ev{e.Time, pos, fmt.Sprintf("%v", e.Value)})
+				pos++
+			}
+		}
+	}
+	sort.SliceStable(evs, func(i, j int) bool { return evs[i].t < evs[j].t })
+	at := map[int]string{}
+	for _, e := range evs {
+		if v, ok := at[e.pos]; ok && v != e.v {
+			return float64(e.t), true
+		}
+		at[e.pos] = e.v
+	}
+	return 0, false
+}
+
+// AllCommitted is the time by which every correct node had committed
+// len(values) entries; false if that never happened.
+func AllCommitted(sim *core.Simulator, nodes []core.NodeID, values []any) (float64, bool) {
+	last := int64(0)
+	for _, id := range Correct(sim, nodes) {
+		k := 0
+		done := false
+		for _, e := range sim.Emissions(id) {
+			if e.Name == outputs.Commit.Name() && e.Instance == "" {
+				k++
+				if k == len(values) {
+					if e.Time > last {
+						last = e.Time
+					}
+					done = true
+					break
+				}
+			}
+		}
+		if !done {
+			return 0, false
+		}
+	}
+	return float64(last), true
+}

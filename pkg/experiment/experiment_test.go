@@ -22,8 +22,8 @@ func scenario(n, f int) core.SimConfig {
 	ids := core.IDs("N", n)
 	return core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &flooding_naive.Algorithm{Initiator: "N0", Value: "v"},
-		Delay:     &core.SeededDelay{Min: 1, Max: 6},
+		Algorithm:        &flooding_naive.Algorithm{Initiator: "N0", Value: "v"},
+		Delay:            &core.SeededDelay{Min: 1, Max: 6},
 		ScheduledCrashes: faults.Crash(faults.Net{IDs: ids}.Last(f), 1).Crashes,
 	}
 }
@@ -57,12 +57,12 @@ func latency() experiment.Measure {
 
 func simple() experiment.Campaign {
 	return experiment.Campaign{
-		Name:    "flooding",
-		Seed:    7,
-		Factors: []experiment.Factor{experiment.Ints("n", 5, 9), experiment.Range("f", 0, 3)},
-		Skip:    func(p experiment.Point) bool { return p.Int("f") >= p.Int("n") },
-		Build:   func(p experiment.Point) core.SimConfig { return scenario(p.Int("n"), p.Int("f")) },
-		Measures: []experiment.Measure{everyone(), latency(), experiment.Messages(), experiment.Terminated()},
+		Name:         "flooding",
+		Seed:         7,
+		Factors:      []experiment.Factor{experiment.Ints("n", 5, 9), experiment.Range("f", 0, 3)},
+		Skip:         func(p experiment.Point) bool { return p.Int("f") >= p.Int("n") },
+		Build:        func(p experiment.Point) core.SimConfig { return scenario(p.Int("n"), p.Int("f")) },
+		Measures:     []experiment.Measure{everyone(), latency(), experiment.Messages(), experiment.Terminated()},
 		Replications: experiment.Replications{Min: 20},
 	}
 }
@@ -216,12 +216,12 @@ func TestComposition(t *testing.T) {
 		}))
 	c := experiment.Campaign{
 		Name: "composed", Seed: 5,
-		Factors:   []experiment.Factor{algorithm, failure, experiment.Ints("n", 6), experiment.Ints("f", 2)},
-		Network:   experiment.Network{Size: "n", Topology: experiment.Ring},
-		Algorithm: algorithm,
-		Faults:    failure,
-		Sim:       experiment.Sim{Delay: func() core.DelayModel { return &core.FixedDelay{Min: 1, Max: 1} }},
-		Measures:  []experiment.Measure{everyone(), experiment.Messages()},
+		Factors:      []experiment.Factor{algorithm, failure, experiment.Ints("n", 6), experiment.Ints("f", 2)},
+		Network:      experiment.Network{Size: "n", Topology: experiment.Ring},
+		Algorithm:    algorithm,
+		Faults:       failure,
+		Sim:          experiment.Sim{Delay: func() core.DelayModel { return &core.FixedDelay{Min: 1, Max: 1} }},
+		Measures:     []experiment.Measure{everyone(), experiment.Messages()},
 		Replications: experiment.Replications{Min: 3},
 	}
 	dir := t.TempDir()
