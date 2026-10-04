@@ -155,8 +155,10 @@ t=106  INFO  MSG_DELIVER    N1         from=N0 payload=LogResp(follower=N0,term=
 t=106  INFO  MSG_DELIVER    N2         from=N1 payload=LogReq(leader=N1,term=3,pfx=0,sfx=3)
 t=106  INFO  MSG_DELIVER    N2         from=N3 payload=LogReq(leader=N3,term=4,pfx=0,sfx=0)
 t=106  INFO  MSG_DELIVER    N5         from=N4 payload=VoteReq(cand=N4,term=5)
+t=106  INFO  OUTPUT         N2         leader=N3
 t=106  WARN  BYZ_SEND       N5         to=N4 payload=VoteResp(voter=N5,term=5,ok=false) (adversary-controlled)
 t=107  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=107  INFO  STOP_REQUEST   N6         stop requested
 t=107  INFO  TIMER_FIRE     N6         timer=election
 t=108  DEBUG MSG_SCHED      N2         to=N1 deliverAt=116 payload=LogResp(follower=N2,term=4,ack=0,ok=false)
 t=108  DEBUG MSG_SCHED      N3         to=N4 deliverAt=116 payload=VoteResp(voter=N3,term=5,ok=true)
@@ -200,6 +202,7 @@ t=116  DEBUG MSG_SEND       N4         to=N5 payload=LogReq(leader=N4,term=5,pfx
 t=116  DEBUG TIMER_SET      N4         fireAt=121 timer=heartbeat
 t=116  INFO  MSG_DELIVER    N1         from=N2 payload=LogResp(follower=N2,term=4,ack=0,ok=false)
 t=116  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=5,ok=true)
+t=116  INFO  OUTPUT         N4         leader=N4
 t=118  INFO  MSG_DELIVER    N3         from=N4 payload=LogResp(follower=N4,term=5,ack=0,ok=false)
 t=120  DEBUG MSG_SCHED      N5         to=N4 deliverAt=124 payload=evil
 t=120  DEBUG MSG_SCHED      N5         to=N6 deliverAt=125 payload=VoteReq(cand=N5,term=6)
@@ -231,6 +234,7 @@ t=123  DEBUG MSG_SCHED      N3         to=N4 deliverAt=133 payload=LogResp(follo
 t=123  DEBUG MSG_SEND       N3         to=N4 payload=LogResp(follower=N3,term=5,ack=0,ok=true)
 t=123  DEBUG TIMER_SET      N3         fireAt=143 timer=election
 t=123  INFO  MSG_DELIVER    N3         from=N4 payload=LogReq(leader=N4,term=5,pfx=0,sfx=0)
+t=123  INFO  OUTPUT         N3         leader=N4
 t=124  INFO  MSG_DELIVER    N4         from=N5 payload=evil
 t=125  DEBUG MSG_SCHED      N5         to=N4 deliverAt=127 payload=LogResp(follower=N5,term=6,ack=0,ok=false)
 t=125  DEBUG MSG_SCHED      N6         to=N5 deliverAt=132 payload=VoteResp(voter=N6,term=6,ok=false)
@@ -289,6 +293,7 @@ t=135  DEBUG MSG_SCHED      N2         to=N1 deliverAt=142 payload=LogResp(follo
 t=135  DEBUG MSG_SEND       N2         to=N1 payload=LogResp(follower=N2,term=5,ack=0,ok=false)
 t=135  DEBUG TIMER_SET      N2         fireAt=155 timer=election
 t=135  INFO  MSG_DELIVER    N2         from=N1 payload=LogReq(leader=N1,term=5,pfx=3,sfx=0)
+t=135  INFO  OUTPUT         N2         leader=N1
 t=136  INFO  MSG_DELIVER    N4         from=N3 payload=LogResp(follower=N3,term=5,ack=0,ok=true)
 t=136  INFO  MSG_DELIVER    N4         from=N3 payload=LogResp(follower=N3,term=5,ack=0,ok=true)
 t=137  INFO  MSG_DELIVER    N1         from=N0 payload=VoteResp(voter=N0,term=5,ok=true)
@@ -554,6 +559,7 @@ t=173  DEBUG MSG_SEND       N5         to=N4 payload=LogReq(leader=N5,term=8,pfx
 t=173  DEBUG MSG_SEND       N5         to=N6 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0)
 t=173  DEBUG TIMER_SET      N5         fireAt=178 timer=heartbeat
 t=173  INFO  MSG_DELIVER    N5         from=N4 payload=VoteResp(voter=N4,term=8,ok=true)
+t=173  INFO  OUTPUT         N5         leader=N5
 t=173  WARN  BYZ_SEND       N5         to=N4 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0) (adversary-controlled)
 t=173  WARN  BYZ_SEND       N5         to=N6 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0) (adversary-controlled)
 t=174  DEBUG TIMER_DISCARD  N4         reason=stopped timer=heartbeat
@@ -563,12 +569,14 @@ t=176  DEBUG MSG_SEND       N6         to=N5 payload=LogResp(follower=N6,term=8,
 t=176  DEBUG TIMER_SET      N6         fireAt=201 timer=election
 t=176  DEBUG TIMER_SET      N6         fireAt=201 timer=election
 t=176  INFO  MSG_DELIVER    N6         from=N5 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0)
+t=176  INFO  OUTPUT         N6         leader=N5
 t=177  DEBUG MSG_SCHED      N4         to=N5 deliverAt=182 payload=LogResp(follower=N4,term=8,ack=0,ok=true)
 t=177  DEBUG MSG_SEND       N4         to=N5 payload=LogResp(follower=N4,term=8,ack=0,ok=true)
 t=177  DEBUG TIMER_SET      N4         fireAt=197 timer=election
 t=177  INFO  MSG_DELIVER    N1         from=N0 payload=LogResp(follower=N0,term=5,ack=3,ok=true)
 t=177  INFO  MSG_DELIVER    N4         from=N3 payload=LogResp(follower=N3,term=7,ack=0,ok=true)
 t=177  INFO  MSG_DELIVER    N4         from=N5 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0)
+t=177  INFO  OUTPUT         N4         leader=N5
 t=178  DEBUG MSG_SCHED      N5         to=N4 deliverAt=183 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0)
 t=178  DEBUG MSG_SCHED      N5         to=N6 deliverAt=179 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0)
 t=178  DEBUG MSG_SEND       N5         to=N4 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0)
@@ -722,6 +730,7 @@ t=202  DEBUG TIMER_SET      N2         fireAt=207 timer=heartbeat
 t=202  INFO  MSG_DELIVER    N2         from=N1 payload=VoteResp(voter=N1,term=8,ok=false)
 t=202  INFO  MSG_DELIVER    N2         from=N3 payload=VoteResp(voter=N3,term=8,ok=true)
 t=202  INFO  MSG_DELIVER    N6         from=N5 payload=evil
+t=202  INFO  OUTPUT         N2         leader=N2
 t=203  DEBUG MSG_SCHED      N5         to=N4 deliverAt=212 payload=evil
 t=203  DEBUG MSG_SCHED      N5         to=N6 deliverAt=207 payload=LogReq(leader=N5,term=8,pfx=0,sfx=0)
 t=203  DEBUG MSG_SEND       N5         to=N4 payload=evil
@@ -740,6 +749,8 @@ t=206  DEBUG TIMER_SET      N1         fireAt=226 timer=election
 t=206  DEBUG TIMER_SET      N3         fireAt=226 timer=election
 t=206  INFO  MSG_DELIVER    N1         from=N2 payload=LogReq(leader=N2,term=8,pfx=0,sfx=0)
 t=206  INFO  MSG_DELIVER    N3         from=N2 payload=LogReq(leader=N2,term=8,pfx=0,sfx=0)
+t=206  INFO  OUTPUT         N1         leader=N2
+t=206  INFO  OUTPUT         N3         leader=N2
 t=207  DEBUG MSG_SCHED      N2         to=N1 deliverAt=208 payload=LogReq(leader=N2,term=8,pfx=0,sfx=0)
 t=207  DEBUG MSG_SCHED      N2         to=N3 deliverAt=216 payload=LogReq(leader=N2,term=8,pfx=0,sfx=0)
 t=207  DEBUG MSG_SCHED      N6         to=N5 deliverAt=215 payload=LogResp(follower=N6,term=8,ack=0,ok=true)
@@ -1364,6 +1375,7 @@ t=29   DEBUG MSG_SEND       N0         to=N6 payload=LogReq(leader=N0,term=1,pfx
 t=29   DEBUG TIMER_SET      N0         fireAt=34 timer=heartbeat
 t=29   INFO  MSG_DELIVER    N0         from=N6 payload=VoteResp(voter=N6,term=1,ok=true)
 t=29   INFO  MSG_DELIVER    N4         from=N5 payload=VoteResp(voter=N5,term=1,ok=false)
+t=29   INFO  OUTPUT         N0         leader=N0
 t=290  DEBUG MSG_SCHED      N1         to=N2 deliverAt=293 payload=LogResp(follower=N1,term=8,ack=0,ok=true)
 t=290  DEBUG MSG_SCHED      N4         to=N5 deliverAt=291 payload=LogResp(follower=N4,term=9,ack=0,ok=false)
 t=290  DEBUG MSG_SEND       N1         to=N2 payload=LogResp(follower=N1,term=8,ack=0,ok=true)
@@ -1401,6 +1413,7 @@ t=293  DEBUG TIMER_SET      N4         fireAt=298 timer=heartbeat
 t=293  INFO  MSG_DELIVER    N2         from=N1 payload=LogResp(follower=N1,term=8,ack=0,ok=true)
 t=293  INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=9,ok=true)
 t=293  INFO  MSG_DELIVER    N4         from=N5 payload=evil
+t=293  INFO  OUTPUT         N4         leader=N4
 t=295  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
 t=295  INFO  MSG_DELIVER    N5         from=N6 payload=LogResp(follower=N6,term=8,ack=0,ok=true)
 t=296  DEBUG MSG_SCHED      N3         to=N2 deliverAt=304 payload=LogResp(follower=N3,term=9,ack=0,ok=false)
@@ -1447,6 +1460,8 @@ t=31   DEBUG TIMER_SET      N1         fireAt=51 timer=election
 t=31   DEBUG TIMER_SET      N6         fireAt=56 timer=election
 t=31   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
 t=31   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=31   INFO  OUTPUT         N1         leader=N0
+t=31   INFO  OUTPUT         N6         leader=N0
 t=32   DEBUG MSG_SCHED      N6         to=N0 deliverAt=42 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
 t=32   DEBUG MSG_SEND       N6         to=N0 payload=LogResp(follower=N6,term=1,ack=3,ok=true)
 t=32   DEBUG TIMER_SET      N6         fireAt=57 timer=election
@@ -1482,12 +1497,16 @@ t=37   DEBUG TIMER_SET      N6         fireAt=62 timer=election
 t=37   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
 t=37   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
 t=37   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=1)
+t=37   INFO  OUTPUT         N0         commit=v1
+t=37   INFO  OUTPUT         N0         commit=v2
+t=37   INFO  OUTPUT         N0         commit=v3
 t=38   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=1,ok=true)
 t=39   DEBUG MSG_SCHED      N1         to=N0 deliverAt=46 payload=LogResp(follower=N1,term=1,ack=2,ok=true)
 t=39   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=2,ok=true)
 t=39   DEBUG TIMER_SET      N1         fireAt=59 timer=election
 t=39   INFO  MSG_DELIVER    N0         from=N6 payload=LogResp(follower=N6,term=1,ack=2,ok=true)
 t=39   INFO  MSG_DELIVER    N1         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=2)
+t=39   INFO  STOP_REQUEST   N0         stop requested
 t=39   INFO  TIMER_FIRE     N0         timer=heartbeat
 t=40   DEBUG MSG_SCHED      N2         to=N1 deliverAt=43 payload=VoteReq(cand=N2,term=2)
 t=40   DEBUG MSG_SCHED      N2         to=N3 deliverAt=42 payload=VoteReq(cand=N2,term=2)
@@ -1557,6 +1576,9 @@ t=45   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=
 t=45   INFO  MSG_DELIVER    N4         from=N3 payload=VoteResp(voter=N3,term=2,ok=false)
 t=45   INFO  MSG_DELIVER    N4         from=N5 payload=evil
 t=45   INFO  MSG_DELIVER    N6         from=N0 payload=LogReq(leader=N0,term=1,pfx=0,sfx=3)
+t=45   INFO  OUTPUT         N6         commit=v1
+t=45   INFO  OUTPUT         N6         commit=v2
+t=45   INFO  OUTPUT         N6         commit=v3
 t=46   INFO  MSG_DELIVER    N0         from=N1 payload=LogResp(follower=N1,term=1,ack=2,ok=true)
 t=46   INFO  MSG_DELIVER    N4         from=N5 payload=evil
 t=47   DEBUG MSG_SCHED      N2         to=N3 deliverAt=48 payload=VoteResp(voter=N2,term=2,ok=false)
@@ -1669,16 +1691,19 @@ t=75   DEBUG MSG_SEND       N1         to=N2 payload=LogReq(leader=N1,term=3,pfx
 t=75   DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
 t=75   DEBUG TIMER_SET      N1         fireAt=80 timer=heartbeat
 t=75   INFO  MSG_DELIVER    N1         from=N0 payload=VoteResp(voter=N0,term=3,ok=true)
+t=75   INFO  OUTPUT         N1         leader=N1
 t=76   INFO  MSG_DELIVER    N3         from=N4 payload=VoteResp(voter=N4,term=3,ok=false)
 t=77   DEBUG MSG_SCHED      N0         to=N1 deliverAt=83 payload=LogResp(follower=N0,term=3,ack=3,ok=true)
 t=77   DEBUG MSG_SEND       N0         to=N1 payload=LogResp(follower=N0,term=3,ack=3,ok=true)
 t=77   DEBUG TIMER_SET      N0         fireAt=92 timer=election
 t=77   INFO  MSG_DELIVER    N0         from=N1 payload=LogReq(leader=N1,term=3,pfx=3,sfx=0)
+t=77   INFO  OUTPUT         N0         leader=N1
 t=78   DEBUG MSG_SCHED      N2         to=N1 deliverAt=86 payload=LogResp(follower=N2,term=3,ack=0,ok=false)
 t=78   DEBUG MSG_SEND       N2         to=N1 payload=LogResp(follower=N2,term=3,ack=0,ok=false)
 t=78   DEBUG TIMER_SET      N2         fireAt=98 timer=election
 t=78   INFO  MSG_DELIVER    N1         from=N2 payload=VoteResp(voter=N2,term=3,ok=false)
 t=78   INFO  MSG_DELIVER    N2         from=N1 payload=LogReq(leader=N1,term=3,pfx=3,sfx=0)
+t=78   INFO  OUTPUT         N2         leader=N1
 t=80   DEBUG MSG_SCHED      N1         to=N0 deliverAt=84 payload=LogReq(leader=N1,term=3,pfx=3,sfx=0)
 t=80   DEBUG MSG_SCHED      N1         to=N2 deliverAt=87 payload=LogReq(leader=N1,term=3,pfx=3,sfx=0)
 t=80   DEBUG MSG_SCHED      N3         to=N2 deliverAt=90 payload=VoteReq(cand=N3,term=4)
@@ -1800,6 +1825,7 @@ t=98   DEBUG TIMER_SET      N0         fireAt=113 timer=election
 t=98   DEBUG TIMER_SET      N3         fireAt=103 timer=heartbeat
 t=98   INFO  MSG_DELIVER    N0         from=N1 payload=LogReq(leader=N1,term=3,pfx=3,sfx=0)
 t=98   INFO  MSG_DELIVER    N3         from=N2 payload=VoteResp(voter=N2,term=4,ok=true)
+t=98   INFO  OUTPUT         N3         leader=N3
 t=99   DEBUG MSG_SCHED      N1         to=N2 deliverAt=108 payload=LogReq(leader=N1,term=3,pfx=0,sfx=3)
 t=99   DEBUG MSG_SEND       N1         to=N2 payload=LogReq(leader=N1,term=3,pfx=0,sfx=3)
 t=99   DEBUG TIMER_DISCARD  N0         reason=restarted timer=election

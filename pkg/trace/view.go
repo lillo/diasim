@@ -205,6 +205,20 @@ func describe(r core.Record, sched map[core.MsgID]core.Record) string {
 		return timerName(r.Name) + " fires"
 	case core.KindTimerDiscard:
 		return fmt.Sprintf("✗ %s discarded: %s", timerName(r.Name), r.Text)
+	case core.KindOutput:
+		name := r.Name
+		if r.Text != "" {
+			name += "[" + r.Text + "]"
+		}
+		return fmt.Sprintf("output %s = %v", name, r.Payload)
+	case core.KindNote:
+		return "note: " + r.Text
+	case core.KindViolation:
+		return "⚠ violation: " + r.Text
+	case core.KindStopRequest:
+		return "requests the end of the run"
+	case core.KindMark:
+		return "── " + r.Name + " ──"
 	}
 	return strings.TrimSpace(r.Kind.String() + " " + r.Details())
 }

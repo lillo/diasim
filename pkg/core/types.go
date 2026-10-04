@@ -31,6 +31,10 @@ type ActionType string
 const (
 	ActionSend     ActionType = "SEND"
 	ActionSetTimer ActionType = "SET_TIMER"
+
+	actionOutput ActionType = "OUTPUT"
+	actionNote   ActionType = "NOTE"
+	actionStop   ActionType = "STOP"
 )
 
 type Action struct {
@@ -45,4 +49,9 @@ type Action struct {
 	// an anonymous timer set with Node.SetTimer.
 	timer    string
 	timerGen uint64
+
+	// outKind and instance describe an output (actionOutput; the value is
+	// in Payload). The text of a note is in Payload.
+	outKind  OutputKind
+	instance string
 }

@@ -195,6 +195,18 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			c.schedule(created(&event{Time: deliverAt, Type: evMessage, NodeID: to, Msg: msg}))
 			c.log.msgScheduled(cs, t, id, to, link, deliverAt, a.Payload)
 
+		case actionOutput:
+			c.commitOutput(cs, t, n, a)
+
+		case actionNote:
+			c.log.note(cs, t, a.Payload.(string))
+
+		case actionStop:
+			if !n.stopRequested {
+				n.stopRequested = true
+				c.log.stopRequest(cs, t)
+			}
+
 		case ActionSetTimer:
 			delay := a.Delay
 			if delay < 1 {

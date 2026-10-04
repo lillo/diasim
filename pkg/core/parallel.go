@@ -102,6 +102,10 @@ func (s *Simulator) runParallel() int {
 		if ev.Type == evLinkFail || ev.Type == evLinkRecover {
 			targetID = ev.LinkFrom
 		}
+		// Marks belong to no node: the first node's LP records them.
+		if ev.Type == evMark {
+			targetID = s.cfg.Nodes[0]
+		}
 		if lp, ok := lps[targetID]; ok {
 			lp.localQueue.Push(ev)
 		}
@@ -134,6 +138,7 @@ func (s *Simulator) runParallel() int {
 
 	// ── Coordinator barrier loop ──────────────────────────────────────────
 	var totalSteps atomic.Int64
+	stopped := "" // why the run stopped early, if it did
 	for {
 		// Start the cycle: every LP has completed the previous one, so all
 		// messages of that cycle are already in the inboxes.
@@ -143,6 +148,7 @@ func (s *Simulator) runParallel() int {
 
 		// Collect LBTS reports from all LPs.
 		minLBTS := int64(math.MaxInt64)
+		minNext := int64(math.MaxInt64)
 		allFinished := true
 		for i := 0; i < numNodes; i++ {
 			r := <-reportCh
@@ -151,15 +157,28 @@ func (s *Simulator) runParallel() int {
 				if r.value < minLBTS {
 					minLBTS = r.value
 				}
+				if r.next < minNext {
+					minNext = r.next
+				}
 			}
 		}
 
 		if allFinished {
+			// The run ran out of events: it did not stop early.
+			stopped = ""
+		}
+		if allFinished || stopped != "" {
 			// All LPs are idle: broadcast termination.
 			for _, ch := range lbtsChs {
 				ch <- math.MaxInt64
 			}
 			break
+		}
+
+		// With stop conditions, a cycle processes one instant, after which
+		// the conditions are evaluated as in the sequential engine.
+		if s.stopChecks() && minNext < minLBTS {
+			minLBTS = minNext
 		}
 
 		// Broadcast LBTS to all LPs.
@@ -170,6 +189,11 @@ func (s *Simulator) runParallel() int {
 		// Wait for all LPs to finish processing their safe events.
 		for i := 0; i < numNodes; i++ {
 			<-doneCh
+		}
+
+		if s.stopChecks() {
+			s.time = minNext
+			stopped = s.shouldStop()
 		}
 	}
 
@@ -187,7 +211,7 @@ func (s *Simulator) runParallel() int {
 	}
 	s.steps = int(totalSteps.Load())
 
-	s.log.simEnd(s.time, s.steps)
+	s.log.simEnd(s.time, s.steps, stopped)
 	return s.steps
 }
 

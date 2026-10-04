@@ -57,6 +57,7 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	if n.ID() == a.Initiator {
 		stateReceived.Set(n, true)
 		stateValue.Set(n, a.Value)
+		n.Deliver(a.Value)
 		a.floodToNeighbors(n, "", a.Value)
 		return
 	}
@@ -110,6 +111,7 @@ func (a *Algorithm) handleFlood(n *core.Node, from core.NodeID, value any) {
 
 	stateReceived.Set(n, true)
 	stateValue.Set(n, value)
+	n.Deliver(value)
 	a.floodToNeighbors(n, from /* exclude sender */, value)
 }
 

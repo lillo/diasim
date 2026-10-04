@@ -409,3 +409,142 @@ func TestSimulatorView(t *testing.T) {
 		})
 	}
 }
+
+// ── Outputs, notes, stop conditions, marks (C1b) ─────────────────────────────
+
+func TestOutputs(t *testing.T) {
+	for _, mode := range bothModes {
+		t.Run(string(mode), func(t *testing.T) {
+			ids := nodeIDs("A", "B", "C")
+			algo := &scripted{
+				start: func(n *core.Node) {
+					n.SetLeader("C")
+					if n.ID() == "A" {
+						n.Broadcast("v")
+						n.Deliver("v")
+						n.OutputFor("slot1", core.Decide, 7)
+						n.OutputFor("slot2", core.Decide, 8)
+					}
+				},
+				msg: func(n *core.Node, m core.Message) {
+					n.Deliver(m.Payload)
+					n.Note("got %v from %s", m.Payload, m.From)
+					n.Output(core.Commit, "x")
+					n.Output(core.Commit, "y")
+					n.SetLeader("B")
+				},
+			}
+			sim := runScripted(mode, ids, algo, nil)
+			expect(t, "deliveries", core.OutputsOf[any](sim, core.Deliver), map[core.NodeID]any{"A": "v", "B": "v", "C": "v"})
+			expect(t, "leaders", core.OutputsOf[core.NodeID](sim, core.Leader), map[core.NodeID]core.NodeID{"A": "C", "B": "B", "C": "B"})
+			var b []string
+			for _, o := range sim.Outputs("B") {
+				b = append(b, fmt.Sprintf("%d %s %s %v", o.Time, o.Kind, o.Instance, o.Value))
+			}
+			expect(t, "outputs of B", b, []string{"0 leader  C", "1 deliver  v", "1 commit  x", "1 commit  y", "1 leader  B"})
+			var a []string
+			for _, o := range sim.Outputs("A") {
+				if o.Kind == core.Decide {
+					a = append(a, fmt.Sprintf("%s=%v", o.Instance, o.Value))
+				}
+			}
+			expect(t, "decisions of A", a, []string{"slot1=7", "slot2=8"})
+			expect(t, "violations", len(sim.Violations()), 0)
+			expect(t, "trace of B", logOf(sim, "B", "OUTPUT", "NOTE"), []string{
+				"0 OUTPUT leader=C", "1 OUTPUT deliver=v", "1 NOTE got v from A",
+				"1 OUTPUT commit=x", "1 OUTPUT commit=y", "1 OUTPUT leader=B",
+			})
+		})
+	}
+}
+
+func TestOutputViolations(t *testing.T) {
+	for _, mode := range bothModes {
+		t.Run(string(mode), func(t *testing.T) {
+			algo := &scripted{start: func(n *core.Node) {
+				n.Deliver(1)
+				n.Deliver(2)                     // integrity: twice
+				n.OutputFor("i", core.Decide, 1) // other instances are independent
+				n.OutputFor("j", core.Decide, 1)
+				n.OutputFor("j", core.Decide, 2) // twice for instance j
+				n.ExitCS()                       // outside
+				n.EnterCS()
+				n.EnterCS() // already inside
+				n.ExitCS()
+			}}
+			sim := runScripted(mode, nodeIDs("A"), algo, nil)
+			var got []string
+			for _, v := range sim.Violations() {
+				got = append(got, v.Text)
+			}
+			expect(t, "violations", got, []string{
+				"deliver output more than once",
+				"decide output more than once (instance j)",
+				"exit_cs outside the critical section",
+				"enter_cs while already in the critical section",
+			})
+			expect(t, "trace", len(logOf(sim, "A", "VIOLATION")), 4)
+		})
+	}
+}
+
+func TestStopOnRequest(t *testing.T) {
+	for _, mode := range bothModes {
+		t.Run(string(mode), func(t *testing.T) {
+			ids := nodeIDs("A", "B", "C")
+			// Each node ticks every 3; A asks to stop at 6, B at 9; C at 3,
+			// but C restarts at 7 (clearing its request) and asks again at 13.
+			algo := &scripted{
+				start: func(n *core.Node) { n.SetTimer(3) },
+				tick: func(n *core.Node) {
+					switch {
+					case n.ID() == "A" && n.Now() == 6, n.ID() == "B" && n.Now() == 9,
+						n.ID() == "C" && (n.Now() == 3 || n.Now() == 13):
+						n.RequestStop()
+					}
+					n.SetTimer(3)
+				},
+			}
+			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
+				c.StopOnRequest = true
+				c.ScheduledCrashes = map[core.NodeID]int64{"C": 5}
+				c.ScheduledRecoveries = map[core.NodeID]int64{"C": 7}
+			})
+			recs := sim.Logger().Records()
+			end := recs[len(recs)-1]
+			expect(t, "end", fmt.Sprintf("%v %d %s", end.Kind, end.Time, end.Text), "SIM_END 13 every node requested it")
+			for _, r := range recs {
+				if r.Time > 13 {
+					t.Fatalf("event after the stop: %+v", r)
+				}
+			}
+		})
+	}
+}
+
+func TestStopWhenAndMarks(t *testing.T) {
+	for _, mode := range bothModes {
+		t.Run(string(mode), func(t *testing.T) {
+			ids := nodeIDs("A", "B")
+			algo := &scripted{
+				start: func(n *core.Node) { tA.Every(n, 2) },
+				tick:  func(n *core.Node) { n.Output(core.Estimate, n.Now()) },
+			}
+			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
+				c.StopWhen = func(s *core.Simulator) bool { return len(s.Outputs("B")) >= 4 }
+				c.Marks = []core.Mark{{Time: 4, Label: "attack"}, {Time: 0, Label: "warm-up"}, {Time: 50, Label: "never"}}
+			})
+			expect(t, "outputs of B", len(sim.Outputs("B")), 4)
+			var marks []string
+			for _, r := range sim.Logger().Records() {
+				if r.Kind == core.KindMark {
+					marks = append(marks, fmt.Sprintf("%d %s", r.Time, r.Name))
+				}
+			}
+			expect(t, "marks", marks, []string{"0 warm-up", "4 attack"})
+			recs := sim.Logger().Records()
+			// 2 starts, 2 marks, 4 ticks of each node
+			expect(t, "end", recs[len(recs)-1].Details(), "steps=12 stopped: StopWhen")
+		})
+	}
+}

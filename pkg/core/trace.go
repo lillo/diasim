@@ -57,6 +57,11 @@ const (
 	KindTimerDiscard        // the timer does not fire; Text = reason
 	KindLinkFail            // link From→To fails
 	KindLinkRecover         // link From→To recovers
+	KindOutput              // Node outputs Payload; Name = output kind, Text = instance
+	KindNote                // Node's note; Text = the note
+	KindViolation           // Node breaks the semantics of an output kind; Text = what
+	KindStopRequest         // Node requests the end of the run
+	KindMark                // a phase marker of the scenario; Name = label
 	numKinds
 )
 
@@ -64,7 +69,7 @@ var kindNames = [numKinds]string{
 	"UNKNOWN", "SIM_START", "SIM_END", "NODE_START", "NODE_CRASH", "NODE_RECOVER",
 	"NODE_BYZANTINE", "MSG_SEND", "MSG_SCHED", "MSG_DELIVER", "MSG_DROP",
 	"PAYLOAD_MUTATED", "BYZ_SEND", "TIMER_SET", "TIMER_FIRE", "TIMER_DISCARD",
-	"LINK_FAIL", "LINK_RECOVER",
+	"LINK_FAIL", "LINK_RECOVER", "OUTPUT", "NOTE", "VIOLATION", "STOP_REQUEST", "MARK",
 }
 
 func (k Kind) String() string {
@@ -124,9 +129,11 @@ type Record struct {
 	Link    int64
 	At      int64
 	Payload any
-	// Name is the name of a timer.
+	// Name is the name of a timer, the kind of an output, the label of a
+	// mark.
 	Name string
-	// Text is the reason of a drop or a discard.
+	// Text is the reason of a drop or a discard, the text of a note or a
+	// violation, the instance of an output, why the run stopped (SIM_END).
 	Text string
 }
 
@@ -153,6 +160,9 @@ func (r *Record) Details() string {
 	case KindSimStart:
 		return fmt.Sprintf("nodes=%d", r.Count)
 	case KindSimEnd:
+		if r.Text != "" {
+			return fmt.Sprintf("steps=%d stopped: %s", r.Count, r.Text)
+		}
 		return fmt.Sprintf("steps=%d", r.Count)
 	case KindNodeStart:
 		return "node initialised"
@@ -182,6 +192,17 @@ func (r *Record) Details() string {
 		return fmt.Sprintf("link=%s->%s failed", r.From, r.To)
 	case KindLinkRecover:
 		return fmt.Sprintf("link=%s->%s recovered", r.From, r.To)
+	case KindOutput:
+		if r.Text != "" {
+			return fmt.Sprintf("%s[%s]=%v", r.Name, r.Text, r.Payload)
+		}
+		return fmt.Sprintf("%s=%v", r.Name, r.Payload)
+	case KindNote, KindViolation:
+		return r.Text
+	case KindStopRequest:
+		return "stop requested"
+	case KindMark:
+		return r.Name
 	}
 	return ""
 }
@@ -312,8 +333,31 @@ func (l *Logger) simStart(t int64, nodeCount int) {
 	l.emit(Record{Time: t, Kind: KindSimStart, Level: LevelInfo, Count: int32(nodeCount)})
 }
 
-func (l *Logger) simEnd(t int64, steps int) {
-	l.emit(Record{Time: t, Kind: KindSimEnd, Level: LevelInfo, Count: int32(steps)})
+// simEnd records the end of the run; stopped says why it ended early ("" if
+// it ran out of events or reached its limits).
+func (l *Logger) simEnd(t int64, steps int, stopped string) {
+	l.emit(Record{Time: t, Kind: KindSimEnd, Level: LevelInfo, Count: int32(steps), Text: stopped})
+}
+
+func (l *Logger) output(c cause, t int64, o Output) {
+	l.emit(Record{Time: t, Kind: KindOutput, Level: LevelInfo, Node: c.node, Event: c.event,
+		Name: string(o.Kind), Text: o.Instance, Payload: o.Value})
+}
+
+func (l *Logger) note(c cause, t int64, text string) {
+	l.emit(Record{Time: t, Kind: KindNote, Level: LevelInfo, Node: c.node, Event: c.event, Text: text})
+}
+
+func (l *Logger) violation(c cause, t int64, text string) {
+	l.emit(Record{Time: t, Kind: KindViolation, Level: LevelWarn, Node: c.node, Event: c.event, Text: text})
+}
+
+func (l *Logger) stopRequest(c cause, t int64) {
+	l.emit(Record{Time: t, Kind: KindStopRequest, Level: LevelInfo, Node: c.node, Event: c.event})
+}
+
+func (l *Logger) mark(t int64, label string) {
+	l.emit(Record{Time: t, Kind: KindMark, Level: LevelInfo, Name: label})
 }
 
 func (l *Logger) nodeStart(c cause, t int64) {

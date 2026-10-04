@@ -173,6 +173,7 @@ func (a *Algorithm) OnTick(n *core.Node) {
 	if a.isDone(n) {
 		heartbeat.Stop(n)
 		election.Stop(n)
+		n.RequestStop()
 		return
 	}
 
@@ -269,7 +270,7 @@ func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
 		if len(votes) >= majority {
 			sCurrentRole.Set(n, roleLeader)
 			becomeLeaderTimers(n)
-			sCurrentLeader.Set(n, n.ID())
+			setLeader(n, n.ID())
 
 			log := sLog.Get(n)
 			sentLength := make(map[core.NodeID]int)
@@ -394,7 +395,7 @@ func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
 
 	if msg.LTerm == currentTerm {
 		sCurrentRole.Set(n, roleFollower)
-		sCurrentLeader.Set(n, msg.LeaderID)
+		setLeader(n, msg.LeaderID)
 		a.resetElectionTimer(n)
 
 		// FIX #3: usa sLastKnownLeader invece del flag booleano sValuesInjected.
@@ -463,6 +464,7 @@ func (a *Algorithm) appendEntries(n *core.Node, prefixLen, leaderCommit int, suf
 		delivered := sDelivered.Get(n)
 		for i := commitLength; i < leaderCommit && i < len(log); i++ {
 			delivered = append(delivered, log[i].Value)
+			n.Output(core.Commit, log[i].Value)
 		}
 		sDelivered.Set(n, delivered)
 		sCommitLength.Set(n, leaderCommit)
@@ -518,6 +520,7 @@ func (a *Algorithm) commitLogEntries(n *core.Node) {
 		delivered := sDelivered.Get(n)
 		for i := commitLength; i < readyMax; i++ {
 			delivered = append(delivered, log[i].Value)
+			n.Output(core.Commit, log[i].Value)
 		}
 		sDelivered.Set(n, delivered)
 		sCommitLength.Set(n, readyMax)
@@ -531,6 +534,15 @@ func (a *Algorithm) commitLogEntries(n *core.Node) {
 func (a *Algorithm) isDone(n *core.Node) bool {
 	delivered := sDelivered.Get(n)
 	return len(delivered) >= len(a.Values) && len(a.Values) > 0
+}
+
+// setLeader records the leader the node recognises, and outputs it when it
+// changes.
+func setLeader(n *core.Node, id core.NodeID) {
+	if sCurrentLeader.Get(n) != id {
+		n.SetLeader(id)
+	}
+	sCurrentLeader.Set(n, id)
 }
 
 // ── Timer helpers ────────────────────────────────────────────────────────────

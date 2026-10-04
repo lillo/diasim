@@ -306,19 +306,25 @@ t=14   INFO  MSG_DELIVER    N1         from=N2 payload=BRACHA_ECHO(x)
 t=14   INFO  MSG_DELIVER    N3         from=N2 payload=BRACHA_ECHO(x)
 t=14   INFO  MSG_DELIVER    N4         from=N2 payload=BRACHA_READY(x)
 t=15   INFO  MSG_DELIVER    N4         from=N0 payload=BRACHA_READY(x)
+t=15   INFO  OUTPUT         N4         deliver=x
 t=15   INFO  MSG_DELIVER    N0         from=N1 payload=BRACHA_READY(x)
 t=15   INFO  MSG_DELIVER    N1         from=N4 payload=BRACHA_READY(x)
 t=15   INFO  MSG_DELIVER    N0         from=N2 payload=BRACHA_ECHO(x)
 t=15   WARN  MSG_DROP       N6         from=N2 reason=node crashed
 t=16   INFO  MSG_DELIVER    N5         from=N0 payload=BRACHA_READY(x)
+t=16   INFO  OUTPUT         N5         deliver=x
 t=16   INFO  MSG_DELIVER    N3         from=N1 payload=BRACHA_READY(x)
 t=16   INFO  MSG_DELIVER    N4         from=N2 payload=BRACHA_ECHO(x)
 t=16   INFO  MSG_DELIVER    N3         from=N5 payload=BRACHA_READY(x)
+t=16   INFO  OUTPUT         N3         deliver=x
 t=17   INFO  MSG_DELIVER    N2         from=N1 payload=BRACHA_READY(x)
 t=17   INFO  MSG_DELIVER    N2         from=N3 payload=BRACHA_READY(x)
+t=17   INFO  OUTPUT         N2         deliver=x
 t=17   INFO  MSG_DELIVER    N1         from=N2 payload=BRACHA_READY(x)
+t=17   INFO  OUTPUT         N1         deliver=x
 t=17   INFO  MSG_DELIVER    N2         from=N5 payload=BRACHA_READY(x)
 t=18   INFO  MSG_DELIVER    N0         from=N3 payload=BRACHA_READY(x)
+t=18   INFO  OUTPUT         N0         deliver=x
 t=18   WARN  MSG_DROP       N6         from=N2 reason=node crashed
 t=18   INFO  MSG_DELIVER    N4         from=N5 payload=BRACHA_READY(x)
 t=19   WARN  MSG_DROP       N6         from=N3 reason=node crashed

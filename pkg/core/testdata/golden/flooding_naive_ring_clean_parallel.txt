@@ -32,6 +32,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  OUTPUT         N0         deliver=x
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=14   DEBUG MSG_SCHED      N4         to=N5 deliverAt=15 payload=NAIVE_FLOOD(x)
 t=14   DEBUG MSG_SCHED      N5         to=N4 deliverAt=19 payload=NAIVE_FLOOD(x)
@@ -39,18 +40,24 @@ t=14   DEBUG MSG_SEND       N4         to=N5 payload=NAIVE_FLOOD(x)
 t=14   DEBUG MSG_SEND       N5         to=N4 payload=NAIVE_FLOOD(x)
 t=14   INFO  MSG_DELIVER    N4         from=N3 payload=NAIVE_FLOOD(x)
 t=14   INFO  MSG_DELIVER    N5         from=N6 payload=NAIVE_FLOOD(x)
+t=14   INFO  OUTPUT         N4         deliver=x
+t=14   INFO  OUTPUT         N5         deliver=x
 t=15   INFO  MSG_DELIVER    N5         from=N4 payload=NAIVE_FLOOD(x)
 t=19   INFO  MSG_DELIVER    N4         from=N5 payload=NAIVE_FLOOD(x)
 t=19   INFO  SIM_END        SIMULATOR  steps=15
 t=5    DEBUG MSG_SCHED      N1         to=N2 deliverAt=6 payload=NAIVE_FLOOD(x)
 t=5    DEBUG MSG_SEND       N1         to=N2 payload=NAIVE_FLOOD(x)
 t=5    INFO  MSG_DELIVER    N1         from=N0 payload=NAIVE_FLOOD(x)
+t=5    INFO  OUTPUT         N1         deliver=x
 t=6    DEBUG MSG_SCHED      N2         to=N3 deliverAt=8 payload=NAIVE_FLOOD(x)
 t=6    DEBUG MSG_SEND       N2         to=N3 payload=NAIVE_FLOOD(x)
 t=6    INFO  MSG_DELIVER    N2         from=N1 payload=NAIVE_FLOOD(x)
+t=6    INFO  OUTPUT         N2         deliver=x
 t=8    DEBUG MSG_SCHED      N3         to=N4 deliverAt=14 payload=NAIVE_FLOOD(x)
 t=8    DEBUG MSG_SCHED      N6         to=N5 deliverAt=14 payload=NAIVE_FLOOD(x)
 t=8    DEBUG MSG_SEND       N3         to=N4 payload=NAIVE_FLOOD(x)
 t=8    DEBUG MSG_SEND       N6         to=N5 payload=NAIVE_FLOOD(x)
 t=8    INFO  MSG_DELIVER    N3         from=N2 payload=NAIVE_FLOOD(x)
 t=8    INFO  MSG_DELIVER    N6         from=N0 payload=NAIVE_FLOOD(x)
+t=8    INFO  OUTPUT         N3         deliver=x
+t=8    INFO  OUTPUT         N6         deliver=x

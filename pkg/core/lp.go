@@ -85,6 +85,7 @@ type logicalProcess struct {
 type lpReport struct {
 	nodeID   NodeID
 	value    int64 // min(next event timestamp) + min(lookahead), or maxInt64 if idle
+	next     int64 // the next event timestamp
 	finished bool  // true when LP has no events and inbox is empty
 }
 
@@ -156,6 +157,7 @@ func (lp *logicalProcess) run(wg *sync.WaitGroup) {
 		lp.reportCh <- lpReport{
 			nodeID:   lp.id,
 			value:    value,
+			next:     ni,
 			finished: finished,
 		}
 
@@ -240,6 +242,9 @@ func (lp *logicalProcess) processEvent(ev *event) {
 		lp.log.nodeRecover(lp.clock, lp.id)
 		h := restartNode(lp.algo, lp.node, lp.clock)
 		lp.commit.commitNodeEvent(lp.clock, lp.node, &event{Time: lp.clock, Type: evStart, NodeID: lp.id}, h)
+
+	case evMark:
+		lp.log.mark(lp.clock, ev.Label)
 
 	case evLinkFail:
 		lp.failed[[2]NodeID{ev.LinkFrom, ev.LinkTo}] = true

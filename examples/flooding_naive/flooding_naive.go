@@ -35,6 +35,7 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	if n.ID() == a.Initiator {
 		stateReceived.Set(n, true)
 		stateValue.Set(n, a.Value)
+		n.Deliver(a.Value)
 		n.Broadcast(Msg{Value: a.Value})
 	}
 }
@@ -51,6 +52,7 @@ func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
 
 	stateReceived.Set(n, true)
 	stateValue.Set(n, payload.Value)
+	n.Deliver(payload.Value)
 
 	// Forward to all neighbors except sender.
 	n.Broadcast(Msg{Value: payload.Value}, msg.From)

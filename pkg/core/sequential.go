@@ -28,6 +28,7 @@ type computeResult struct {
 	node       *Node
 	handled    handled
 	sideEffect *sideEffect
+	mark       string // the label of a mark
 }
 
 func (s *Simulator) runSequential() int {
@@ -38,12 +39,19 @@ func (s *Simulator) runSequential() int {
 		batchSize = 1
 	}
 
+	stopped := "" // why the run stopped early, if it did
 	for s.queue.Len() > 0 {
 		if s.cfg.MaxSteps > 0 && s.steps >= s.cfg.MaxSteps {
 			break
 		}
 		if s.beyondHorizon(s.queue.Peek().Time) {
 			break
+		}
+		// The stop conditions are evaluated after each instant.
+		if s.stopChecks() && s.steps > 0 && s.queue.Peek().Time > s.time {
+			if stopped = s.shouldStop(); stopped != "" {
+				break
+			}
 		}
 
 		results := make([]computeResult, 0, batchSize)
@@ -65,7 +73,7 @@ func (s *Simulator) runSequential() int {
 		}
 	}
 
-	s.log.simEnd(s.time, s.steps)
+	s.log.simEnd(s.time, s.steps, stopped)
 	return s.steps
 }
 
@@ -94,6 +102,9 @@ func (s *Simulator) compute(ev *event) computeResult {
 			handled:    restartNode(s.cfg.Algorithm, n, ev.Time),
 			sideEffect: &sideEffect{kind: sideEffectNodeRecover, nodeID: ev.NodeID},
 		}
+
+	case evMark:
+		return computeResult{mark: ev.Label}
 
 	case evLinkFail:
 		return computeResult{
@@ -139,6 +150,10 @@ func (s *Simulator) commitResult(result computeResult) {
 			delete(s.failed, [2]NodeID{se.linkFrom, se.linkTo})
 			s.log.linkRecover(t, se.linkFrom, se.linkTo)
 		}
+	}
+
+	if result.mark != "" {
+		s.log.mark(t, result.mark)
 	}
 
 	if n := result.node; n != nil {

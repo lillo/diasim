@@ -15,6 +15,7 @@ const (
 	evLinkFail    eventType = "LINK_FAIL"
 	evLinkRecover eventType = "LINK_RECOVER"
 	evNodeRecover eventType = "NODE_RECOVER"
+	evMark        eventType = "MARK"
 )
 
 // event is an entry of the event queues. Simultaneous events are processed
@@ -53,6 +54,8 @@ type event struct {
 	// the timer and its generation when it was armed (see timerDue).
 	Timer    string
 	TimerGen uint64
+	// Label is the label of a mark.
+	Label string
 
 	Msg *Message
 

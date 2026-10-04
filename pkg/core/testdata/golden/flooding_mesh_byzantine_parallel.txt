@@ -120,6 +120,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  OUTPUT         N0         deliver=x
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    WARN  BYZ_SEND       N5         to=N0 payload=FLOOD_HELLO (adversary-controlled)
 t=0    WARN  BYZ_SEND       N5         to=N1 payload=FLOOD_HELLO (adversary-controlled)
@@ -743,6 +744,8 @@ t=5    INFO  MSG_DELIVER    N1         from=N6 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N3         from=N5 payload=evil
 t=5    INFO  MSG_DELIVER    N4         from=N0 payload=FLOOD(x)
 t=5    INFO  MSG_DELIVER    N4         from=N1 payload=FLOOD_HELLO
+t=5    INFO  OUTPUT         N1         deliver=x
+t=5    INFO  OUTPUT         N4         deliver=x
 t=5    INFO  TIMER_FIRE     N0         timer=retry
 t=6    DEBUG MSG_SCHED      N1         to=N4 deliverAt=16 payload=FLOOD_ACK
 t=6    DEBUG MSG_SCHED      N5         to=N0 deliverAt=13 payload=FLOOD(x)
@@ -764,6 +767,7 @@ t=6    INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_HELLO
 t=6    INFO  MSG_DELIVER    N1         from=N4 payload=FLOOD(x)
 t=6    INFO  MSG_DELIVER    N5         from=N1 payload=FLOOD(x)
 t=6    INFO  MSG_DELIVER    N5         from=N1 payload=FLOOD_HELLO
+t=6    INFO  OUTPUT         N5         deliver=x
 t=6    WARN  BYZ_SEND       N5         to=N0 payload=FLOOD(x) (adversary-controlled)
 t=6    WARN  BYZ_SEND       N5         to=N1 payload=FLOOD_ACK (adversary-controlled)
 t=6    WARN  BYZ_SEND       N5         to=N2 payload=evil (adversary-controlled)
@@ -805,6 +809,7 @@ t=8    INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD(x)
 t=8    INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD(x)
 t=8    INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD(x)
 t=8    INFO  MSG_DELIVER    N6         from=N1 payload=FLOOD_HELLO
+t=8    INFO  OUTPUT         N2         deliver=x
 t=8    WARN  BYZ_SEND       N5         to=N0 payload=FLOOD_ACK (adversary-controlled)
 t=8    WARN  BYZ_SEND       N5         to=N0 payload=evil (adversary-controlled)
 t=9    DEBUG MSG_SCHED      N3         to=N0 deliverAt=19 payload=FLOOD_ACK
@@ -838,3 +843,5 @@ t=9    INFO  MSG_DELIVER    N3         from=N0 payload=FLOOD(x)
 t=9    INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD_HELLO
 t=9    INFO  MSG_DELIVER    N4         from=N2 payload=FLOOD_HELLO
 t=9    INFO  MSG_DELIVER    N6         from=N1 payload=FLOOD(x)
+t=9    INFO  OUTPUT         N3         deliver=x
+t=9    INFO  OUTPUT         N6         deliver=x

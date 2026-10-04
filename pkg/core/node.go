@@ -35,6 +35,15 @@ type Node struct {
 	now int64
 	// fired is the name of the declared timer whose OnTick is running.
 	fired string
+
+	// outputs and violations are what the node has declared (never reset);
+	// emitted remembers the once-only outputs, inCS whether the node is in
+	// the critical section; stopRequested is cleared by a restart.
+	outputs       []Output
+	violations    []Violation
+	emitted       map[string]bool
+	inCS          bool
+	stopRequested bool
 }
 
 func newNode(id NodeID, topo TopologyReader, buf actionBuffer) *Node {
@@ -68,6 +77,8 @@ func (n *Node) restart() {
 	n.restartCount++
 	n.state = make(map[string]any)
 	n.timers = nil
+	n.inCS = false
+	n.stopRequested = false
 }
 
 func (n *Node) lookup(key string) (any, bool) {

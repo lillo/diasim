@@ -119,6 +119,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  OUTPUT         N0         deliver=x
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=1    INFO  MSG_DELIVER    N0         from=N1 payload=FLOOD_HELLO
 t=1    INFO  MSG_DELIVER    N0         from=N4 payload=FLOOD_HELLO
@@ -172,6 +173,7 @@ t=10   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_HELLO
 t=10   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD(x)
 t=10   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD_HELLO
 t=10   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
+t=10   INFO  OUTPUT         N6         deliver=x
 t=10   INFO  TIMER_FIRE     N0         timer=retry
 t=10   INFO  TIMER_FIRE     N4         timer=retry
 t=10   WARN  MSG_DROP       N2         from=N0 reason=node crashed
@@ -2332,6 +2334,7 @@ t=5    INFO  MSG_DELIVER    N0         from=N5 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N3         from=N5 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N4         from=N0 payload=FLOOD(x)
 t=5    INFO  MSG_DELIVER    N4         from=N1 payload=FLOOD_HELLO
+t=5    INFO  OUTPUT         N4         deliver=x
 t=5    INFO  TIMER_FIRE     N0         timer=retry
 t=5    WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=5    WARN  MSG_DROP       N1         from=N3 reason=node crashed
@@ -2609,6 +2612,7 @@ t=8    DEBUG TIMER_SET      N5         fireAt=13 timer=retry
 t=8    INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD(x)
 t=8    INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD(x)
 t=8    INFO  MSG_DELIVER    N6         from=N1 payload=FLOOD_HELLO
+t=8    INFO  OUTPUT         N5         deliver=x
 t=8    WARN  MSG_DROP       N1         from=N4 reason=node crashed
 t=8    WARN  MSG_DROP       N2         from=N0 reason=node crashed
 t=8    WARN  MSG_DROP       N2         from=N6 reason=node crashed
@@ -2711,6 +2715,7 @@ t=9    DEBUG TIMER_SET      N3         fireAt=14 timer=retry
 t=9    INFO  MSG_DELIVER    N3         from=N0 payload=FLOOD(x)
 t=9    INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD_HELLO
 t=9    INFO  MSG_DELIVER    N4         from=N2 payload=FLOOD_HELLO
+t=9    INFO  OUTPUT         N3         deliver=x
 t=90   DEBUG MSG_SCHED      N0         to=N1 deliverAt=93 payload=FLOOD(x)
 t=90   DEBUG MSG_SCHED      N0         to=N2 deliverAt=95 payload=FLOOD(x)
 t=90   DEBUG MSG_SCHED      N4         to=N1 deliverAt=99 payload=FLOOD(x)

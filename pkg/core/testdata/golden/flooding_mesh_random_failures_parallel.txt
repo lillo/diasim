@@ -120,6 +120,7 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
+t=0    INFO  OUTPUT         N0         deliver=x
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=1    INFO  MSG_DELIVER    N0         from=N1 payload=FLOOD_HELLO
 t=1    INFO  MSG_DELIVER    N0         from=N4 payload=FLOOD_HELLO
@@ -160,6 +161,7 @@ t=10   INFO  MSG_DELIVER    N4         from=N3 payload=FLOOD_HELLO
 t=10   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD_HELLO
 t=10   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
 t=10   INFO  MSG_DELIVER    N6         from=N5 payload=FLOOD(x)
+t=10   INFO  OUTPUT         N6         deliver=x
 t=10   INFO  TIMER_FIRE     N4         timer=retry
 t=10   WARN  MSG_DROP       N5         from=N6 reason=link failed
 t=10   WARN  MSG_DROP       N5         from=N6 reason=link failed
@@ -427,6 +429,7 @@ t=22   INFO  MSG_DELIVER    N2         from=N3 payload=FLOOD(x)
 t=22   INFO  MSG_DELIVER    N3         from=N5 payload=FLOOD(x)
 t=22   INFO  NODE_RECOVER   N1         node recovered
 t=22   INFO  NODE_START     N1         node initialised
+t=22   INFO  OUTPUT         N1         deliver=x
 t=22   WARN  MSG_DROP       N0         from=N1 reason=link failed
 t=22   WARN  MSG_DROP       N0         from=N1 reason=link failed
 t=23   DEBUG MSG_SCHED      N1         to=N6 deliverAt=27 payload=FLOOD_ACK
@@ -750,6 +753,8 @@ t=45   DEBUG TIMER_SET      N0         fireAt=50 timer=retry
 t=45   INFO  MSG_DELIVER    N1         from=N3 payload=FLOOD_ACK
 t=45   INFO  NODE_RECOVER   N0         node recovered
 t=45   INFO  NODE_START     N0         node initialised
+t=45   INFO  OUTPUT         N0         deliver=x
+t=45   WARN  VIOLATION      N0         deliver output more than once
 t=46   INFO  MSG_DELIVER    N5         from=N1 payload=FLOOD_ACK
 t=47   DEBUG MSG_SCHED      N1         to=N0 deliverAt=48 payload=FLOOD_ACK
 t=47   DEBUG MSG_SCHED      N1         to=N0 deliverAt=51 payload=FLOOD(x)
@@ -786,6 +791,7 @@ t=5    DEBUG TIMER_SET      N4         fireAt=10 timer=retry
 t=5    INFO  MSG_DELIVER    N3         from=N5 payload=FLOOD_HELLO
 t=5    INFO  MSG_DELIVER    N4         from=N0 payload=FLOOD(x)
 t=5    INFO  MSG_DELIVER    N4         from=N1 payload=FLOOD_HELLO
+t=5    INFO  OUTPUT         N4         deliver=x
 t=5    WARN  MSG_DROP       N0         from=N5 reason=node crashed
 t=5    WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=5    WARN  MSG_DROP       N1         from=N3 reason=node crashed
@@ -915,6 +921,8 @@ t=8    INFO  MSG_DELIVER    N2         from=N0 payload=FLOOD(x)
 t=8    INFO  MSG_DELIVER    N2         from=N6 payload=FLOOD_HELLO
 t=8    INFO  MSG_DELIVER    N5         from=N0 payload=FLOOD(x)
 t=8    INFO  MSG_DELIVER    N6         from=N1 payload=FLOOD_HELLO
+t=8    INFO  OUTPUT         N2         deliver=x
+t=8    INFO  OUTPUT         N5         deliver=x
 t=8    WARN  LINK_FAIL      SIMULATOR  link=N6->N5 failed
 t=8    WARN  MSG_DROP       N0         from=N5 reason=link failed
 t=8    WARN  MSG_DROP       N1         from=N4 reason=node crashed
@@ -934,5 +942,6 @@ t=9    DEBUG TIMER_SET      N3         fireAt=14 timer=retry
 t=9    INFO  MSG_DELIVER    N3         from=N0 payload=FLOOD(x)
 t=9    INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD_HELLO
 t=9    INFO  MSG_DELIVER    N4         from=N2 payload=FLOOD_HELLO
+t=9    INFO  OUTPUT         N3         deliver=x
 t=9    WARN  LINK_FAIL      SIMULATOR  link=N0->N6 failed
 t=9    WARN  MSG_DROP       N0         from=N2 reason=node crashed

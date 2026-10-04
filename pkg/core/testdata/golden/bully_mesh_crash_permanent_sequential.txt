@@ -138,6 +138,7 @@ t=0    DEBUG MSG_SCHED      N5         to=N6 deliverAt=9 payload=ELECTION(from=N
 t=0    INFO  NODE_START     N6         node initialised
 t=0    DEBUG TIMER_SET      N6         fireAt=33 timer=electionWait
 t=0    DEBUG TIMER_SET      N6         fireAt=3 timer=heartbeat
+t=0    INFO  OUTPUT         N6         leader=N6
 t=0    DEBUG MSG_SEND       N6         to=N0 payload=COORDINATOR(from=N6,pri=6)
 t=0    DEBUG MSG_SCHED      N6         to=N0 deliverAt=1 payload=COORDINATOR(from=N6,pri=6)
 t=0    DEBUG MSG_SEND       N6         to=N1 payload=COORDINATOR(from=N6,pri=6)
@@ -154,6 +155,7 @@ t=1    INFO  MSG_DELIVER    N4         from=N2 payload=ELECTION(from=N2,pri=2)
 t=1    DEBUG MSG_SEND       N4         to=N2 payload=ANSWER(from=N4,pri=4)
 t=1    DEBUG MSG_SCHED      N4         to=N2 deliverAt=7 payload=ANSWER(from=N4,pri=4)
 t=1    INFO  MSG_DELIVER    N0         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=1    INFO  OUTPUT         N0         leader=N6
 t=1    DEBUG TIMER_SET      N0         fireAt=64 timer=leaderTimeout
 t=1    DEBUG MSG_SEND       N0         to=N6 payload=FORWARD(val=v1)
 t=1    DEBUG MSG_SCHED      N0         to=N6 deliverAt=6 payload=FORWARD(val=v1)
@@ -162,8 +164,10 @@ t=1    DEBUG MSG_SCHED      N0         to=N6 deliverAt=3 payload=FORWARD(val=v2)
 t=1    DEBUG MSG_SEND       N0         to=N6 payload=FORWARD(val=v3)
 t=1    DEBUG MSG_SCHED      N0         to=N6 deliverAt=5 payload=FORWARD(val=v3)
 t=1    INFO  MSG_DELIVER    N3         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=1    INFO  OUTPUT         N3         leader=N6
 t=1    DEBUG TIMER_SET      N3         fireAt=64 timer=leaderTimeout
 t=1    INFO  MSG_DELIVER    N4         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=1    INFO  OUTPUT         N4         leader=N6
 t=1    DEBUG TIMER_SET      N4         fireAt=64 timer=leaderTimeout
 t=2    INFO  MSG_DELIVER    N1         from=N0 payload=ELECTION(from=N0,pri=0)
 t=2    DEBUG MSG_SEND       N1         to=N0 payload=ANSWER(from=N1,pri=1)
@@ -190,6 +194,7 @@ t=2    INFO  MSG_DELIVER    N5         from=N4 payload=ELECTION(from=N4,pri=4)
 t=2    DEBUG MSG_SEND       N5         to=N4 payload=ANSWER(from=N5,pri=5)
 t=2    DEBUG MSG_SCHED      N5         to=N4 deliverAt=8 payload=ANSWER(from=N5,pri=5)
 t=2    INFO  MSG_DELIVER    N5         from=N6 payload=COORDINATOR(from=N6,pri=6)
+t=2    INFO  OUTPUT         N5         leader=N6
 t=2    DEBUG TIMER_SET      N5         fireAt=65 timer=leaderTimeout
 t=3    WARN  NODE_CRASH     N1         node crashed
 t=3    WARN  NODE_CRASH     N2         node crashed
@@ -510,6 +515,7 @@ t=19   DEBUG TIMER_SET      N4         fireAt=82 timer=leaderTimeout
 t=19   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
 t=19   DEBUG TIMER_SET      N0         fireAt=82 timer=leaderTimeout
 t=19   INFO  MSG_DELIVER    N6         from=N0 payload=ACK(from=N0,idx=0)
+t=19   INFO  OUTPUT         N6         commit=v2
 t=19   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=3,commit=1)
 t=19   DEBUG MSG_SCHED      N6         to=N0 deliverAt=26 payload=REPLICATE(leader=N6,vals=3,commit=1)
 t=19   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=3,commit=1)
@@ -528,6 +534,8 @@ t=19   INFO  MSG_DELIVER    N5         from=N6 payload=HEARTBEAT(leader=N6)
 t=19   DEBUG TIMER_SET      N5         fireAt=82 timer=leaderTimeout
 t=19   DEBUG TIMER_SET      N5         fireAt=82 timer=leaderTimeout
 t=19   INFO  MSG_DELIVER    N6         from=N3 payload=ACK(from=N3,idx=1)
+t=19   INFO  OUTPUT         N6         commit=v3
+t=19   INFO  OUTPUT         N6         commit=v1
 t=19   DEBUG MSG_SEND       N6         to=N0 payload=REPLICATE(leader=N6,vals=3,commit=3)
 t=19   DEBUG MSG_SCHED      N6         to=N0 deliverAt=29 payload=REPLICATE(leader=N6,vals=3,commit=3)
 t=19   DEBUG MSG_SEND       N6         to=N1 payload=REPLICATE(leader=N6,vals=3,commit=3)
@@ -553,10 +561,14 @@ t=20   DEBUG TIMER_SET      N5         fireAt=83 timer=leaderTimeout
 t=20   DEBUG TIMER_SET      N5         fireAt=83 timer=leaderTimeout
 t=20   INFO  MSG_DELIVER    N3         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
 t=20   DEBUG TIMER_SET      N3         fireAt=83 timer=leaderTimeout
+t=20   INFO  OUTPUT         N3         commit=v2
+t=20   INFO  OUTPUT         N3         commit=v3
+t=20   INFO  OUTPUT         N3         commit=v1
 t=21   WARN  MSG_DROP       N1         from=N6 reason=node crashed
 t=21   WARN  MSG_DROP       N1         from=N6 reason=node crashed
 t=21   WARN  MSG_DROP       N2         from=N6 reason=node crashed
 t=21   INFO  TIMER_FIRE     N6         timer=heartbeat
+t=21   INFO  STOP_REQUEST   N6         stop requested
 t=22   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=0)
 t=22   DEBUG TIMER_SET      N4         fireAt=85 timer=leaderTimeout
 t=22   INFO  MSG_DELIVER    N6         from=N3 payload=ACK(from=N3,idx=2)
@@ -566,8 +578,11 @@ t=22   DEBUG TIMER_SET      N4         fireAt=85 timer=leaderTimeout
 t=22   DEBUG TIMER_SET      N4         fireAt=85 timer=leaderTimeout
 t=22   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
 t=22   DEBUG TIMER_SET      N4         fireAt=85 timer=leaderTimeout
+t=22   INFO  OUTPUT         N4         commit=v2
 t=22   INFO  MSG_DELIVER    N4         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
 t=22   DEBUG TIMER_SET      N4         fireAt=85 timer=leaderTimeout
+t=22   INFO  OUTPUT         N4         commit=v3
+t=22   INFO  OUTPUT         N4         commit=v1
 t=23   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=23   DEBUG TIMER_SET      N0         fireAt=86 timer=leaderTimeout
 t=23   DEBUG TIMER_SET      N0         fireAt=86 timer=leaderTimeout
@@ -591,10 +606,14 @@ t=25   DEBUG TIMER_SET      N3         fireAt=88 timer=leaderTimeout
 t=25   WARN  MSG_DROP       N1         from=N6 reason=node crashed
 t=25   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
 t=25   DEBUG TIMER_SET      N5         fireAt=88 timer=leaderTimeout
+t=25   INFO  OUTPUT         N5         commit=v2
+t=25   INFO  OUTPUT         N5         commit=v3
+t=25   INFO  OUTPUT         N5         commit=v1
 t=26   WARN  MSG_DROP       N1         from=N6 reason=node crashed
 t=26   WARN  MSG_DROP       N2         from=N6 reason=node crashed
 t=26   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=1)
 t=26   DEBUG TIMER_SET      N0         fireAt=89 timer=leaderTimeout
+t=26   INFO  OUTPUT         N0         commit=v2
 t=27   WARN  MSG_DROP       N2         from=N6 reason=node crashed
 t=28   INFO  MSG_DELIVER    N0         from=N6 payload=HEARTBEAT(leader=N6)
 t=28   DEBUG TIMER_SET      N0         fireAt=91 timer=leaderTimeout
@@ -608,6 +627,8 @@ t=29   INFO  MSG_DELIVER    N5         from=N6 payload=REPLICATE(leader=N6,vals=
 t=29   DEBUG TIMER_SET      N5         fireAt=92 timer=leaderTimeout
 t=29   INFO  MSG_DELIVER    N0         from=N6 payload=REPLICATE(leader=N6,vals=3,commit=3)
 t=29   DEBUG TIMER_SET      N0         fireAt=92 timer=leaderTimeout
+t=29   INFO  OUTPUT         N0         commit=v3
+t=29   INFO  OUTPUT         N0         commit=v1
 t=33   DEBUG TIMER_DISCARD  N0         reason=stopped timer=electionWait
 t=33   DEBUG TIMER_DISCARD  N1         reason=node crashed timer=electionWait
 t=33   DEBUG TIMER_DISCARD  N2         reason=node crashed timer=electionWait
@@ -682,6 +703,7 @@ t=86   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
 t=86   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
 t=86   DEBUG TIMER_DISCARD  N3         reason=restarted timer=leaderTimeout
 t=86   INFO  TIMER_FIRE     N4         timer=leaderTimeout
+t=86   INFO  STOP_REQUEST   N4         stop requested
 t=86   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
 t=86   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
 t=87   DEBUG TIMER_DISCARD  N5         reason=restarted timer=leaderTimeout
@@ -693,6 +715,9 @@ t=91   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
 t=91   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
 t=91   DEBUG TIMER_DISCARD  N0         reason=restarted timer=leaderTimeout
 t=91   INFO  TIMER_FIRE     N3         timer=leaderTimeout
+t=91   INFO  STOP_REQUEST   N3         stop requested
 t=92   INFO  TIMER_FIRE     N0         timer=leaderTimeout
+t=92   INFO  STOP_REQUEST   N0         stop requested
 t=92   INFO  TIMER_FIRE     N5         timer=leaderTimeout
+t=92   INFO  STOP_REQUEST   N5         stop requested
 t=92   INFO  SIM_END        SIMULATOR  steps=242

@@ -228,3 +228,80 @@ func safeIndex(s []string, i int) string {
 	}
 	return "<none>"
 }
+
+// TestOutputsMatchState cross-checks the outputs the examples declare (C1b)
+// with the final state the oracles read, in every golden scenario: the
+// delivered value, the committed sequence and the recognised leader. Nodes
+// that restarted are skipped: their state was reset, their outputs were
+// not.
+func TestOutputsMatchState(t *testing.T) {
+	for _, algo := range goldenOrder {
+		for _, sc := range goldenScenarios {
+			for _, mode := range []core.ExecutionMode{core.ModeSequential, core.ModeParallel} {
+				t.Run(fmt.Sprintf("%s_%s_%s", algo, sc.name, mode), func(t *testing.T) {
+					ids := goldenIDs(7)
+					cfg := core.SimConfig{
+						Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: goldenAlgorithms(ids)[algo],
+						Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
+						LogOutput: io.Discard, Mode: mode, MaxTime: 300,
+					}
+					sc.apply(&cfg, ids)
+					sim := core.New(cfg)
+					sim.Run()
+					delivered := core.OutputsOf[any](sim, core.Deliver)
+					leaders := core.OutputsOf[core.NodeID](sim, core.Leader)
+					for _, id := range ids {
+						if sim.RestartCount(id) > 0 {
+							continue
+						}
+						var commits []any
+						for _, o := range sim.Outputs(id) {
+							if o.Kind == core.Commit {
+								commits = append(commits, o.Value)
+							}
+						}
+						var state any
+						var ok bool
+						switch algo {
+						case "flooding_naive":
+							state, ok = flooding_naive.ReceivedValue(sim, id)
+						case "flooding":
+							state, ok = flooding.ReceivedValue(sim, id)
+						case "bracha":
+							if bracha.Delivered(sim, id) {
+								state, ok = bracha.DeliveredValue(sim, id)
+							}
+						case "bully":
+							checkSeq(t, id, commits, bully.Committed(sim, id))
+						case "raft":
+							checkSeq(t, id, commits, raft.Committed(sim, id))
+							if l := raft.CurrentLeader(sim, id); l != "" && leaders[id] != l {
+								t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
+							}
+						case "raft_robust":
+							checkSeq(t, id, commits, raft_robust.Committed(sim, id))
+							if l := raft_robust.CurrentLeader(sim, id); l != "" && leaders[id] != l {
+								t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
+							}
+						}
+						if got, out := delivered[id]; ok != out || got != state {
+							t.Errorf("%s: delivered output %v (%v), state %v (%v)", id, got, out, state, ok)
+						}
+					}
+					for _, v := range sim.Violations() {
+						if sim.RestartCount(v.Node) == 0 {
+							t.Errorf("violation on a node that never restarted: %+v", v)
+						}
+					}
+				})
+			}
+		}
+	}
+}
+
+func checkSeq(t *testing.T, id core.NodeID, outputs, state []any) {
+	t.Helper()
+	if fmt.Sprint(outputs) != fmt.Sprint(state) {
+		t.Errorf("%s: commit outputs %v, committed state %v", id, outputs, state)
+	}
+}

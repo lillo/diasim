@@ -48,8 +48,19 @@ type SimConfig struct {
 	// DiscardTrace does not keep the trace in memory (Logger.Records and
 	// Entries return nothing): for large runs whose trace goes to a sink.
 	DiscardTrace bool
-	BatchSize    int
-	Mode         ExecutionMode
+	// StopOnRequest ends the run after the instant in which every node that
+	// is not crashed (at least one) has called Node.RequestStop.
+	StopOnRequest bool
+	// StopWhen, if set, is evaluated after every instant, and the run ends
+	// when it returns true. It may read the simulator (Inspect, Outputs,
+	// IsCrashed, ...) but must not change it. With StopOnRequest or StopWhen
+	// the parallel engine synchronizes at every instant, which slows it.
+	StopWhen func(*Simulator) bool
+	// Marks are phase markers of the scenario (start of the warm-up, of an
+	// attack, ...), recorded in the trace at their time.
+	Marks     []Mark
+	BatchSize int
+	Mode      ExecutionMode
 	// MaxSteps limits the total number of events processed. If > 0, the
 	// simulation stops after this many steps even if events remain.
 	// Used to prevent non-terminating simulations (e.g. flooding ACK
@@ -145,7 +156,40 @@ func New(cfg SimConfig) *Simulator {
 		s.pushEvent(&event{Time: cfg.ScheduledRecoveries[id], Type: evNodeRecover, NodeID: id})
 	}
 
+	for _, m := range cfg.Marks {
+		s.pushEvent(&event{Time: m.Time, Type: evMark, Label: m.Label})
+	}
+
 	return s
+}
+
+// Mark is a phase marker of the scenario.
+type Mark struct {
+	Time  int64
+	Label string
+}
+
+func (s *Simulator) stopChecks() bool { return s.cfg.StopOnRequest || s.cfg.StopWhen != nil }
+
+// shouldStop evaluates the stop conditions after an instant and says why the
+// run must end ("" if it must not).
+func (s *Simulator) shouldStop() string {
+	if s.cfg.StopOnRequest {
+		live, all := 0, true
+		for _, id := range s.cfg.Nodes {
+			if n := s.nodes[id]; !n.crashed {
+				live++
+				all = all && n.stopRequested
+			}
+		}
+		if live > 0 && all {
+			return "every node requested it"
+		}
+	}
+	if s.cfg.StopWhen != nil && s.cfg.StopWhen(s) {
+		return "StopWhen"
+	}
+	return ""
 }
 
 func sortedNodeIDs(m map[NodeID]int64) []NodeID {

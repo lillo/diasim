@@ -59,15 +59,18 @@ func TestJSONRoundTrip(t *testing.T) {
 
 const ringSteps = `t=0           simulation starts (4 nodes)
 t=0     A     start
+              output deliver = 42
               send A#1 → B  NAIVE_FLOOD(42)  arrives t=2
               send A#2 → D  NAIVE_FLOOD(42)  arrives t=1
 t=0     B     start
 t=0     C     start
 t=0     D     start
 t=1     D     ← A#2 from A  NAIVE_FLOOD(42)
+              output deliver = 42
               send D#1 → C  NAIVE_FLOOD(42)  arrives t=4
 t=2     C     ✗ CRASH
 t=2     B     ← A#1 from A  NAIVE_FLOOD(42)
+              output deliver = 42
               send B#1 → C  NAIVE_FLOOD(42)  arrives t=3
 t=3     C     ✗ B#1 from B dropped: node crashed
 t=4           simulation ends (9 steps)

@@ -218,13 +218,17 @@ t=22   INFO  MSG_DELIVER    N4         from=N5 payload=BRACHA_READY(x)
 t=22   INFO  MSG_DELIVER    N6         from=N5 payload=BRACHA_READY(x)
 t=22   INFO  NODE_RECOVER   N1         node recovered
 t=22   INFO  NODE_START     N1         node initialised
+t=22   INFO  OUTPUT         N4         deliver=x
 t=22   WARN  MSG_DROP       N0         from=N3 reason=node crashed
 t=23   INFO  MSG_DELIVER    N3         from=N4 payload=BRACHA_READY(x)
+t=23   INFO  OUTPUT         N3         deliver=x
 t=25   INFO  LINK_RECOVER   SIMULATOR  link=N0->N6 recovered
 t=25   INFO  MSG_DELIVER    N5         from=N4 payload=BRACHA_READY(x)
 t=25   INFO  MSG_DELIVER    N6         from=N4 payload=BRACHA_READY(x)
+t=25   INFO  OUTPUT         N6         deliver=x
 t=26   WARN  MSG_DROP       N0         from=N4 reason=node crashed
 t=28   INFO  MSG_DELIVER    N2         from=N4 payload=BRACHA_READY(x)
+t=28   INFO  OUTPUT         N2         deliver=x
 t=3    DEBUG MSG_SCHED      N6         to=N0 deliverAt=9 payload=BRACHA_ECHO(x)
 t=3    DEBUG MSG_SCHED      N6         to=N1 deliverAt=8 payload=BRACHA_ECHO(x)
 t=3    DEBUG MSG_SCHED      N6         to=N2 deliverAt=11 payload=BRACHA_ECHO(x)

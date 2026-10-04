@@ -207,6 +207,7 @@ t=21   WARN  MSG_DROP       N2         from=N3 reason=node crashed
 t=22   INFO  MSG_DELIVER    N3         from=N0 payload=BRACHA_READY(x)
 t=22   INFO  MSG_DELIVER    N4         from=N3 payload=BRACHA_READY(x)
 t=22   INFO  MSG_DELIVER    N6         from=N5 payload=BRACHA_READY(x)
+t=22   INFO  OUTPUT         N4         deliver=x
 t=22   WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=22   WARN  MSG_DROP       N1         from=N5 reason=node crashed
 t=23   INFO  MSG_DELIVER    N0         from=N3 payload=BRACHA_READY(x)
@@ -214,8 +215,12 @@ t=23   INFO  MSG_DELIVER    N3         from=N4 payload=BRACHA_READY(x)
 t=25   INFO  MSG_DELIVER    N3         from=N5 payload=BRACHA_READY(x)
 t=25   INFO  MSG_DELIVER    N5         from=N4 payload=BRACHA_READY(x)
 t=25   INFO  MSG_DELIVER    N6         from=N4 payload=BRACHA_READY(x)
+t=25   INFO  OUTPUT         N3         deliver=x
+t=25   INFO  OUTPUT         N5         deliver=x
+t=25   INFO  OUTPUT         N6         deliver=x
 t=25   WARN  MSG_DROP       N2         from=N5 reason=node crashed
 t=26   INFO  MSG_DELIVER    N0         from=N4 payload=BRACHA_READY(x)
+t=26   INFO  OUTPUT         N0         deliver=x
 t=28   INFO  SIM_END        SIMULATOR  steps=75
 t=28   WARN  MSG_DROP       N2         from=N4 reason=node crashed
 t=3    DEBUG MSG_SCHED      N6         to=N0 deliverAt=9 payload=BRACHA_ECHO(x)

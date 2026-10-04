@@ -169,6 +169,7 @@ func (a *Algorithm) OnTick(n *core.Node) {
 		heartbeat.Stop(n)
 		leaderTimeout.Stop(n)
 		electionWait.Stop(n)
+		n.RequestStop()
 		return
 	}
 
@@ -256,7 +257,7 @@ func (a *Algorithm) handleAnswer(n *core.Node, msg Msg) {
 }
 
 func (a *Algorithm) handleCoordinator(n *core.Node, msg Msg) {
-	sLeaderID.Set(n, msg.From)
+	setLeader(n, msg.From)
 	sLeaderPriority.Set(n, msg.Priority)
 	sElecting.Set(n, false)
 	sGotAnswer.Set(n, false)
@@ -284,7 +285,7 @@ func (a *Algorithm) becomeLeader(n *core.Node) {
 	electionWait.Stop(n)
 	leaderTimeout.Stop(n)
 	heartbeat.Every(n, heartbeatInterval)
-	sLeaderID.Set(n, n.ID())
+	setLeader(n, n.ID())
 	sLeaderPriority.Set(n, pri)
 
 	n.Broadcast(Msg{Kind: kindCoordinator, From: n.ID(), Priority: pri})
@@ -388,6 +389,7 @@ func (a *Algorithm) handleAck(n *core.Node, msg Msg) {
 		delivered := sDelivered.Get(n)
 		for i := len(delivered); i < commitIdx; i++ {
 			delivered = append(delivered, replicated[i])
+			n.Output(core.Commit, replicated[i])
 		}
 		sDelivered.Set(n, delivered)
 
@@ -420,7 +422,7 @@ func (a *Algorithm) handleHeartbeat(n *core.Node, msg Msg) {
 
 	currentLeader := sLeaderID.Get(n)
 	if currentLeader == "" || currentLeader == msg.From {
-		sLeaderID.Set(n, msg.From)
+		setLeader(n, msg.From)
 		sElecting.Set(n, false)
 		heardFromLeader(n)
 	}
@@ -442,7 +444,7 @@ func (a *Algorithm) handleHeartbeat(n *core.Node, msg Msg) {
 //  2. Consegna (sDelivered) solo fino a msg.LeaderCommit, che rappresenta
 //     l'indice fino al quale il leader ha ricevuto la maggioranza degli ACK.
 func (a *Algorithm) handleReplicate(n *core.Node, msg Msg) {
-	sLeaderID.Set(n, msg.From)
+	setLeader(n, msg.From)
 	sElecting.Set(n, false)
 	if !sIsLeader.Get(n) {
 		heardFromLeader(n)
@@ -460,8 +462,18 @@ func (a *Algorithm) handleReplicate(n *core.Node, msg Msg) {
 	delivered := sDelivered.Get(n)
 	for i := len(delivered); i < msg.LeaderCommit && i < len(localLog); i++ {
 		delivered = append(delivered, localLog[i])
+		n.Output(core.Commit, localLog[i])
 	}
 	sDelivered.Set(n, delivered)
+}
+
+// setLeader records the leader the node recognises, and outputs it when it
+// changes.
+func setLeader(n *core.Node, id core.NodeID) {
+	if sLeaderID.Get(n) != id {
+		n.SetLeader(id)
+	}
+	sLeaderID.Set(n, id)
 }
 
 // ── Termination ──────────────────────────────────────────────────────────────
