@@ -1,0 +1,79 @@
+package core
+
+import "math/rand"
+
+// InFlight is a message the adversary sees when it is sent (OnSend).
+type InFlight struct {
+	ID       MsgID
+	From, To NodeID // From is the sender the receiver will see
+	// Payload is nil if the channel is confidential (ThreatModel.Opaque) and
+	// the sender is not a puppet.
+	Payload any
+	SentAt  int64
+	Delay   int64 // the delay the channel gave it
+}
+
+// Fate is the adversary's decision on a message in flight. The zero Fate
+// lets the message through unchanged.
+type Fate struct {
+	Drop    bool   // the message is lost (ThreatModel.Drop)
+	Delay   int64  // > 0: the new delay (asynchrony: always allowed)
+	Copies  int    // extra deliveries of the same message (ThreatModel.Replay)
+	To      NodeID // != "": deliver to another node (ThreatModel.Tamper)
+	Replace any    // != nil: deliver this payload instead (ThreatModel.Tamper)
+}
+
+// Budget limits what the adversary can do during the run. The initial
+// coalition (ByzantineConfig) does not count against it.
+type Budget struct {
+	Corruptions  int   // nodes it can corrupt during the run
+	Simultaneous int   // nodes corrupted at the same time, initial coalition included (0: no limit)
+	Crashes      int   // nodes it can crash
+	Links        int   // links on which it can change the fate of messages (0: no limit)
+	Delay        int64 // a corruption takes effect Delay after it is decided
+}
+
+// View is what the adversary can observe. With ThreatModel.Knowledge =
+// Observed, Inspect and Emissions show only corrupted nodes.
+type View interface {
+	Now() int64
+	Nodes() []NodeID
+	Neighbors(id NodeID) []NodeID
+	Inspect(id NodeID) NodeView
+	Emissions(id NodeID) []Emission
+	IsCorrupted(id NodeID) bool
+	IsCrashed(id NodeID) bool
+	// Correct returns the nodes neither corrupted nor crashed.
+	Correct() []NodeID
+	// Knowledge returns the payloads the adversary has seen, in order
+	// (ThreatModel.Knowledge = Observed; nil otherwise).
+	Knowledge() []any
+	// Rand returns the adversary's own stream.
+	Rand() *rand.Rand
+}
+
+// Control is the view plus the actions of the adversary. An action the
+// threat model or the budget does not allow is refused: it returns an error
+// and the refusal is recorded in the trace (ADV_REFUSED).
+type Control interface {
+	View
+	// Corrupt makes a node a puppet, after Budget.Delay.
+	Corrupt(id NodeID) error
+	// Release gives a puppet back: it restarts clean, as a correct node
+	// (mobile adversary).
+	Release(id NodeID) error
+	// Crash crashes a node for good.
+	Crash(id NodeID) error
+	// Slow multiplies the delay of the messages a node sends by factor until
+	// the given time (a slow node; the effect of a denial of service).
+	Slow(id NodeID, factor float64, until int64) error
+	// Inject sends a message with sender from: a puppet, or any node with
+	// ThreatModel.Forge.
+	Inject(from, to NodeID, payload any, delay int64) error
+	// Redeliver delivers again a message the adversary has seen
+	// (ThreatModel.Replay).
+	Redeliver(id MsgID, to NodeID, delay int64) error
+	// Puppets returns the corrupted nodes.
+	Puppets() []NodeID
+	Budget() Budget
+}

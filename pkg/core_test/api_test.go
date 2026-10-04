@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -389,7 +390,7 @@ func TestSimulatorView(t *testing.T) {
 				c.ScheduledCrashes = map[core.NodeID]int64{"A": 2, "B": 2}
 				c.ScheduledRecoveries = map[core.NodeID]int64{"B": 4}
 				c.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"C"},
-					Adversary: core.SilentAdversary{}}
+					Adversary: adversary.Intercept(adversary.Silent{})}
 			})
 			type row struct {
 				crashed, byz, correct bool
@@ -617,7 +618,7 @@ func TestStreamsIsolateComponents(t *testing.T) {
 		sim := runScripted(core.ModeSequential, ids, idleAlgo{}, func(c *core.SimConfig) {
 			c.Seed, c.Delay = 4, d
 			c.Failures = &core.FailureConfig{NodeFailureRate: 0.5, LinkFailureRate: 0.2, FailureDurationMin: 3, FailureDurationMax: 9, FirstFailureAfter: 2}
-			c.Byzantine = &core.ByzantineConfig{ByzantineNodeRate: 0.34, Adversary: core.SilentAdversary{}}
+			c.Byzantine = &core.ByzantineConfig{ByzantineNodeRate: 0.34, Adversary: adversary.Intercept(adversary.Silent{})}
 		})
 		got := scheduleOf(sim) + fmt.Sprint(logOf(sim, "", "NODE_BYZANTINE"))
 		var byz []core.NodeID

@@ -16,6 +16,7 @@ import (
 	"diasim/examples/flooding_naive"
 	"diasim/examples/raft"
 	"diasim/examples/raft_robust"
+	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/outputs"
 	"diasim/pkg/topology"
@@ -68,7 +69,7 @@ var goldenScenarios = []goldenScenario{
 	}},
 	{"byzantine", func(cfg *core.SimConfig, ids []core.NodeID) {
 		cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{ids[5]},
-			Adversary: core.EquivocatingAdversary{CorruptedValue: "evil", CorruptFraction: 0.5}}
+			Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: "evil", CorruptFraction: 0.5})}
 	}},
 }
 

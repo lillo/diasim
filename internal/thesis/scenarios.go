@@ -17,6 +17,7 @@ import (
 	"diasim/examples/flooding_naive"
 	"diasim/examples/raft"
 	"diasim/examples/raft_robust"
+	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -117,7 +118,7 @@ func BroadcastConfig(algo, failure string, f int, seed int64) core.SimConfig {
 				forged = bracha.Msg{Kind: "ECHO", Value: "FORGED"}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
-				Adversary: core.ForgeAndFloodAdversary{ForgedValue: forged}}
+				Adversary: adversary.Intercept(adversary.ForgeAndFlood{ForgedValue: forged})}
 		}
 	case "byz_broadcaster": // the broadcaster equivocates, f-1 followers amplify
 		if f >= 1 {
@@ -133,7 +134,7 @@ func BroadcastConfig(algo, failure string, f int, seed int64) core.SimConfig {
 				corrupt = bracha.Msg{Kind: "SEND", Value: "EQUIVOCATED"}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: byz,
-				Adversary: core.EquivocatingAdversary{CorruptedValue: corrupt, CorruptFraction: 0.5}}
+				Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: corrupt, CorruptFraction: 0.5})}
 		}
 	default:
 		panic("thesis: unknown failure " + failure)
@@ -194,7 +195,7 @@ func ElectionConfig(algo, failure string, f int, seed int64) core.SimConfig {
 				forged = raft_robust.Msg{Kind: "LOG_REQ", LeaderID: "FAKE", LTerm: 999}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
-				Adversary: core.ForgeAndFloodAdversary{ForgedValue: forged}}
+				Adversary: adversary.Intercept(adversary.ForgeAndFlood{ForgedValue: forged})}
 		}
 	case "byz_leader": // the highest-priority node N30 and f-1 followers are Byzantine
 		if f >= 1 {
@@ -212,7 +213,7 @@ func ElectionConfig(algo, failure string, f int, seed int64) core.SimConfig {
 				corrupt = raft_robust.Msg{Kind: "LOG_REQ", LeaderID: ids[N-1], LTerm: 1, Suffix: []raft_robust.LogEntry{{Term: 1, Value: "FAKE"}}}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: byz,
-				Adversary: core.EquivocatingAdversary{CorruptedValue: corrupt, CorruptFraction: 0.5}}
+				Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: corrupt, CorruptFraction: 0.5})}
 		}
 	default:
 		panic("thesis: unknown failure " + failure)

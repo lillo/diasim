@@ -8,6 +8,7 @@ import (
 	"diasim/examples/bracha"
 	"diasim/examples/flooding"
 	"diasim/examples/flooding_naive"
+	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -60,7 +61,7 @@ func TestBrachaByzantineSilent(t *testing.T) {
 				LogOutput: io.Discard,
 				Byzantine: &core.ByzantineConfig{
 					FixedByzantineNodes: byzNodes,
-					Adversary:           core.SilentAdversary{},
+					Adversary:           adversary.Intercept(adversary.Silent{}),
 				},
 			})
 			sim.Run()
@@ -92,7 +93,7 @@ func TestBrachaByzantineCorrupting(t *testing.T) {
 				LogOutput: io.Discard,
 				Byzantine: &core.ByzantineConfig{
 					FixedByzantineNodes: byzNodes,
-					Adversary:           core.CorruptingAdversary{CorruptedValue: bracha.Msg{Kind: "ECHO", Value: "lies"}},
+					Adversary:           adversary.Intercept(adversary.Corrupting{CorruptedValue: bracha.Msg{Kind: "ECHO", Value: "lies"}}),
 				},
 			})
 			sim.Run()
@@ -146,7 +147,7 @@ func TestFloodingNaiveFailsUnderByzantine(t *testing.T) {
 		LogOutput: io.Discard,
 		Byzantine: &core.ByzantineConfig{
 			FixedByzantineNodes: []core.NodeID{"N1", "N2", "N3"},
-			Adversary:           core.CorruptingAdversary{CorruptedValue: flooding_naive.Msg{Value: "fake"}},
+			Adversary:           adversary.Intercept(adversary.Corrupting{CorruptedValue: flooding_naive.Msg{Value: "fake"}}),
 		},
 	})
 	sim.Run()
@@ -213,7 +214,7 @@ func TestBrachaResilienceScaling(t *testing.T) {
 				LogOutput: io.Discard,
 				Byzantine: &core.ByzantineConfig{
 					FixedByzantineNodes: byzNodes,
-					Adversary:           core.SilentAdversary{},
+					Adversary:           adversary.Intercept(adversary.Silent{}),
 				},
 			})
 			sim.Run()
@@ -246,7 +247,7 @@ func TestBrachaBreaksOverThreshold(t *testing.T) {
 		LogOutput: io.Discard,
 		Byzantine: &core.ByzantineConfig{
 			FixedByzantineNodes: byzNodes,
-			Adversary:           core.SilentAdversary{},
+			Adversary:           adversary.Intercept(adversary.Silent{}),
 		},
 	})
 	sim.Run()

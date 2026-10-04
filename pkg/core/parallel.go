@@ -56,11 +56,13 @@ func (s *Simulator) runParallel() int {
 		)
 		lp.checkPayloads = s.cfg.CheckPayloadIsolation
 		lp.commit.checkPayloads = s.cfg.CheckPayloadIsolation
+		lp.hd = &handlers{algo: s.cfg.Algorithm, checkPayloads: s.cfg.CheckPayloadIsolation, log: s.log}
 		lp.maxTime = s.cfg.MaxTime
 		lp.commit.replay = s.replay
 		// The adversary draws from each Byzantine node's own stream.
 		if s.cfg.Byzantine != nil {
 			lp.commit.adversary = s.cfg.Byzantine.Adversary
+			lp.hd.adv = s.cfg.Byzantine.Adversary
 		}
 		lps[id] = lp
 	}

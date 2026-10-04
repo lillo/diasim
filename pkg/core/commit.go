@@ -26,8 +26,17 @@ func nextEvent(n *Node) cause {
 	return cause{node: n.id, event: n.events}
 }
 
-// runHandler runs the handler of a start, message or tick event on n.
-func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Logger) handled {
+// handlers runs the handlers of node events: the algorithm's, or, for a
+// corrupted node, the adversary's.
+type handlers struct {
+	algo          Algorithm
+	adv           Adversary // nil: no adversary
+	checkPayloads bool
+	log           *Logger
+}
+
+// run runs the handler of a start, message or tick event on n.
+func (hd *handlers) run(n *Node, ev *event) handled {
 	h := handled{cause: nextEvent(n)}
 	switch {
 	case n.crashed:
@@ -45,20 +54,28 @@ func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Log
 	buf := &runtimeBuffer{}
 	n.runtime = buf
 	n.now = ev.Time
-	switch ev.Type {
-	case evStart:
-		algo.OnStart(n)
-	case evMessage:
-		if checkPayloads {
-			checkPayload(log, h.cause, ev.Time, ev.Msg, "modified after send")
-			algo.OnMessage(n, *ev.Msg)
-			checkPayload(log, h.cause, ev.Time, ev.Msg, "modified by receiver")
-		} else {
-			algo.OnMessage(n, *ev.Msg)
-		}
-	case evTick:
+	if ev.Type == evTick {
 		n.fired = ev.Timer
-		algo.OnTick(n)
+	}
+	if hd.puppet(n) {
+		hd.onEvent(n, ev, buf, h.cause)
+	} else {
+		switch ev.Type {
+		case evStart:
+			hd.algo.OnStart(n)
+		case evMessage:
+			if hd.checkPayloads {
+				checkPayload(hd.log, h.cause, ev.Time, ev.Msg, "modified after send")
+				hd.algo.OnMessage(n, *ev.Msg)
+				checkPayload(hd.log, h.cause, ev.Time, ev.Msg, "modified by receiver")
+			} else {
+				hd.algo.OnMessage(n, *ev.Msg)
+			}
+		case evTick:
+			hd.algo.OnTick(n)
+		}
+	}
+	if ev.Type == evTick {
 		n.fired = ""
 		if next := rearm(n, ev); next != nil {
 			buf.actions = append(buf.actions, *next)
@@ -68,16 +85,38 @@ func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Log
 	return h
 }
 
-// restartNode is the clean restart of a crashed node: empty state, restart
+// puppet reports whether n's events go to the adversary.
+func (hd *handlers) puppet(n *Node) bool { return hd.adv != nil && n.byzantine }
+
+// onEvent hands an event of a corrupted node to the adversary.
+func (hd *handlers) onEvent(n *Node, ev *event, buf *runtimeBuffer, cs cause) {
+	p := &Puppet{n: n, algo: hd.algo, ev: ev, out: buf, check: hd.checkPayloads, log: hd.log, cause: cs}
+	e := Event{Timer: ev.Timer}
+	switch ev.Type {
+	case evStart:
+		e.Kind = EventStart
+	case evMessage:
+		e.Kind, e.Msg = EventMessage, *ev.Msg
+	case evTick:
+		e.Kind = EventTick
+	}
+	hd.adv.OnEvent(p, e)
+}
+
+// restart is the clean restart of a crashed node: empty state, restart
 // count incremented (timers set before the crash will be discarded when they
-// come due), then OnStart.
-func restartNode(algo Algorithm, n *Node, t int64) handled {
+// come due), then its start event.
+func (hd *handlers) restart(n *Node, t int64) handled {
 	h := handled{cause: nextEvent(n)}
 	n.restart()
 	buf := &runtimeBuffer{}
 	n.runtime = buf
 	n.now = t
-	algo.OnStart(n)
+	if hd.puppet(n) {
+		hd.onEvent(n, &event{Time: t, Type: evStart, NodeID: n.id}, buf, h.cause)
+	} else {
+		hd.algo.OnStart(n)
+	}
 	h.actions = buf.actions
 	return h
 }
@@ -97,7 +136,7 @@ type committer struct {
 	topo          TopologyReader
 	delay         DelayModel
 	failed        map[[2]NodeID]bool
-	adversary     ByzantineAdversary // nil if no Byzantine adversary is configured
+	adversary     Adversary // nil if no adversary is configured
 	checkPayloads bool
 	// schedule queues an event created by the commit (a message to deliver
 	// or a timer to fire); the engine routes it.
@@ -135,7 +174,7 @@ func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, h handled) {
 }
 
 // applyActions carries out the actions recorded by a handler of node n at
-// time t. The sends of a Byzantine node go through the adversary first.
+// time t.
 func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 	from := n.id
 	// Events created by the node carry their position in the canonical order.
@@ -144,21 +183,13 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 		ev.CreatedAt, ev.Origin, ev.SeqNum = t, from, n.eventSeq
 		return ev
 	}
+	// Every send of a corrupted node is the adversary's.
 	if c.adversary != nil && n.byzantine {
-		neighbors := c.topo.Neighbors(from)
-		var intercepted []Action
 		for _, a := range actions {
-			if a.Type == ActionSend {
-				modified := c.adversary.InterceptSend(from, a, neighbors, n.adversaryRand())
-				for _, ma := range modified {
-					c.log.byzantineSend(cs, t, ma.SendTo, ma.Payload)
-				}
-				intercepted = append(intercepted, modified...)
-			} else {
-				intercepted = append(intercepted, a)
+			if a.IsSend() {
+				c.log.byzantineSend(cs, t, a.SendTo, a.Payload)
 			}
 		}
-		actions = intercepted
 	}
 
 	for _, a := range actions {

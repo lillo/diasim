@@ -104,7 +104,7 @@ func (s *Simulator) compute(ev *event) computeResult {
 		return computeResult{
 			ev:         &event{Time: ev.Time, Type: evStart, NodeID: ev.NodeID},
 			node:       n,
-			handled:    restartNode(s.cfg.Algorithm, n, ev.Time),
+			handled:    s.hd.restart(n, ev.Time),
 			sideEffect: &sideEffect{kind: sideEffectNodeRecover, nodeID: ev.NodeID},
 		}
 
@@ -126,7 +126,7 @@ func (s *Simulator) compute(ev *event) computeResult {
 		if n == nil {
 			return computeResult{}
 		}
-		h := runHandler(s.cfg.Algorithm, n, ev, s.cfg.CheckPayloadIsolation, s.log)
+		h := s.hd.run(n, ev)
 		return computeResult{ev: ev, node: n, handled: h}
 	}
 

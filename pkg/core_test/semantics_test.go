@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -363,7 +364,7 @@ func TestByzantineAdversaryActiveInBothEngines(t *testing.T) {
 				LogOutput: io.Discard,
 				Mode:      mode,
 				Byzantine: &core.ByzantineConfig{
-					Adversary:           core.SilentAdversary{},
+					Adversary:           adversary.Intercept(adversary.Silent{}),
 					FixedByzantineNodes: []core.NodeID{"A"},
 				},
 			})

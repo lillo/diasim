@@ -67,7 +67,9 @@ type logicalProcess struct {
 	lbtsCh   <-chan int64    // coordinator → LP: computed global LBTS
 	doneCh   chan<- struct{} // LP → coordinator: cycle processing complete
 
-	// commit carries out the commit phase of this LP's node events.
+	// hd runs the handlers and commit carries out the commit phase of this
+	// LP's node events.
+	hd     *handlers
 	commit *committer
 
 	// checkPayloads mirrors SimConfig.CheckPayloadIsolation.
@@ -226,7 +228,7 @@ func (lp *logicalProcess) minLookahead() int64 {
 }
 
 // processEvent runs one event of this LP. Node events go through the
-// semantics shared with the sequential engine (runHandler, committer).
+// semantics shared with the sequential engine (handlers, committer).
 func (lp *logicalProcess) processEvent(ev *event) {
 	switch ev.Type {
 
@@ -240,7 +242,7 @@ func (lp *logicalProcess) processEvent(ev *event) {
 			return
 		}
 		lp.log.nodeRecover(lp.clock, lp.id)
-		h := restartNode(lp.algo, lp.node, lp.clock)
+		h := lp.hd.restart(lp.node, lp.clock)
 		lp.commit.commitNodeEvent(lp.clock, lp.node, &event{Time: lp.clock, Type: evStart, NodeID: lp.id}, h)
 
 	case evMark:
@@ -255,7 +257,7 @@ func (lp *logicalProcess) processEvent(ev *event) {
 		lp.log.linkRecover(lp.clock, ev.LinkFrom, ev.LinkTo)
 
 	case evStart, evMessage, evTick:
-		h := runHandler(lp.algo, lp.node, ev, lp.checkPayloads, lp.log)
+		h := lp.hd.run(lp.node, ev)
 		lp.commit.commitNodeEvent(lp.clock, lp.node, ev, h)
 	}
 }
