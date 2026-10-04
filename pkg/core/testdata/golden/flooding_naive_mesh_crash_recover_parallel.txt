@@ -40,7 +40,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=53
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=10   INFO  MSG_DELIVER    N4         from=N3 payload=NAIVE_FLOOD(x)
 t=10   INFO  MSG_DELIVER    N5         from=N1 payload=NAIVE_FLOOD(x)
@@ -62,6 +61,7 @@ t=106  INFO  MSG_DELIVER    N1         from=N6 payload=NAIVE_FLOOD(x)
 t=108  INFO  MSG_DELIVER    N3         from=N6 payload=NAIVE_FLOOD(x)
 t=11   WARN  MSG_DROP       N6         from=N1 reason=node crashed
 t=110  INFO  MSG_DELIVER    N4         from=N6 payload=NAIVE_FLOOD(x)
+t=110  INFO  SIM_END        SIMULATOR  steps=53
 t=12   INFO  MSG_DELIVER    N2         from=N3 payload=NAIVE_FLOOD(x)
 t=12   INFO  MSG_DELIVER    N4         from=N1 payload=NAIVE_FLOOD(x)
 t=13   INFO  MSG_DELIVER    N0         from=N3 payload=NAIVE_FLOOD(x)

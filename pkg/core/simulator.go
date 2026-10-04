@@ -38,10 +38,18 @@ type SimConfig struct {
 	// ScheduledRecoveries maps node IDs to the logical time at which they
 	// recover from a crash. Used with ScheduledCrashes for temporary failures.
 	ScheduledRecoveries map[NodeID]int64
-	LogLevel            Level
-	LogOutput           io.Writer
-	BatchSize           int
-	Mode                ExecutionMode
+	// LogLevel and LogOutput: the trace records at or above LogLevel are
+	// printed as text to LogOutput (os.Stdout if nil; io.Discard for none).
+	LogLevel  Level
+	LogOutput io.Writer
+	// Trace lists further destinations of the trace records, e.g. a JSON
+	// Lines file (package trace) or an observer computing metrics.
+	Trace []Sink
+	// DiscardTrace does not keep the trace in memory (Logger.Records and
+	// Entries return nothing): for large runs whose trace goes to a sink.
+	DiscardTrace bool
+	BatchSize    int
+	Mode         ExecutionMode
 	// MaxSteps limits the total number of events processed. If > 0, the
 	// simulation stops after this many steps even if events remain.
 	// Used to prevent non-terminating simulations (e.g. flooding ACK
@@ -101,7 +109,7 @@ func New(cfg SimConfig) *Simulator {
 		queue:  newEventQueue(),
 		rng:    rng,
 		failed: make(map[[2]NodeID]bool),
-		log:    newLogger(out, cfg.LogLevel),
+		log:    newLogger(out, cfg.LogLevel, !cfg.DiscardTrace, cfg.Trace),
 	}
 
 	for _, id := range cfg.Nodes {

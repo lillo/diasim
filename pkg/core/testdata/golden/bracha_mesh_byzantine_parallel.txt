@@ -101,7 +101,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=97
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine
 t=10   INFO  MSG_DELIVER    N0         from=N2 payload=BRACHA_READY(x)
@@ -265,6 +264,7 @@ t=22   INFO  MSG_DELIVER    N5         from=N4 payload=BRACHA_READY(x)
 t=22   INFO  MSG_DELIVER    N6         from=N4 payload=BRACHA_READY(x)
 t=23   INFO  MSG_DELIVER    N0         from=N4 payload=BRACHA_READY(x)
 t=25   INFO  MSG_DELIVER    N2         from=N4 payload=BRACHA_READY(x)
+t=25   INFO  SIM_END        SIMULATOR  steps=97
 t=3    DEBUG MSG_SCHED      N6         to=N0 deliverAt=9 payload=BRACHA_ECHO(x)
 t=3    DEBUG MSG_SCHED      N6         to=N1 deliverAt=8 payload=BRACHA_ECHO(x)
 t=3    DEBUG MSG_SCHED      N6         to=N2 deliverAt=11 payload=BRACHA_ECHO(x)

@@ -88,7 +88,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=460
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=100  DEBUG MSG_SCHED      N0         to=N1 deliverAt=108 payload=LogResp(follower=N0,term=2,ack=0,ok=true)
 t=100  DEBUG MSG_SCHED      N2         to=N1 deliverAt=104 payload=LogResp(follower=N2,term=2,ack=2,ok=true)
@@ -649,6 +648,7 @@ t=158  INFO  TIMER_FIRE     N4         timer=election
 t=161  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
 t=162  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
 t=163  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=167  INFO  SIM_END        SIMULATOR  steps=460
 t=167  INFO  TIMER_FIRE     N6         timer=election
 t=20   DEBUG MSG_SCHED      N1         to=N0 deliverAt=21 payload=VoteReq(cand=N1,term=1)
 t=20   DEBUG MSG_SCHED      N1         to=N0 deliverAt=23 payload=VoteResp(voter=N1,term=1,ok=false)

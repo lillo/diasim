@@ -19,6 +19,14 @@ type Node struct {
 	restartCount uint64
 	// eventSeq numbers the events this node's commits create (never reset).
 	eventSeq int64
+	// events counts the node events this node has handled (never reset):
+	// it attributes trace records to the event that caused them.
+	events int64
+	// sent counts the messages this node has sent (never reset): message IDs.
+	sent int64
+	// linkSent counts the messages sent on each outgoing link that reached
+	// the network (never reset): the key of their delays.
+	linkSent map[NodeID]int64
 	state    map[string]any
 	timers   map[string]*timerState
 	topology TopologyReader

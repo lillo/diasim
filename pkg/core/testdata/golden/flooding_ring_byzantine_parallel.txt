@@ -64,7 +64,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=86
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    WARN  BYZ_SEND       N5         to=N4 payload=FLOOD_HELLO (adversary-controlled)
 t=0    WARN  BYZ_SEND       N5         to=N6 payload=FLOOD_HELLO (adversary-controlled)
@@ -257,6 +256,7 @@ t=50   DEBUG MSG_SEND       N5         to=N4 payload=FLOOD_ACK
 t=50   INFO  MSG_DELIVER    N5         from=N4 payload=FLOOD(x)
 t=50   WARN  BYZ_SEND       N5         to=N4 payload=FLOOD_ACK (adversary-controlled)
 t=57   INFO  MSG_DELIVER    N4         from=N5 payload=FLOOD_ACK
+t=57   INFO  SIM_END        SIMULATOR  steps=86
 t=6    INFO  MSG_DELIVER    N2         from=N3 payload=FLOOD_HELLO
 t=6    INFO  MSG_DELIVER    N5         from=N6 payload=FLOOD_HELLO
 t=8    DEBUG MSG_SCHED      N6         to=N0 deliverAt=16 payload=FLOOD_ACK

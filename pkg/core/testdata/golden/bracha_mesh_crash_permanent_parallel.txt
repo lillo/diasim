@@ -95,7 +95,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=75
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=10   INFO  MSG_DELIVER    N3         from=N0 payload=BRACHA_ECHO(x)
 t=10   INFO  MSG_DELIVER    N6         from=N0 payload=BRACHA_ECHO(x)
@@ -217,6 +216,7 @@ t=25   INFO  MSG_DELIVER    N5         from=N4 payload=BRACHA_READY(x)
 t=25   INFO  MSG_DELIVER    N6         from=N4 payload=BRACHA_READY(x)
 t=25   WARN  MSG_DROP       N2         from=N5 reason=node crashed
 t=26   INFO  MSG_DELIVER    N0         from=N4 payload=BRACHA_READY(x)
+t=28   INFO  SIM_END        SIMULATOR  steps=75
 t=28   WARN  MSG_DROP       N2         from=N4 reason=node crashed
 t=3    DEBUG MSG_SCHED      N6         to=N0 deliverAt=9 payload=BRACHA_ECHO(x)
 t=3    DEBUG MSG_SCHED      N6         to=N1 deliverAt=8 payload=BRACHA_ECHO(x)

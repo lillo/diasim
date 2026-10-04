@@ -90,7 +90,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=705
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=100  DEBUG MSG_SCHED      N1         to=N0 deliverAt=110 payload=LogReq(leader=N1,term=3,pfx=3,sfx=0)
 t=100  DEBUG MSG_SCHED      N1         to=N2 deliverAt=106 payload=LogReq(leader=N1,term=3,pfx=0,sfx=3)
@@ -1576,6 +1575,7 @@ t=300  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
 t=300  DEBUG TIMER_SET      N5         fireAt=320 timer=election
 t=300  INFO  MSG_DELIVER    N4         from=N5 payload=LogResp(follower=N5,term=5,ack=0,ok=true)
 t=300  INFO  MSG_DELIVER    N5         from=N4 payload=LogReq(leader=N4,term=5,pfx=0,sfx=0)
+t=300  INFO  SIM_END        SIMULATOR  steps=705
 t=31   DEBUG MSG_SCHED      N1         to=N0 deliverAt=37 payload=LogResp(follower=N1,term=1,ack=3,ok=true)
 t=31   DEBUG MSG_SCHED      N6         to=N0 deliverAt=39 payload=LogResp(follower=N6,term=1,ack=2,ok=true)
 t=31   DEBUG MSG_SEND       N1         to=N0 payload=LogResp(follower=N1,term=1,ack=3,ok=true)

@@ -155,7 +155,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=349
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    WARN  BYZ_SEND       N5         to=N6 payload=ELECTION(from=N5,pri=5) (adversary-controlled)
 t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine
@@ -959,4 +958,5 @@ t=95   INFO  TIMER_FIRE     N3         timer=leaderTimeout
 t=96   INFO  TIMER_FIRE     N0         timer=leaderTimeout
 t=96   INFO  TIMER_FIRE     N4         timer=leaderTimeout
 t=97   INFO  TIMER_FIRE     N5         timer=leaderTimeout
+t=98   INFO  SIM_END        SIMULATOR  steps=349
 t=98   INFO  TIMER_FIRE     N1         timer=leaderTimeout

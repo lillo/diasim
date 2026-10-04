@@ -120,7 +120,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=322
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=1    INFO  MSG_DELIVER    N0         from=N1 payload=FLOOD_HELLO
 t=1    INFO  MSG_DELIVER    N0         from=N4 payload=FLOOD_HELLO
@@ -884,6 +883,7 @@ t=68   DEBUG MSG_SCHED      N6         to=N0 deliverAt=69 payload=FLOOD_ACK
 t=68   DEBUG MSG_SEND       N6         to=N0 payload=FLOOD_ACK
 t=68   INFO  MSG_DELIVER    N6         from=N0 payload=FLOOD(x)
 t=69   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD_ACK
+t=69   INFO  SIM_END        SIMULATOR  steps=322
 t=7    INFO  MSG_DELIVER    N3         from=N1 payload=FLOOD_HELLO
 t=7    INFO  MSG_DELIVER    N5         from=N3 payload=FLOOD_HELLO
 t=8    DEBUG MSG_SCHED      N2         to=N0 deliverAt=9 payload=FLOOD_ACK

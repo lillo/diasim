@@ -94,7 +94,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=311
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=102  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
 t=102  DEBUG TIMER_DISCARD  N5         reason=restarted timer=election
@@ -117,6 +116,7 @@ t=110  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
 t=113  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
 t=117  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
 t=117  INFO  TIMER_FIRE     N5         timer=election
+t=121  INFO  SIM_END        SIMULATOR  steps=311
 t=121  INFO  TIMER_FIRE     N6         timer=election
 t=14   INFO  LINK_RECOVER   SIMULATOR  link=N6->N5 recovered
 t=15   DEBUG TIMER_DISCARD  N0         reason=node crashed timer=election

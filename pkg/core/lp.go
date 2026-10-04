@@ -238,8 +238,8 @@ func (lp *logicalProcess) processEvent(ev *event) {
 			return
 		}
 		lp.log.nodeRecover(lp.clock, lp.id)
-		actions := restartNode(lp.algo, lp.node, lp.clock)
-		lp.commit.commitNodeEvent(lp.clock, lp.node, &event{Time: lp.clock, Type: evStart, NodeID: lp.id}, actions, "")
+		h := restartNode(lp.algo, lp.node, lp.clock)
+		lp.commit.commitNodeEvent(lp.clock, lp.node, &event{Time: lp.clock, Type: evStart, NodeID: lp.id}, h)
 
 	case evLinkFail:
 		lp.failed[[2]NodeID{ev.LinkFrom, ev.LinkTo}] = true
@@ -250,8 +250,8 @@ func (lp *logicalProcess) processEvent(ev *event) {
 		lp.log.linkRecover(lp.clock, ev.LinkFrom, ev.LinkTo)
 
 	case evStart, evMessage, evTick:
-		actions, discarded := runHandler(lp.algo, lp.node, ev, lp.checkPayloads, lp.log)
-		lp.commit.commitNodeEvent(lp.clock, lp.node, ev, actions, discarded)
+		h := runHandler(lp.algo, lp.node, ev, lp.checkPayloads, lp.log)
+		lp.commit.commitNodeEvent(lp.clock, lp.node, ev, h)
 	}
 }
 

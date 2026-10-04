@@ -26,10 +26,8 @@ type computeResult struct {
 	eventTime  int64
 	ev         *event // the node event (a recovery is committed as a start)
 	node       *Node
-	actions    []Action
+	handled    handled
 	sideEffect *sideEffect
-	// discarded is set when the event reached its node but no handler ran.
-	discarded string
 }
 
 func (s *Simulator) runSequential() int {
@@ -93,7 +91,7 @@ func (s *Simulator) compute(ev *event) computeResult {
 		return computeResult{
 			ev:         &event{Time: ev.Time, Type: evStart, NodeID: ev.NodeID},
 			node:       n,
-			actions:    restartNode(s.cfg.Algorithm, n, ev.Time),
+			handled:    restartNode(s.cfg.Algorithm, n, ev.Time),
 			sideEffect: &sideEffect{kind: sideEffectNodeRecover, nodeID: ev.NodeID},
 		}
 
@@ -112,8 +110,8 @@ func (s *Simulator) compute(ev *event) computeResult {
 		if n == nil {
 			return computeResult{}
 		}
-		actions, discarded := runHandler(s.cfg.Algorithm, n, ev, s.cfg.CheckPayloadIsolation, s.log)
-		return computeResult{ev: ev, node: n, actions: actions, discarded: discarded}
+		h := runHandler(s.cfg.Algorithm, n, ev, s.cfg.CheckPayloadIsolation, s.log)
+		return computeResult{ev: ev, node: n, handled: h}
 	}
 
 	return computeResult{}
@@ -146,10 +144,10 @@ func (s *Simulator) commitResult(result computeResult) {
 	if n := result.node; n != nil {
 		// A node may also crash between compute and commit within the same
 		// batch: its actions are dropped as well.
-		if result.discarded == "" && n.crashed {
-			result.discarded = "node crashed"
+		if result.handled.discarded == "" && n.crashed {
+			result.handled.discarded = "node crashed"
 		}
-		s.commit.commitNodeEvent(t, n, result.ev, result.actions, result.discarded)
+		s.commit.commitNodeEvent(t, n, result.ev, result.handled)
 	}
 
 	s.time = t

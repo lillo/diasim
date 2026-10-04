@@ -166,9 +166,10 @@ func checkGolden(t *testing.T, name, got string) {
 }
 
 // TestEnginesEquivalent: with a delay model that draws no random numbers
-// per message, the two engines must process the same events and reach the
-// same final state (the trace is compared as a sorted multiset; SIM_END is
-// excluded because the parallel engine reports it at time 0).
+// per message, the two engines must run the same execution: the same trace
+// records, field by field (compared as a sorted multiset, since the parallel
+// engine interleaves the records of different nodes), and the same final
+// state.
 func TestEnginesEquivalent(t *testing.T) {
 	delays := map[string]func() core.DelayModel{
 		"fixed":   func() core.DelayModel { return &core.FixedDelay{Min: 2, Max: 2} },
@@ -192,11 +193,11 @@ func TestEnginesEquivalent(t *testing.T) {
 						sc.apply(&cfg, ids)
 						sim := core.New(cfg)
 						sim.Run()
+						// Every field of every record, including message IDs,
+						// delay keys and the event each record belongs to.
 						var lines []string
-						for _, e := range sim.Logger().Entries() {
-							if e.Kind != "SIM_END" {
-								lines = append(lines, e.String())
-							}
+						for _, r := range sim.Logger().Records() {
+							lines = append(lines, fmt.Sprintf("%+v", r))
 						}
 						sort.Strings(lines)
 						return core.DumpNodes(sim), lines

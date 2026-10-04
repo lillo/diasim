@@ -89,8 +89,8 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=209
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
+t=101  INFO  SIM_END        SIMULATOR  steps=209
 t=101  INFO  TIMER_FIRE     N6         timer=election
 t=15   DEBUG MSG_SCHED      N0         to=N1 deliverAt=20 payload=VoteReq(cand=N0,term=1)
 t=15   DEBUG MSG_SCHED      N0         to=N2 deliverAt=23 payload=VoteReq(cand=N0,term=1)

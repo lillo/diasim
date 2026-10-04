@@ -9,6 +9,9 @@ type Message struct {
 	To      NodeID
 	Payload any
 
+	// id identifies the message in the trace.
+	id MsgID
+
 	// fingerprint is the payload as it was when the send was committed; set
 	// only when SimConfig.CheckPayloadIsolation is enabled.
 	fingerprint string

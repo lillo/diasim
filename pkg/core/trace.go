@@ -1,0 +1,393 @@
+package core
+
+import (
+	"fmt"
+	"io"
+	"strings"
+	"sync"
+)
+
+// The trace of a run is a sequence of typed records. A record is formatted
+// as text only when it is printed (LogOutput) or converted to a LogEntry, so
+// recording costs little when the trace is not printed; with
+// SimConfig.DiscardTrace it is not even kept in memory, and the records go
+// only to the sinks (SimConfig.Trace), e.g. a JSON Lines file
+// (package trace).
+
+type Level int8
+
+const (
+	LevelDebug Level = iota
+	LevelInfo
+	LevelWarn
+)
+
+func (l Level) String() string {
+	switch l {
+	case LevelDebug:
+		return "DEBUG"
+	case LevelInfo:
+		return "INFO"
+	case LevelWarn:
+		return "WARN"
+	default:
+		return "UNKNOWN"
+	}
+}
+
+// Kind is the type of a trace record.
+type Kind uint8
+
+const (
+	KindUnknown        Kind = iota
+	KindSimStart            // the run starts; Count = number of nodes
+	KindSimEnd              // the run ends; Count = number of steps
+	KindNodeStart           // OnStart ran on Node
+	KindNodeCrash           // Node crashed
+	KindNodeRecover         // Node recovered (clean restart; a start follows)
+	KindNodeByzantine       // Node is Byzantine
+	KindMsgSend             // Node (= From) sends message Seq to To
+	KindMsgSched            // the message will be delivered At; Link = its position on From→To
+	KindMsgDeliver          // the message is delivered to To
+	KindMsgDrop             // the message is dropped; Text = reason
+	KindPayloadMutated      // the message's payload was modified; Text = reason
+	KindByzSend             // the adversary makes Node send Payload to To
+	KindTimerSet            // Node sets timer Name ("" = anonymous), firing At
+	KindTimerFire           // the timer fires
+	KindTimerDiscard        // the timer does not fire; Text = reason
+	KindLinkFail            // link From→To fails
+	KindLinkRecover         // link From→To recovers
+	numKinds
+)
+
+var kindNames = [numKinds]string{
+	"UNKNOWN", "SIM_START", "SIM_END", "NODE_START", "NODE_CRASH", "NODE_RECOVER",
+	"NODE_BYZANTINE", "MSG_SEND", "MSG_SCHED", "MSG_DELIVER", "MSG_DROP",
+	"PAYLOAD_MUTATED", "BYZ_SEND", "TIMER_SET", "TIMER_FIRE", "TIMER_DISCARD",
+	"LINK_FAIL", "LINK_RECOVER",
+}
+
+func (k Kind) String() string {
+	if k < numKinds {
+		return kindNames[k]
+	}
+	return "UNKNOWN"
+}
+
+// ParseKind returns the kind with the given name (KindUnknown if none).
+func ParseKind(name string) Kind {
+	for k, n := range kindNames {
+		if n == name {
+			return Kind(k)
+		}
+	}
+	return KindUnknown
+}
+
+// MsgID identifies a message: its sender and its position among the
+// messages that sender has sent (from 1). It is the same in both engines.
+type MsgID struct {
+	From NodeID
+	Seq  int64
+}
+
+func (m MsgID) String() string {
+	if m.From == "" {
+		return ""
+	}
+	return fmt.Sprintf("%s#%d", m.From, m.Seq)
+}
+
+// Record is one entry of the trace. It is compact (a run of a million nodes
+// produces tens of millions of records): the meaning of the fields depends
+// on Kind, as documented on the Kind constants.
+type Record struct {
+	Time  int64
+	Kind  Kind
+	Level Level
+	Count int32
+	// Node is the node the record is about: the node that handled the event
+	// (and sent the messages, set the timers...), or for the simulator's own
+	// records the node that crashed, recovered or is Byzantine.
+	Node NodeID
+	// Event is the position, among the events Node has handled (from 1), of
+	// the event whose processing produced the record; 0 for the simulator's
+	// own records (start and end of the run, failures, recoveries). Node and
+	// Event group a delivery, a timer or a start with everything it caused.
+	Event int64
+	// From and To are the ends of a message or of a link.
+	From, To NodeID
+	// Seq is the message's position among the messages From has sent.
+	Seq int64
+	// Link is the message's position among those sent on From→To
+	// (KindMsgSched): the key of its delay in the decision record.
+	Link    int64
+	At      int64
+	Payload any
+	// Name is the name of a timer.
+	Name string
+	// Text is the reason of a drop or a discard.
+	Text string
+}
+
+// MsgID returns the message of a message record.
+func (r *Record) MsgID() MsgID {
+	if r.Seq == 0 {
+		return MsgID{}
+	}
+	return MsgID{From: r.From, Seq: r.Seq}
+}
+
+// Subject is the node the text log files the record under: the receiver of
+// a dropped or mutated message, otherwise Node.
+func (r *Record) Subject() NodeID {
+	if r.Kind == KindMsgDrop || r.Kind == KindPayloadMutated {
+		return r.To
+	}
+	return r.Node
+}
+
+// Details renders the variable part of the record as in the text log.
+func (r *Record) Details() string {
+	switch r.Kind {
+	case KindSimStart:
+		return fmt.Sprintf("nodes=%d", r.Count)
+	case KindSimEnd:
+		return fmt.Sprintf("steps=%d", r.Count)
+	case KindNodeStart:
+		return "node initialised"
+	case KindNodeCrash:
+		return "node crashed"
+	case KindNodeRecover:
+		return "node recovered"
+	case KindNodeByzantine:
+		return "node marked as Byzantine"
+	case KindMsgSend:
+		return fmt.Sprintf("to=%s payload=%v", r.To, r.Payload)
+	case KindMsgSched:
+		return fmt.Sprintf("to=%s deliverAt=%d payload=%v", r.To, r.At, r.Payload)
+	case KindMsgDeliver:
+		return fmt.Sprintf("from=%s payload=%v", r.From, r.Payload)
+	case KindMsgDrop, KindPayloadMutated:
+		return fmt.Sprintf("from=%s reason=%s", r.From, r.Text)
+	case KindByzSend:
+		return fmt.Sprintf("to=%s payload=%v (adversary-controlled)", r.To, r.Payload)
+	case KindTimerSet:
+		return fmt.Sprintf("fireAt=%d", r.At) + timerField(r.Name)
+	case KindTimerFire:
+		return strings.TrimPrefix(timerField(r.Name), " ")
+	case KindTimerDiscard:
+		return fmt.Sprintf("reason=%s", r.Text) + timerField(r.Name)
+	case KindLinkFail:
+		return fmt.Sprintf("link=%s->%s failed", r.From, r.To)
+	case KindLinkRecover:
+		return fmt.Sprintf("link=%s->%s recovered", r.From, r.To)
+	}
+	return ""
+}
+
+func timerField(timer string) string {
+	if timer == "" {
+		return ""
+	}
+	return " timer=" + timer
+}
+
+// Entry converts the record to the text-log entry.
+func (r *Record) Entry() LogEntry {
+	return LogEntry{Time: r.Time, Level: r.Level, Kind: r.Kind.String(), NodeID: r.Subject(), Details: r.Details()}
+}
+
+// LogEntry is a record rendered for the text log.
+type LogEntry struct {
+	Time    int64
+	Level   Level
+	Kind    string
+	NodeID  NodeID
+	Details string
+}
+
+func (e LogEntry) String() string {
+	node := string(e.NodeID)
+	if node == "" {
+		node = "SIMULATOR"
+	}
+	return fmt.Sprintf("t=%-4d %-5s %-14s %-10s %s",
+		e.Time, e.Level, e.Kind, node, e.Details)
+}
+
+// A Sink receives every record of a run, in the order they are produced
+// (in the parallel engine the records of different nodes interleave in a
+// nondeterministic order). Calls are serialized.
+type Sink interface {
+	Emit(r Record)
+}
+
+// Logger collects the trace of a run: it keeps the records in memory (unless
+// SimConfig.DiscardTrace), prints those at or above the configured level to
+// LogOutput, and passes every record to the sinks.
+type Logger struct {
+	mu    sync.Mutex
+	keep  bool
+	store recordStore
+	out   io.Writer // nil: no text output
+	level Level
+	sinks []Sink
+}
+
+func newLogger(w io.Writer, minLevel Level, keep bool, sinks []Sink) *Logger {
+	if w == io.Discard {
+		w = nil
+	}
+	return &Logger{out: w, level: minLevel, keep: keep, sinks: sinks}
+}
+
+func (l *Logger) emit(r Record) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.keep {
+		l.store.add(r)
+	}
+	if l.out != nil && r.Level >= l.level {
+		fmt.Fprintln(l.out, r.Entry().String())
+	}
+	for _, s := range l.sinks {
+		s.Emit(r)
+	}
+}
+
+// Records returns a copy of the records kept in memory.
+func (l *Logger) Records() []Record {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]Record, 0, l.store.len())
+	l.store.each(func(r *Record) { out = append(out, *r) })
+	return out
+}
+
+// Entries returns the records kept in memory as text-log entries.
+func (l *Logger) Entries() []LogEntry {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := make([]LogEntry, 0, l.store.len())
+	l.store.each(func(r *Record) { out = append(out, r.Entry()) })
+	return out
+}
+
+// recordStore keeps records in fixed-size chunks: unlike a growing slice it
+// never copies the records nor leaves up to half of its capacity unused.
+type recordStore struct {
+	chunks [][]Record
+	n      int
+}
+
+const chunkSize = 4096
+
+func (s *recordStore) add(r Record) {
+	if s.n%chunkSize == 0 {
+		s.chunks = append(s.chunks, make([]Record, 0, chunkSize))
+	}
+	last := len(s.chunks) - 1
+	s.chunks[last] = append(s.chunks[last], r)
+	s.n++
+}
+
+func (s *recordStore) len() int { return s.n }
+
+func (s *recordStore) each(f func(*Record)) {
+	for _, c := range s.chunks {
+		for i := range c {
+			f(&c[i])
+		}
+	}
+}
+
+// cause identifies the node event a record belongs to (see Record.Event).
+type cause struct {
+	node  NodeID
+	event int64
+}
+
+func (l *Logger) simStart(t int64, nodeCount int) {
+	l.emit(Record{Time: t, Kind: KindSimStart, Level: LevelInfo, Count: int32(nodeCount)})
+}
+
+func (l *Logger) simEnd(t int64, steps int) {
+	l.emit(Record{Time: t, Kind: KindSimEnd, Level: LevelInfo, Count: int32(steps)})
+}
+
+func (l *Logger) nodeStart(c cause, t int64) {
+	l.emit(Record{Time: t, Kind: KindNodeStart, Level: LevelInfo, Node: c.node, Event: c.event})
+}
+
+func (l *Logger) nodeCrash(t int64, id NodeID) {
+	l.emit(Record{Time: t, Kind: KindNodeCrash, Level: LevelWarn, Node: id})
+}
+
+func (l *Logger) nodeRecover(t int64, id NodeID) {
+	l.emit(Record{Time: t, Kind: KindNodeRecover, Level: LevelInfo, Node: id})
+}
+
+func (l *Logger) nodeByzantine(t int64, id NodeID) {
+	l.emit(Record{Time: t, Kind: KindNodeByzantine, Level: LevelWarn, Node: id})
+}
+
+func (l *Logger) msgSend(c cause, t int64, id MsgID, to NodeID, payload any) {
+	l.emit(Record{Time: t, Kind: KindMsgSend, Level: LevelDebug, Node: c.node, Event: c.event,
+		From: id.From, To: to, Seq: id.Seq, Payload: payload})
+}
+
+func (l *Logger) msgScheduled(c cause, t int64, id MsgID, to NodeID, link, deliverAt int64, payload any) {
+	l.emit(Record{Time: t, Kind: KindMsgSched, Level: LevelDebug, Node: c.node, Event: c.event,
+		From: id.From, To: to, Seq: id.Seq, Link: link, At: deliverAt, Payload: payload})
+}
+
+func (l *Logger) msgDeliver(c cause, t int64, msg *Message) {
+	l.emit(Record{Time: t, Kind: KindMsgDeliver, Level: LevelInfo, Node: c.node, Event: c.event,
+		From: msg.From, To: msg.To, Seq: msg.id.Seq, Payload: msg.Payload})
+}
+
+// msgDropped records a message that is not delivered: dropped at the send
+// (not a neighbour, failed link; c is the sender's event) or at its
+// destination (crashed node; c is the receiver's event).
+func (l *Logger) msgDropped(c cause, t int64, id MsgID, to NodeID, reason string) {
+	l.emit(Record{Time: t, Kind: KindMsgDrop, Level: LevelWarn, Node: c.node, Event: c.event,
+		From: id.From, To: to, Seq: id.Seq, Text: reason})
+}
+
+// payloadMutated records a violation of payload immutability, detected when
+// SimConfig.CheckPayloadIsolation is enabled.
+func (l *Logger) payloadMutated(c cause, t int64, msg *Message, reason string) {
+	l.emit(Record{Time: t, Kind: KindPayloadMutated, Level: LevelWarn, Node: c.node, Event: c.event,
+		From: msg.From, To: msg.To, Seq: msg.id.Seq, Text: reason})
+}
+
+func (l *Logger) byzantineSend(c cause, t int64, to NodeID, payload any) {
+	l.emit(Record{Time: t, Kind: KindByzSend, Level: LevelWarn, Node: c.node, Event: c.event,
+		From: c.node, To: to, Payload: payload})
+}
+
+// timerSet records a timer being armed; timer is the name of a declared
+// timer, "" for an anonymous one.
+func (l *Logger) timerSet(c cause, t int64, timer string, fireAt int64) {
+	l.emit(Record{Time: t, Kind: KindTimerSet, Level: LevelDebug, Node: c.node, Event: c.event, Name: timer, At: fireAt})
+}
+
+func (l *Logger) timerFire(c cause, t int64, timer string) {
+	l.emit(Record{Time: t, Kind: KindTimerFire, Level: LevelInfo, Node: c.node, Event: c.event, Name: timer})
+}
+
+// timerDiscarded records a timer that did not fire: the node is crashed,
+// the timer was set before the node's last crash and restart, or (declared
+// timers) it was stopped or started again.
+func (l *Logger) timerDiscarded(c cause, t int64, timer, reason string) {
+	l.emit(Record{Time: t, Kind: KindTimerDiscard, Level: LevelDebug, Node: c.node, Event: c.event, Name: timer, Text: reason})
+}
+
+func (l *Logger) linkFail(t int64, from, to NodeID) {
+	l.emit(Record{Time: t, Kind: KindLinkFail, Level: LevelWarn, From: from, To: to})
+}
+
+func (l *Logger) linkRecover(t int64, from, to NodeID) {
+	l.emit(Record{Time: t, Kind: KindLinkRecover, Level: LevelInfo, From: from, To: to})
+}

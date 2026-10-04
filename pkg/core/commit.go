@@ -12,20 +12,36 @@ type runtimeBuffer struct{ actions []Action }
 
 func (r *runtimeBuffer) AddAction(a Action) { r.actions = append(r.actions, a) }
 
-// runHandler runs the handler of a start, message or tick event on n and
-// returns the actions it recorded. When no handler may run, discarded says
-// why: a crashed node runs no algorithm code, and a timer set before the
-// node's last restart does not fire.
-func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Logger) (actions []Action, discarded string) {
-	if n.crashed {
-		return nil, "node crashed"
-	}
-	if ev.Type == evTick && ev.RestartCount != n.restartCount {
-		return nil, "set before restart"
-	}
-	if ev.Type == evTick && ev.Timer != "" {
+// handled is the outcome of the compute phase of a node event.
+type handled struct {
+	cause   cause    // the node event, for the trace
+	actions []Action // what the handler recorded
+	// discarded says why no handler ran: a crashed node runs no algorithm
+	// code, and a timer that was stopped, reset, or set before the node's
+	// last restart does not fire.
+	discarded string
+}
+
+// nextEvent numbers a node event in the node's own sequence (see Record).
+func nextEvent(n *Node) cause {
+	n.events++
+	return cause{node: n.id, event: n.events}
+}
+
+// runHandler runs the handler of a start, message or tick event on n.
+func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Logger) handled {
+	h := handled{cause: nextEvent(n)}
+	switch {
+	case n.crashed:
+		h.discarded = "node crashed"
+		return h
+	case ev.Type == evTick && ev.RestartCount != n.restartCount:
+		h.discarded = "set before restart"
+		return h
+	case ev.Type == evTick && ev.Timer != "":
 		if fire, reason := timerDue(n, ev); !fire {
-			return nil, reason
+			h.discarded = reason
+			return h
 		}
 	}
 	buf := &runtimeBuffer{}
@@ -36,9 +52,9 @@ func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Log
 		algo.OnStart(n)
 	case evMessage:
 		if checkPayloads {
-			checkPayload(log, ev.Time, ev.Msg, "modified after send")
+			checkPayload(log, h.cause, ev.Time, ev.Msg, "modified after send")
 			algo.OnMessage(n, *ev.Msg)
-			checkPayload(log, ev.Time, ev.Msg, "modified by receiver")
+			checkPayload(log, h.cause, ev.Time, ev.Msg, "modified by receiver")
 		} else {
 			algo.OnMessage(n, *ev.Msg)
 		}
@@ -50,26 +66,29 @@ func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Log
 			buf.actions = append(buf.actions, *next)
 		}
 	}
-	return buf.actions, ""
+	h.actions = buf.actions
+	return h
 }
 
 // restartNode is the clean restart of a crashed node: empty state, restart
 // count incremented (timers set before the crash will be discarded when they
-// come due), then OnStart. It returns the actions OnStart recorded.
-func restartNode(algo Algorithm, n *Node, t int64) []Action {
+// come due), then OnStart.
+func restartNode(algo Algorithm, n *Node, t int64) handled {
+	h := handled{cause: nextEvent(n)}
 	n.restart()
 	buf := &runtimeBuffer{}
 	n.runtime = buf
 	n.now = t
 	algo.OnStart(n)
-	return buf.actions
+	h.actions = buf.actions
+	return h
 }
 
 // checkPayload reports a payload that no longer matches the fingerprint
 // taken when it was sent (SimConfig.CheckPayloadIsolation).
-func checkPayload(log *Logger, t int64, msg *Message, reason string) {
+func checkPayload(log *Logger, c cause, t int64, msg *Message, reason string) {
 	if fp := payloadFingerprint(msg.Payload); fp != msg.fingerprint {
-		log.payloadMutated(t, msg.From, msg.To, reason)
+		log.payloadMutated(c, t, msg, reason)
 		msg.fingerprint = fp // report each change once
 	}
 }
@@ -91,35 +110,34 @@ type committer struct {
 // commitNodeEvent logs the outcome of a start, message or tick event of node
 // n at time t and carries out the actions its handler recorded. If the
 // handler did not run, the event is logged as dropped or discarded.
-func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, actions []Action, discarded string) {
-	typ, msg, timer := ev.Type, ev.Msg, ev.Timer
-	if discarded != "" {
-		switch typ {
+func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, h handled) {
+	if h.discarded != "" {
+		switch ev.Type {
 		case evMessage:
-			if msg != nil {
-				c.log.msgDropped(t, msg.From, msg.To, discarded)
+			if ev.Msg != nil {
+				c.log.msgDropped(h.cause, t, ev.Msg.id, ev.Msg.To, h.discarded)
 			}
 		case evTick:
-			c.log.timerDiscarded(t, n.id, timer, discarded)
+			c.log.timerDiscarded(h.cause, t, ev.Timer, h.discarded)
 		}
 		return
 	}
-	switch typ {
+	switch ev.Type {
 	case evStart:
-		c.log.nodeStart(t, n.id)
+		c.log.nodeStart(h.cause, t)
 	case evMessage:
-		if msg != nil {
-			c.log.msgDeliver(t, msg.From, msg.To, msg.Payload)
+		if ev.Msg != nil {
+			c.log.msgDeliver(h.cause, t, ev.Msg)
 		}
 	case evTick:
-		c.log.timerFire(t, n.id, timer)
+		c.log.timerFire(h.cause, t, ev.Timer)
 	}
-	c.applyActions(t, n, actions)
+	c.applyActions(h.cause, t, n, h.actions)
 }
 
 // applyActions carries out the actions recorded by a handler of node n at
 // time t. The sends of a Byzantine node go through the adversary first.
-func (c *committer) applyActions(t int64, n *Node, actions []Action) {
+func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 	from := n.id
 	// Events created by the node carry their position in the canonical order.
 	created := func(ev *event) *event {
@@ -134,7 +152,7 @@ func (c *committer) applyActions(t int64, n *Node, actions []Action) {
 			if a.Type == ActionSend {
 				modified := c.adversary.InterceptSend(from, a, neighbors, c.rng)
 				for _, ma := range modified {
-					c.log.byzantineSend(t, from, ma.SendTo, ma.Payload)
+					c.log.byzantineSend(cs, t, ma.SendTo, ma.Payload)
 				}
 				intercepted = append(intercepted, modified...)
 			} else {
@@ -149,26 +167,33 @@ func (c *committer) applyActions(t int64, n *Node, actions []Action) {
 
 		case ActionSend:
 			to := a.SendTo
-			c.log.msgSend(t, from, to, a.Payload)
+			n.sent++
+			id := MsgID{From: from, Seq: n.sent}
+			c.log.msgSend(cs, t, id, to, a.Payload)
 			if !c.topo.HasEdge(from, to) {
-				c.log.msgDropped(t, from, to, "not a neighbor")
+				c.log.msgDropped(cs, t, id, to, "not a neighbor")
 				continue
 			}
 			if c.failed[[2]NodeID{from, to}] {
-				c.log.msgDropped(t, from, to, "link failed")
+				c.log.msgDropped(cs, t, id, to, "link failed")
 				continue
 			}
+			if n.linkSent == nil {
+				n.linkSent = make(map[NodeID]int64)
+			}
+			n.linkSent[to]++
+			link := n.linkSent[to]
 			delay := c.delay.Delay(from, to, a.Payload)
 			if delay < 1 {
 				delay = 1
 			}
 			deliverAt := t + delay
-			msg := &Message{From: from, To: to, Payload: a.Payload}
+			msg := &Message{From: from, To: to, Payload: a.Payload, id: id}
 			if c.checkPayloads {
 				msg.fingerprint = payloadFingerprint(a.Payload)
 			}
 			c.schedule(created(&event{Time: deliverAt, Type: evMessage, NodeID: to, Msg: msg}))
-			c.log.msgScheduled(t, from, to, deliverAt, a.Payload)
+			c.log.msgScheduled(cs, t, id, to, link, deliverAt, a.Payload)
 
 		case ActionSetTimer:
 			delay := a.Delay
@@ -178,7 +203,7 @@ func (c *committer) applyActions(t int64, n *Node, actions []Action) {
 			fireAt := t + delay
 			c.schedule(created(&event{Time: fireAt, Type: evTick, NodeID: from,
 				RestartCount: n.restartCount, Timer: a.timer, TimerGen: a.timerGen}))
-			c.log.timerSet(t, from, a.timer, fireAt)
+			c.log.timerSet(cs, t, a.timer, fireAt)
 		}
 	}
 }

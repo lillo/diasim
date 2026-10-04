@@ -60,7 +60,6 @@ t=0    INFO  NODE_START     N3         node initialised
 t=0    INFO  NODE_START     N4         node initialised
 t=0    INFO  NODE_START     N5         node initialised
 t=0    INFO  NODE_START     N6         node initialised
-t=0    INFO  SIM_END        SIMULATOR  steps=276
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=1    INFO  MSG_DELIVER    N0         from=N1 payload=FLOOD_HELLO
 t=1    INFO  MSG_DELIVER    N3         from=N4 payload=FLOOD_HELLO
@@ -556,6 +555,7 @@ t=30   INFO  TIMER_FIRE     N0         timer=retry
 t=300  DEBUG MSG_SCHED      N0         to=N1 deliverAt=301 payload=FLOOD(x)
 t=300  DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
 t=300  DEBUG TIMER_SET      N0         fireAt=305 timer=retry
+t=300  INFO  SIM_END        SIMULATOR  steps=276
 t=300  INFO  TIMER_FIRE     N0         timer=retry
 t=300  WARN  MSG_DROP       N1         from=N0 reason=node crashed
 t=32   DEBUG MSG_SCHED      N3         to=N2 deliverAt=36 payload=FLOOD(x)

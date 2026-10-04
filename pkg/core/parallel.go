@@ -177,12 +177,17 @@ func (s *Simulator) runParallel() int {
 	wg.Wait()
 
 	// ── Collect step counts ───────────────────────────────────────────────
+	// The run ends at the time of the last event processed, as in the
+	// sequential engine.
 	for _, lp := range lps {
 		totalSteps.Add(int64(lp.stepCount))
+		if lp.clock > s.time {
+			s.time = lp.clock
+		}
 	}
 	s.steps = int(totalSteps.Load())
 
-	s.log.simEnd(0, s.steps)
+	s.log.simEnd(s.time, s.steps)
 	return s.steps
 }
 
