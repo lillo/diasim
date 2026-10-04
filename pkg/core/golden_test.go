@@ -15,7 +15,6 @@ import (
 	"diasim/examples/flooding"
 	"diasim/examples/flooding_naive"
 	"diasim/examples/raft"
-	"diasim/examples/raft_robust"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/outputs"
@@ -81,15 +80,18 @@ func goldenAlgorithms(ids []core.NodeID) map[string]core.Algorithm {
 		"bracha":         &bracha.Algorithm{Broadcaster: ids[0], Value: "x", F: 2},
 		"bully":          &bully.Algorithm{Initiator: ids[0], Values: values},
 		"raft":           &raft.Algorithm{Initiator: ids[0], Values: values},
-		"raft_robust":    &raft_robust.Algorithm{Initiator: ids[0], Values: values},
+		"raft_pvcq":      &raft.Algorithm{Initiator: ids[0], Values: values, PreVote: true, CheckQuorum: true},
 	}
 }
 
-var goldenOrder = []string{"flooding_naive", "flooding", "bracha", "bully", "raft", "raft_robust"}
+var goldenOrder = []string{"flooding_naive", "flooding", "bracha", "bully", "raft", "raft_pvcq"}
 
 func TestGolden(t *testing.T) {
 	for _, algo := range goldenOrder {
 		for _, topo := range []string{"ring", "mesh"} {
+			if topo == "ring" && !strings.HasPrefix(algo, "flooding") {
+				continue // Bracha, Bully and Raft assume a full mesh
+			}
 			for _, sc := range goldenScenarios {
 				for _, mode := range []core.ExecutionMode{core.ModeSequential, core.ModeParallel} {
 					name := fmt.Sprintf("%s_%s_%s_%s", algo, topo, sc.name, mode)
@@ -270,14 +272,9 @@ func TestOutputsMatchState(t *testing.T) {
 							}
 						case "bully":
 							checkSeq(t, id, commits, bully.Committed(sim, id))
-						case "raft":
+						case "raft", "raft_pvcq":
 							checkSeq(t, id, commits, raft.Committed(sim, id))
 							if l := raft.CurrentLeader(sim, id); l != "" && leaders[id] != l {
-								t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
-							}
-						case "raft_robust":
-							checkSeq(t, id, commits, raft_robust.Committed(sim, id))
-							if l := raft_robust.CurrentLeader(sim, id); l != "" && leaders[id] != l {
 								t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
 							}
 						}

@@ -114,6 +114,10 @@ type Simulator struct {
 }
 
 func New(cfg SimConfig) *Simulator {
+	if cfg.Replay != nil {
+		// The algorithms' random choices are part of the recorded run.
+		cfg.Seed, cfg.Replication = cfg.Replay.Seed, cfg.Replay.Replication
+	}
 	rs := newStreams(cfg.Seed, cfg.Replication)
 
 	if cfg.Delay == nil {
@@ -143,7 +147,7 @@ func New(cfg SimConfig) *Simulator {
 	if cfg.Replay != nil {
 		s.replay = &replayer{d: cfg.Replay}
 	}
-	s.log.run(s.runHeader())
+	s.log.run(s.runHeader(), cfg.Seed, cfg.Replication)
 
 	for _, id := range cfg.Nodes {
 		s.nodes[id] = newNode(id, cfg.Topology, nil)

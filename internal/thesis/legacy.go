@@ -8,7 +8,6 @@ import (
 	"diasim/examples/flooding"
 	"diasim/examples/flooding_naive"
 	"diasim/examples/raft"
-	"diasim/examples/raft_robust"
 	"diasim/pkg/core"
 )
 
@@ -88,10 +87,8 @@ func ElectionOutcome(sim *core.Simulator, algo string) ElectionResult {
 	switch algo {
 	case "bully":
 		leader = bully.LeaderID(sim, ids)
-	case "raft":
+	case "raft", "raft_pvcq":
 		leader = raft.LeaderID(sim, ids)
-	case "raft_robust":
-		leader = raft_robust.LeaderID(sim, ids)
 	}
 	r.LeaderElected = leader != ""
 	if leader != "" {
@@ -106,9 +103,6 @@ func ElectionOutcome(sim *core.Simulator, algo string) ElectionResult {
 		}
 	} else {
 		current := raft.CurrentLeader
-		if algo == "raft_robust" {
-			current = raft_robust.CurrentLeader
-		}
 		votes := map[core.NodeID]int{}
 		for _, id := range ids {
 			if !sim.IsCorrect(id) {
@@ -138,10 +132,8 @@ func ElectionOutcome(sim *core.Simulator, algo string) ElectionResult {
 		switch algo {
 		case "bully":
 			cv = bully.Committed(sim, id)
-		case "raft":
+		case "raft", "raft_pvcq":
 			cv = raft.Committed(sim, id)
-		case "raft_robust":
-			cv = raft_robust.Committed(sim, id)
 		}
 		if len(cv) < len(Values) {
 			continue

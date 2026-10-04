@@ -388,8 +388,10 @@ func (l *Logger) stopRequest(c cause, t int64) {
 	l.emit(Record{Time: t, Kind: KindStopRequest, Level: LevelInfo, Node: c.node, Event: c.event})
 }
 
-func (l *Logger) run(header string) {
-	l.emit(Record{Kind: KindRun, Level: LevelInfo, Text: header})
+// run records the run's header; Link and Count hold the seed and the
+// replication, which a replay reuses for the algorithms' own random choices.
+func (l *Logger) run(header string, seed int64, replication int) {
+	l.emit(Record{Kind: KindRun, Level: LevelInfo, Text: header, Link: seed, Count: int32(replication)})
 }
 
 func (l *Logger) schedule(ev *event) {

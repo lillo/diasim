@@ -10,7 +10,6 @@ import (
 	"diasim/examples/flooding"
 	"diasim/examples/flooding_naive"
 	"diasim/examples/raft"
-	"diasim/examples/raft_robust"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -28,16 +27,16 @@ func TestExamplesRespectPayloadIsolation(t *testing.T) {
 		"bracha":         &bracha.Algorithm{Broadcaster: ids[0], Value: "x", F: 2},
 		"bully":          &bully.Algorithm{Initiator: ids[0], Values: values},
 		"raft":           &raft.Algorithm{Initiator: ids[0], Values: values},
-		"raft_robust":    &raft_robust.Algorithm{Initiator: ids[0], Values: values},
+		"raft_pvcq":      &raft.Algorithm{Initiator: ids[0], Values: values, PreVote: true, CheckQuorum: true},
 	}
-	for _, name := range []string{"flooding_naive", "flooding", "bracha", "bully", "raft", "raft_robust"} {
+	for _, name := range []string{"flooding_naive", "flooding", "bracha", "bully", "raft", "raft_pvcq"} {
 		for _, mode := range bothModes {
 			for _, crash := range []bool{false, true} {
 				t.Run(fmt.Sprintf("%s/%s/crash=%v", name, mode, crash), func(t *testing.T) {
 					cfg := core.SimConfig{
 						Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algos[name],
 						Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
-						LogOutput: io.Discard, Mode: mode, MaxSteps: 20000,
+						LogOutput: io.Discard, Mode: mode, MaxSteps: 20000, MaxTime: 600,
 						CheckPayloadIsolation: true,
 					}
 					if crash {

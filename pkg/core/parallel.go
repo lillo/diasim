@@ -176,8 +176,8 @@ func (s *Simulator) runParallel() int {
 
 		// With stop conditions, a cycle processes one instant, after which
 		// the conditions are evaluated as in the sequential engine.
-		if s.stopChecks() && minNext < minLBTS {
-			minLBTS = minNext
+		if s.stopChecks() && minNext+1 < minLBTS {
+			minLBTS = minNext + 1 // process exactly the instant minNext
 		}
 
 		// Broadcast LBTS to all LPs.
@@ -264,6 +264,14 @@ func computeLookahead(dm DelayModel, topo TopologyReader, nodes []NodeID) map[[2
 			default:
 				la[key] = 1
 			}
+		}
+	}
+	// Delays are at least 1 (the commit phase clamps them), so is the
+	// lookahead; a lookahead of 0 would stop the engine, which processes
+	// only the events strictly below the LBTS.
+	for k, v := range la {
+		if v < 1 {
+			la[k] = 1
 		}
 	}
 	return la

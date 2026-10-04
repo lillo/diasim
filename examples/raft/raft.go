@@ -1,3 +1,34 @@
+// Package raft implements the Raft consensus algorithm as specified in
+// "In Search of an Understandable Consensus Algorithm (Extended Version)" by
+// D. Ongaro and J. Ousterhout (https://raft.github.io/): leader election and
+// log replication (Figure 2, §5), the no-op entry a new leader appends
+// (§8), and, as options, the Pre-Vote and CheckQuorum extensions that keep a
+// partitioned or rejoining server from disrupting the cluster (§9.6 of
+// Ongaro's dissertation, summarized on raft.github.io).
+//
+// Model and assumptions:
+//   - The cluster is fixed (Algorithm.Cluster, or the node and its
+//     neighbours, which requires a full mesh) and every server can send to
+//     every other.
+//   - currentTerm, votedFor and the log are on stable storage
+//     (core.NewStableKey): they survive a crash and the clean restart that
+//     follows. So is lastApplied, so that a restarted server does not apply
+//     (and output) its entries twice.
+//   - Messages may be delayed arbitrarily and reordered; requests and
+//     replies are messages, not remote procedure calls, so replies carry
+//     what the receiver needs to match them (the term, and the index a
+//     follower matched).
+//   - Election timeouts are random in [ElectionTimeout, 2·ElectionTimeout).
+//
+// One server, the Initiator, also acts as the client: it submits Values to
+// the leader it knows, and submits again, every RetryInterval, the values
+// not yet committed (a leader ignores values already in its log). Values
+// must be distinct and comparable as text.
+//
+// Outputs: outputs.Commit for every value applied to the state machine, in
+// log order (no-op entries are not output); outputs.Leader for the leader a
+// server recognises ("" when it does not know one, e.g. after a new term
+// starts); Elected (the term) when a server becomes leader.
 package raft
 
 import (
@@ -7,587 +38,674 @@ import (
 	"diasim/pkg/outputs"
 )
 
-// ── Timer intervals ──────────────────────────────────────────────────────────
+// Algorithm is a Raft server.
+type Algorithm struct {
+	// Cluster lists every server; empty means the node and its neighbours
+	// (correct only on a full mesh).
+	Cluster []core.NodeID
+	// Initiator is the server that submits Values on behalf of a client.
+	Initiator core.NodeID
+	Values    []any
 
-const (
-	electionBaseInterval = 15
-	electionJitter       = 2
-	replicationInterval  = 5
-)
+	// ElectionTimeout is the minimum election timeout (default 15); the
+	// timeout is drawn uniformly in [ElectionTimeout, 2·ElectionTimeout).
+	ElectionTimeout int64
+	// HeartbeatInterval is the period of the leader's AppendEntries
+	// (default 5); it must be well below ElectionTimeout.
+	HeartbeatInterval int64
+	// RetryInterval is the period of the client's resubmissions (default 20).
+	RetryInterval int64
 
-// ── Roles ────────────────────────────────────────────────────────────────────
-
-type role string
-
-const (
-	roleFollower  role = "follower"
-	roleCandidate role = "candidate"
-	roleLeader    role = "leader"
-)
-
-// ── Message types ────────────────────────────────────────────────────────────
-
-type msgKind string
-
-const (
-	kindVoteRequest  msgKind = "VOTE_REQ"
-	kindVoteResponse msgKind = "VOTE_RESP"
-	kindLogRequest   msgKind = "LOG_REQ"
-	kindLogResponse  msgKind = "LOG_RESP"
-	kindForward      msgKind = "FORWARD"
-)
-
-type Msg struct {
-	Kind msgKind
-
-	CandidateID core.NodeID
-	CTerm       int64
-	CLogLength  int
-	CLogTerm    int64
-
-	VoterID core.NodeID
-	VTerm   int64
-	Granted bool
-
-	LeaderID     core.NodeID
-	LTerm        int64
-	PrefixLen    int
-	PrefixTerm   int64
-	LeaderCommit int
-	Suffix       []LogEntry
-
-	FollowerID core.NodeID
-	FTerm      int64
-	Ack        int
-	Success    bool
-
-	ForwardValue any
+	// PreVote: a server whose election timeout fires first asks a majority
+	// whether it could win (without changing any term), and starts an
+	// election only if they agree; a server that has heard from a leader
+	// within the minimum election timeout refuses (pre-)votes.
+	PreVote bool
+	// CheckQuorum: a leader that has not heard from a majority within an
+	// election timeout steps down; servers also refuse votes while they
+	// hear from a leader, as with PreVote.
+	CheckQuorum bool
 }
 
-func (m Msg) String() string {
-	switch m.Kind {
-	case kindVoteRequest:
-		return fmt.Sprintf("VoteReq(cand=%s,term=%d)", m.CandidateID, m.CTerm)
-	case kindVoteResponse:
-		return fmt.Sprintf("VoteResp(voter=%s,term=%d,ok=%v)", m.VoterID, m.VTerm, m.Granted)
-	case kindLogRequest:
-		return fmt.Sprintf("LogReq(leader=%s,term=%d,pfx=%d,sfx=%d)", m.LeaderID, m.LTerm, m.PrefixLen, len(m.Suffix))
-	case kindLogResponse:
-		return fmt.Sprintf("LogResp(follower=%s,term=%d,ack=%d,ok=%v)", m.FollowerID, m.FTerm, m.Ack, m.Success)
-	case kindForward:
-		return fmt.Sprintf("Forward(val=%v)", m.ForwardValue)
-	default:
-		return fmt.Sprintf("RaftMsg(%s)", m.Kind)
+func (a *Algorithm) electionTimeout() int64 {
+	if a.ElectionTimeout > 0 {
+		return a.ElectionTimeout
 	}
+	return 15
 }
 
-type LogEntry struct {
+func (a *Algorithm) heartbeatInterval() int64 {
+	if a.HeartbeatInterval > 0 {
+		return a.HeartbeatInterval
+	}
+	return 5
+}
+
+func (a *Algorithm) retryInterval() int64 {
+	if a.RetryInterval > 0 {
+		return a.RetryInterval
+	}
+	return 20
+}
+
+// ── Messages (Figure 2) ──────────────────────────────────────────────────────
+
+// Entry is a log entry. A no-op entry carries no value.
+type Entry struct {
 	Term  int64
 	Value any
+	NoOp  bool
 }
 
-// ── State keys ───────────────────────────────────────────────────────────────
+// RequestVote asks for a vote; with PreVote set it only asks whether the
+// vote would be granted for Term, without changing anyone's term.
+type RequestVote struct {
+	Term         int64
+	Candidate    core.NodeID
+	LastLogIndex int
+	LastLogTerm  int64
+	PreVote      bool
+}
 
-var (
-	sCurrentTerm = core.NewKey[int64]("raft_currentTerm")
-	sVotedFor    = core.NewKey[core.NodeID]("raft_votedFor")
-	sCurrentRole = core.NewKey[role]("raft_currentRole")
-	// sCurrentLeader: l'ID del leader che il nodo riconosce nel term corrente.
-	sCurrentLeader   = core.NewKey[core.NodeID]("raft_currentLeader")
-	sVotesReceived   = core.NewKeyWith("raft_votesReceived", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
-	sLog             = core.NewKey[[]LogEntry]("raft_log")
-	sCommitLength    = core.NewKey[int]("raft_commitLength")
-	sSentLength      = core.NewKeyWith("raft_sentLength", func() map[core.NodeID]int { return map[core.NodeID]int{} })
-	sAckedLength     = core.NewKeyWith("raft_ackedLength", func() map[core.NodeID]int { return map[core.NodeID]int{} })
-	sNodeIndex       = core.NewKey[int]("raft_nodeIndex")
-	sDelivered       = core.NewKey[[]any]("raft_delivered")
-	sAllNodes        = core.NewKey[[]core.NodeID]("raft_allNodes")
-	sLastKnownLeader = core.NewKey[core.NodeID]("raft_lastKnownLeader")
+// RequestVoteReply answers a RequestVote.
+type RequestVoteReply struct {
+	Term        int64
+	VoteGranted bool
+	PreVote     bool
+}
+
+// AppendEntries replicates entries (none for a heartbeat).
+type AppendEntries struct {
+	Term         int64
+	Leader       core.NodeID
+	PrevLogIndex int
+	PrevLogTerm  int64
+	Entries      []Entry
+	LeaderCommit int
+}
+
+// AppendEntriesReply answers an AppendEntries. On success Match is the
+// index of the last entry the follower now shares with the leader; on
+// failure it is a hint for the next attempt (the follower's log length).
+type AppendEntriesReply struct {
+	Term    int64
+	Success bool
+	Match   int
+}
+
+// ClientRequest submits a value to the leader.
+type ClientRequest struct{ Value any }
+
+func (m RequestVote) String() string {
+	kind := "RequestVote"
+	if m.PreVote {
+		kind = "PreVote"
+	}
+	return fmt.Sprintf("%s(term=%d,cand=%s,last=%d@%d)", kind, m.Term, m.Candidate, m.LastLogIndex, m.LastLogTerm)
+}
+
+func (m RequestVoteReply) String() string {
+	kind := "Vote"
+	if m.PreVote {
+		kind = "PreVoteReply"
+	}
+	return fmt.Sprintf("%s(term=%d,granted=%v)", kind, m.Term, m.VoteGranted)
+}
+
+func (m AppendEntries) String() string {
+	return fmt.Sprintf("AppendEntries(term=%d,leader=%s,prev=%d@%d,n=%d,commit=%d)",
+		m.Term, m.Leader, m.PrevLogIndex, m.PrevLogTerm, len(m.Entries), m.LeaderCommit)
+}
+
+func (m AppendEntriesReply) String() string {
+	return fmt.Sprintf("AppendEntriesReply(term=%d,ok=%v,match=%d)", m.Term, m.Success, m.Match)
+}
+
+func (m ClientRequest) String() string { return fmt.Sprintf("ClientRequest(%v)", m.Value) }
+
+// ── State ────────────────────────────────────────────────────────────────────
+
+type role int
+
+const (
+	follower role = iota
+	candidate
+	leader
 )
 
-// ── Timers ───────────────────────────────────────────────────────────────────
-
 var (
-	// election fires when a follower or candidate has heard from no leader
-	// for its election timeout.
-	election = core.NewTimer("election")
-	// heartbeat fires every replicationInterval on the leader.
+	// Persistent state on all servers (Figure 2), on stable storage.
+	currentTerm = core.NewStableKey[int64]("raft_currentTerm")
+	votedFor    = core.NewStableKey[core.NodeID]("raft_votedFor")
+	log         = core.NewStableKeyWith("raft_log", func() []Entry { return nil })
+	// lastApplied is volatile in the paper; here the state machine is the
+	// output stream, which is durable, so lastApplied is too.
+	lastApplied = core.NewStableKey[int]("raft_lastApplied")
+
+	// Volatile state on all servers.
+	commitIndex = core.NewKey[int]("raft_commitIndex")
+	roleOf      = core.NewKey[role]("raft_role")
+	leaderID    = core.NewKey[core.NodeID]("raft_leader")
+	// heardAt is when the server last heard from a current leader (votes
+	// are refused within the minimum election timeout, with PreVote or
+	// CheckQuorum).
+	heardAt = core.NewKey[int64]("raft_heardAt")
+	votes   = core.NewKeyWith("raft_votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+
+	// Volatile state on leaders.
+	nextIndex  = core.NewKeyWith("raft_nextIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
+	matchIndex = core.NewKeyWith("raft_matchIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
+	acked      = core.NewKeyWith("raft_acked", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+)
+
+// Timers.
+var (
+	election  = core.NewTimer("election")
 	heartbeat = core.NewTimer("heartbeat")
+	quorum    = core.NewTimer("checkQuorum")
+	retry     = core.NewTimer("clientRetry")
 )
 
-// ── Algorithm ────────────────────────────────────────────────────────────────
+// Elected is output by a server when it becomes leader, with its term.
+var Elected = core.NewOutput[int64]("raft_elected", core.Current)
 
-type Algorithm struct {
-	Values    []any
-	Initiator core.NodeID
+// ── Helpers ──────────────────────────────────────────────────────────────────
+
+func (a *Algorithm) cluster(n *core.Node) []core.NodeID {
+	if len(a.Cluster) > 0 {
+		return a.Cluster
+	}
+	return append([]core.NodeID{n.ID()}, n.Neighbors()...)
 }
 
-func (a *Algorithm) OnStart(n *core.Node) {
-	neighbors := n.Neighbors()
-	allNodes := append([]core.NodeID{n.ID()}, neighbors...)
+// majority is the size of a strict majority of the cluster.
+func (a *Algorithm) majority(n *core.Node) int { return len(a.cluster(n))/2 + 1 }
 
-	nodeIndex := 0
-	for _, nb := range neighbors {
-		if nb < n.ID() {
-			nodeIndex++
+func (a *Algorithm) others(n *core.Node) []core.NodeID {
+	var out []core.NodeID
+	for _, id := range a.cluster(n) {
+		if id != n.ID() {
+			out = append(out, id)
 		}
 	}
+	return out
+}
 
-	sCurrentTerm.Set(n, 0)
-	sVotedFor.Set(n, "")
-	sCurrentRole.Set(n, roleFollower)
-	sCurrentLeader.Set(n, "")
-	sVotesReceived.Set(n, map[core.NodeID]bool{})
-	sLog.Set(n, []LogEntry{})
-	sCommitLength.Set(n, 0)
-	sSentLength.Set(n, make(map[core.NodeID]int))
-	sAckedLength.Set(n, make(map[core.NodeID]int))
-	sNodeIndex.Set(n, nodeIndex)
-	sDelivered.Set(n, []any{})
-	sAllNodes.Set(n, allNodes)
-	sLastKnownLeader.Set(n, "") // FIX #3
+func lastIndexTerm(n *core.Node) (int, int64) {
+	l := log.Get(n)
+	if len(l) == 0 {
+		return 0, 0
+	}
+	return len(l), l[len(l)-1].Term
+}
 
-	election.Start(n, a.electionTimeout(n))
+// termAt is the term of the entry at (1-based) index i, 0 for i = 0.
+func termAt(l []Entry, i int) int64 {
+	if i <= 0 || i > len(l) {
+		return 0
+	}
+	return l[i-1].Term
+}
+
+func (a *Algorithm) resetElectionTimer(n *core.Node) {
+	t := a.electionTimeout()
+	election.Start(n, t+n.Rand().Int63n(t))
+}
+
+func setLeader(n *core.Node, id core.NodeID) {
+	if leaderID.Get(n) != id {
+		leaderID.Set(n, id)
+		outputs.Leader.Emit(n, id)
+	}
+}
+
+// stepDown moves the server to term (if higher) as a follower.
+func (a *Algorithm) stepDown(n *core.Node, term int64) {
+	if term > currentTerm.Get(n) {
+		currentTerm.Set(n, term)
+		votedFor.Set(n, "")
+		setLeader(n, "")
+	}
+	if roleOf.Get(n) != follower {
+		roleOf.Set(n, follower)
+		heartbeat.Stop(n)
+		quorum.Stop(n)
+		a.resetElectionTimer(n)
+	}
+}
+
+// heardRecently: the server heard from a current leader within the minimum
+// election timeout (leader stickiness, with PreVote or CheckQuorum).
+func (a *Algorithm) heardRecently(n *core.Node) bool {
+	if !a.PreVote && !a.CheckQuorum {
+		return false
+	}
+	if roleOf.Get(n) == leader {
+		return true
+	}
+	return leaderID.Get(n) != "" && n.Now()-heardAt.Get(n) < a.electionTimeout()
+}
+
+// ── Handlers ─────────────────────────────────────────────────────────────────
+
+func (a *Algorithm) OnStart(n *core.Node) {
+	roleOf.Set(n, follower)
+	commitIndex.Set(n, lastApplied.Get(n))
+	leaderID.Set(n, "")
+	a.resetElectionTimer(n)
+	if n.ID() == a.Initiator && len(a.Values) > 0 {
+		retry.Every(n, a.retryInterval())
+	}
 }
 
 func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
-	payload, ok := msg.Payload.(Msg)
-	if !ok {
-		return
-	}
-
-	switch payload.Kind {
-	case kindVoteRequest:
-		a.handleVoteRequest(n, payload)
-	case kindVoteResponse:
-		a.handleVoteResponse(n, payload)
-	case kindLogRequest:
-		a.handleLogRequest(n, payload)
-	case kindLogResponse:
-		a.handleLogResponse(n, payload)
-	case kindForward:
-		a.handleForward(n, payload)
+	switch m := msg.Payload.(type) {
+	case RequestVote:
+		a.onRequestVote(n, msg.From, m)
+	case RequestVoteReply:
+		a.onRequestVoteReply(n, msg.From, m)
+	case AppendEntries:
+		a.onAppendEntries(n, msg.From, m)
+	case AppendEntriesReply:
+		a.onAppendEntriesReply(n, msg.From, m)
+	case ClientRequest:
+		a.onClientRequest(n, m.Value)
 	}
 }
 
 func (a *Algorithm) OnTick(n *core.Node) {
-	if a.isDone(n) {
-		heartbeat.Stop(n)
-		election.Stop(n)
-		n.RequestStop()
-		return
-	}
-
 	switch {
-	case heartbeat.Fired(n):
-		for _, nb := range n.Neighbors() {
-			a.replicateLog(n, nb)
-		}
 	case election.Fired(n):
-		a.handleElectionTimeout(n)
+		if a.PreVote {
+			a.startPreVote(n)
+		} else {
+			a.startElection(n)
+		}
+	case heartbeat.Fired(n):
+		a.broadcastAppendEntries(n)
+	case quorum.Fired(n):
+		a.checkQuorum(n)
+	case retry.Fired(n):
+		a.submit(n)
 	}
 }
 
-// ── Election timeout ─────────────────────────────────────────────────────────
+// ── Election (§5.2) ──────────────────────────────────────────────────────────
 
-func (a *Algorithm) handleElectionTimeout(n *core.Node) {
-	if sCurrentRole.Get(n) == roleLeader {
-		a.resetElectionTimer(n)
-		return
-	}
-
-	currentTerm := sCurrentTerm.Get(n)
-	currentTerm++
-	sCurrentTerm.Set(n, currentTerm)
-	sCurrentRole.Set(n, roleCandidate)
-	sVotedFor.Set(n, n.ID())
-	sVotesReceived.Set(n, map[core.NodeID]bool{n.ID(): true})
-
-	log := sLog.Get(n)
-	lastTerm := int64(0)
-	if len(log) > 0 {
-		lastTerm = log[len(log)-1].Term
-	}
-
-	n.Broadcast(Msg{
-		Kind:        kindVoteRequest,
-		CandidateID: n.ID(),
-		CTerm:       currentTerm,
-		CLogLength:  len(log),
-		CLogTerm:    lastTerm,
-	})
-
+// startPreVote asks whether an election for the next term could be won.
+func (a *Algorithm) startPreVote(n *core.Node) {
+	roleOf.Set(n, follower)
+	votes.Set(n, map[core.NodeID]bool{n.ID(): true})
+	idx, term := lastIndexTerm(n)
 	a.resetElectionTimer(n)
+	n.Multicast(RequestVote{Term: currentTerm.Get(n) + 1, Candidate: n.ID(),
+		LastLogIndex: idx, LastLogTerm: term, PreVote: true}, a.others(n)...)
+	a.maybeWin(n, true)
 }
 
-// ── VoteRequest ──────────────────────────────────────────────────────────────
+// startElection: increment currentTerm, vote for self, reset the election
+// timer, send RequestVote to all other servers.
+func (a *Algorithm) startElection(n *core.Node) {
+	currentTerm.Set(n, currentTerm.Get(n)+1)
+	votedFor.Set(n, n.ID())
+	roleOf.Set(n, candidate)
+	setLeader(n, "")
+	votes.Set(n, map[core.NodeID]bool{n.ID(): true})
+	a.resetElectionTimer(n)
+	idx, term := lastIndexTerm(n)
+	n.Multicast(RequestVote{Term: currentTerm.Get(n), Candidate: n.ID(),
+		LastLogIndex: idx, LastLogTerm: term}, a.others(n)...)
+	a.maybeWin(n, false)
+}
 
-func (a *Algorithm) handleVoteRequest(n *core.Node, msg Msg) {
-	currentTerm := sCurrentTerm.Get(n)
+// upToDate: the candidate's log is at least as up-to-date as ours (§5.4.1).
+func upToDate(n *core.Node, lastIndex int, lastTerm int64) bool {
+	myIndex, myTerm := lastIndexTerm(n)
+	return lastTerm > myTerm || (lastTerm == myTerm && lastIndex >= myIndex)
+}
 
-	if msg.CTerm > currentTerm {
-		currentTerm = msg.CTerm
-		sCurrentTerm.Set(n, currentTerm)
-		sCurrentRole.Set(n, roleFollower)
-		sVotedFor.Set(n, "")
-		a.resetElectionTimer(n)
+func (a *Algorithm) onRequestVote(n *core.Node, from core.NodeID, m RequestVote) {
+	if m.PreVote {
+		// Granted if the term would be current, the log is up to date, and
+		// we have not heard from a leader recently. Nothing changes here.
+		ok := m.Term > currentTerm.Get(n) && upToDate(n, m.LastLogIndex, m.LastLogTerm) && !a.heardRecently(n)
+		n.Send(from, RequestVoteReply{Term: m.Term, VoteGranted: ok, PreVote: true})
+		return
 	}
-
-	log := sLog.Get(n)
-	lastTerm := int64(0)
-	if len(log) > 0 {
-		lastTerm = log[len(log)-1].Term
+	if a.heardRecently(n) && m.Term > currentTerm.Get(n) {
+		// Leader stickiness: neither update the term nor vote.
+		return
 	}
-
-	logOk := msg.CLogTerm > lastTerm ||
-		(msg.CLogTerm == lastTerm && msg.CLogLength >= len(log))
-
-	votedFor := sVotedFor.Get(n)
+	if m.Term > currentTerm.Get(n) {
+		a.stepDown(n, m.Term)
+	}
 	granted := false
-	if msg.CTerm == currentTerm && logOk && (votedFor == "" || votedFor == msg.CandidateID) {
-		sVotedFor.Set(n, msg.CandidateID)
-		granted = true
-		a.resetElectionTimer(n)
-	}
-
-	n.Send(msg.CandidateID, Msg{
-		Kind:    kindVoteResponse,
-		VoterID: n.ID(),
-		VTerm:   currentTerm,
-		Granted: granted,
-	})
-}
-
-// ── VoteResponse ─────────────────────────────────────────────────────────────
-
-func (a *Algorithm) handleVoteResponse(n *core.Node, msg Msg) {
-	currentTerm := sCurrentTerm.Get(n)
-	if sCurrentRole.Get(n) == roleCandidate && msg.VTerm == currentTerm && msg.Granted {
-		votes := sVotesReceived.Get(n)
-		votes[msg.VoterID] = true
-
-		allNodes := sAllNodes.Get(n)
-		majority := (len(allNodes) + 1) / 2
-		if len(votes) >= majority {
-			sCurrentRole.Set(n, roleLeader)
-			becomeLeaderTimers(n)
-			setLeader(n, n.ID())
-
-			log := sLog.Get(n)
-			sentLength := make(map[core.NodeID]int)
-			ackedLength := make(map[core.NodeID]int)
-			for _, nb := range n.Neighbors() {
-				sentLength[nb] = len(log)
-				ackedLength[nb] = 0
-			}
-			ackedLength[n.ID()] = len(log)
-			sSentLength.Set(n, sentLength)
-			sAckedLength.Set(n, ackedLength)
-
-			a.injectValues(n)
-
-			for _, nb := range n.Neighbors() {
-				a.replicateLog(n, nb)
-			}
+	if m.Term == currentTerm.Get(n) {
+		v := votedFor.Get(n)
+		if (v == "" || v == m.Candidate) && upToDate(n, m.LastLogIndex, m.LastLogTerm) {
+			votedFor.Set(n, m.Candidate)
+			granted = true
+			a.resetElectionTimer(n)
 		}
-	} else if msg.VTerm > currentTerm {
-		sCurrentTerm.Set(n, msg.VTerm)
-		sCurrentRole.Set(n, roleFollower)
-		sVotedFor.Set(n, "")
-		a.resetElectionTimer(n)
 	}
+	n.Send(from, RequestVoteReply{Term: currentTerm.Get(n), VoteGranted: granted})
 }
 
-// ── Broadcast / Forward ──────────────────────────────────────────────────────
-
-func (a *Algorithm) handleForward(n *core.Node, msg Msg) {
-	if sCurrentRole.Get(n) != roleLeader {
+func (a *Algorithm) onRequestVoteReply(n *core.Node, from core.NodeID, m RequestVoteReply) {
+	if m.PreVote {
+		if roleOf.Get(n) == follower && m.Term == currentTerm.Get(n)+1 && m.VoteGranted {
+			votes.Get(n)[from] = true
+			a.maybeWin(n, true)
+		}
 		return
 	}
-	// Dedup: controlla se il valore è già presente nel log.
-	log := sLog.Get(n)
-	for _, entry := range log {
-		if entry.Value == msg.ForwardValue {
-			return
-		}
-	}
-	a.appendAndReplicate(n, msg.ForwardValue)
-}
-
-func (a *Algorithm) appendAndReplicate(n *core.Node, value any) {
-	currentTerm := sCurrentTerm.Get(n)
-	log := sLog.Get(n)
-	log = append(log, LogEntry{Term: currentTerm, Value: value})
-	sLog.Set(n, log)
-
-	sAckedLength.Get(n)[n.ID()] = len(log)
-
-	for _, nb := range n.Neighbors() {
-		a.replicateLog(n, nb)
-	}
-}
-
-// injectValues: chiamato quando l'initiator vince l'elezione e diventa leader.
-// Aggiunge al log i valori non ancora presenti (dedup per evitare duplicati
-// nel caso in cui l'initiator avesse già fatto forward in un term precedente).
-func (a *Algorithm) injectValues(n *core.Node) {
-	if n.ID() != a.Initiator {
+	if m.Term > currentTerm.Get(n) {
+		a.stepDown(n, m.Term)
 		return
 	}
-	// Segna il leader corrente come noto, così handleLogRequest non rimanderà
-	// i valori a sé stessi se l'initiator riceverà un proprio LOG_REQ.
-	sLastKnownLeader.Set(n, n.ID())
-
-	// Dedup: aggiungi solo i valori non ancora nel log.
-	log := sLog.Get(n)
-	existing := make(map[interface{}]bool, len(log))
-	for _, entry := range log {
-		existing[entry.Value] = true
+	if roleOf.Get(n) == candidate && m.Term == currentTerm.Get(n) && m.VoteGranted {
+		votes.Get(n)[from] = true
+		a.maybeWin(n, false)
 	}
-	for _, v := range a.Values {
-		if !existing[v] {
-			a.appendAndReplicate(n, v)
+}
+
+// maybeWin: a majority of (pre-)votes starts the election or makes the
+// candidate leader.
+func (a *Algorithm) maybeWin(n *core.Node, pre bool) {
+	if len(votes.Get(n)) < a.majority(n) {
+		return
+	}
+	if pre {
+		a.startElection(n)
+		return
+	}
+	if roleOf.Get(n) == candidate {
+		a.becomeLeader(n)
+	}
+}
+
+// becomeLeader: initialize nextIndex and matchIndex, append a no-op entry
+// of the new term (§8: entries of earlier terms are committed only through
+// one of the current term), send AppendEntries to everyone.
+func (a *Algorithm) becomeLeader(n *core.Node) {
+	roleOf.Set(n, leader)
+	setLeader(n, n.ID())
+	Elected.Emit(n, currentTerm.Get(n))
+	election.Stop(n)
+	log.Set(n, append(log.Get(n), Entry{Term: currentTerm.Get(n), NoOp: true}))
+	last, _ := lastIndexTerm(n)
+	next, match := map[core.NodeID]int{}, map[core.NodeID]int{}
+	for _, id := range a.others(n) {
+		next[id] = last
+		match[id] = 0
+	}
+	nextIndex.Set(n, next)
+	matchIndex.Set(n, match)
+	acked.Set(n, map[core.NodeID]bool{})
+	a.broadcastAppendEntries(n)
+	heartbeat.Every(n, a.heartbeatInterval())
+	if a.CheckQuorum {
+		quorum.Every(n, a.electionTimeout())
+	}
+	a.advanceCommit(n) // a cluster of one commits at once
+}
+
+// checkQuorum: a leader that has not heard from a majority since the last
+// check steps down.
+func (a *Algorithm) checkQuorum(n *core.Node) {
+	if roleOf.Get(n) != leader {
+		quorum.Stop(n)
+		return
+	}
+	if len(acked.Get(n))+1 < a.majority(n) {
+		a.stepDown(n, currentTerm.Get(n))
+		setLeader(n, "")
+		return
+	}
+	acked.Set(n, map[core.NodeID]bool{})
+}
+
+// ── Log replication (§5.3) ───────────────────────────────────────────────────
+
+func (a *Algorithm) broadcastAppendEntries(n *core.Node) {
+	if roleOf.Get(n) != leader {
+		heartbeat.Stop(n)
+		return
+	}
+	for _, id := range a.others(n) {
+		a.sendAppendEntries(n, id)
+	}
+}
+
+func (a *Algorithm) sendAppendEntries(n *core.Node, to core.NodeID) {
+	l := log.Get(n)
+	next := nextIndex.Get(n)[to]
+	if next < 1 {
+		next = 1
+	}
+	prev := next - 1
+	entries := append([]Entry(nil), l[prev:]...)
+	n.Send(to, AppendEntries{Term: currentTerm.Get(n), Leader: n.ID(), PrevLogIndex: prev,
+		PrevLogTerm: termAt(l, prev), Entries: entries, LeaderCommit: commitIndex.Get(n)})
+}
+
+func (a *Algorithm) onAppendEntries(n *core.Node, from core.NodeID, m AppendEntries) {
+	if m.Term < currentTerm.Get(n) {
+		n.Send(from, AppendEntriesReply{Term: currentTerm.Get(n), Success: false})
+		return
+	}
+	// A current leader: become (or stay) its follower.
+	a.stepDown(n, m.Term)
+	a.resetElectionTimer(n)
+	setLeader(n, m.Leader)
+	heardAt.Set(n, n.Now())
+
+	l := log.Get(n)
+	if m.PrevLogIndex > len(l) || termAt(l, m.PrevLogIndex) != m.PrevLogTerm {
+		// The log does not contain an entry at PrevLogIndex with
+		// PrevLogTerm: hint where to retry.
+		hint := len(l)
+		if m.PrevLogIndex-1 < hint {
+			hint = m.PrevLogIndex - 1
 		}
+		n.Send(from, AppendEntriesReply{Term: currentTerm.Get(n), Success: false, Match: hint})
+		return
 	}
-}
-
-// ── ReplicateLog ─────────────────────────────────────────────────────────────
-
-func (a *Algorithm) replicateLog(n *core.Node, followerID core.NodeID) {
-	log := sLog.Get(n)
-	sentLength := sSentLength.Get(n)
-	prefixLen := sentLength[followerID]
-	if prefixLen > len(log) {
-		prefixLen = len(log)
-	}
-
-	suffix := make([]LogEntry, len(log)-prefixLen)
-	copy(suffix, log[prefixLen:])
-
-	prefixTerm := int64(0)
-	if prefixLen > 0 {
-		prefixTerm = log[prefixLen-1].Term
-	}
-
-	n.Send(followerID, Msg{
-		Kind:         kindLogRequest,
-		LeaderID:     n.ID(),
-		LTerm:        sCurrentTerm.Get(n),
-		PrefixLen:    prefixLen,
-		PrefixTerm:   prefixTerm,
-		LeaderCommit: sCommitLength.Get(n),
-		Suffix:       suffix,
-	})
-}
-
-// ── LogRequest ───────────────────────────────────────────────────────────────
-
-// FIX #3 (parte follower): l'initiator riinvia i valori non committati ogni
-// volta che scopre un leader diverso dall'ultimo a cui ha già fatto forward.
-func (a *Algorithm) handleLogRequest(n *core.Node, msg Msg) {
-	currentTerm := sCurrentTerm.Get(n)
-
-	if msg.LTerm > currentTerm {
-		currentTerm = msg.LTerm
-		sCurrentTerm.Set(n, currentTerm)
-		sVotedFor.Set(n, "")
-		a.resetElectionTimer(n)
-	}
-
-	if msg.LTerm == currentTerm {
-		sCurrentRole.Set(n, roleFollower)
-		setLeader(n, msg.LeaderID)
-		a.resetElectionTimer(n)
-
-		// FIX #3: usa sLastKnownLeader invece del flag booleano sValuesInjected.
-		// Se il nodo initiator rileva un cambio di leader, rispedisce i valori
-		// non ancora committati. La dedup in handleForward impedisce duplicati.
-		if n.ID() == a.Initiator {
-			lastLeader := sLastKnownLeader.Get(n)
-			if lastLeader != msg.LeaderID {
-				sLastKnownLeader.Set(n, msg.LeaderID)
-				commitLength := sCommitLength.Get(n)
-				if commitLength < len(a.Values) {
-					for _, v := range a.Values[commitLength:] {
-						n.Send(msg.LeaderID, Msg{Kind: kindForward, ForwardValue: v})
-					}
-				}
+	// Delete a conflicting entry and all that follow it; append the new
+	// entries not already in the log.
+	changed := false
+	for i, e := range m.Entries {
+		idx := m.PrevLogIndex + 1 + i
+		if idx <= len(l) {
+			if l[idx-1].Term == e.Term {
+				continue
 			}
+			l = append([]Entry(nil), l[:idx-1]...)
+			changed = true
+		}
+		l = append(l, e)
+		changed = true
+	}
+	if changed {
+		log.Set(n, l)
+	}
+	match := m.PrevLogIndex + len(m.Entries)
+	if m.LeaderCommit > commitIndex.Get(n) {
+		c := m.LeaderCommit
+		if match < c {
+			c = match
+		}
+		if c > commitIndex.Get(n) {
+			commitIndex.Set(n, c)
+			apply(n)
 		}
 	}
-
-	log := sLog.Get(n)
-	logOk := len(log) >= msg.PrefixLen &&
-		(msg.PrefixLen == 0 || log[msg.PrefixLen-1].Term == msg.PrefixTerm)
-
-	if msg.LTerm == currentTerm && logOk {
-		a.appendEntries(n, msg.PrefixLen, msg.LeaderCommit, msg.Suffix)
-		ack := msg.PrefixLen + len(msg.Suffix)
-		n.Send(msg.LeaderID, Msg{
-			Kind:       kindLogResponse,
-			FollowerID: n.ID(),
-			FTerm:      currentTerm,
-			Ack:        ack,
-			Success:    true,
-		})
-	} else {
-		n.Send(msg.LeaderID, Msg{
-			Kind:       kindLogResponse,
-			FollowerID: n.ID(),
-			FTerm:      currentTerm,
-			Ack:        0,
-			Success:    false,
-		})
-	}
+	n.Send(from, AppendEntriesReply{Term: currentTerm.Get(n), Success: true, Match: match})
 }
 
-// ── AppendEntries ────────────────────────────────────────────────────────────
-
-func (a *Algorithm) appendEntries(n *core.Node, prefixLen, leaderCommit int, suffix []LogEntry) {
-	log := sLog.Get(n)
-
-	if len(suffix) > 0 && len(log) > prefixLen {
-		index := min(len(log), prefixLen+len(suffix)) - 1
-		if log[index].Term != suffix[index-prefixLen].Term {
-			log = log[:prefixLen]
-		}
+func (a *Algorithm) onAppendEntriesReply(n *core.Node, from core.NodeID, m AppendEntriesReply) {
+	if m.Term > currentTerm.Get(n) {
+		a.stepDown(n, m.Term)
+		return
 	}
-
-	if prefixLen+len(suffix) > len(log) {
-		for i := len(log) - prefixLen; i < len(suffix); i++ {
-			log = append(log, suffix[i])
-		}
+	if roleOf.Get(n) != leader || m.Term != currentTerm.Get(n) {
+		return
 	}
-	sLog.Set(n, log)
-
-	commitLength := sCommitLength.Get(n)
-	if leaderCommit > commitLength {
-		delivered := sDelivered.Get(n)
-		for i := commitLength; i < leaderCommit && i < len(log); i++ {
-			delivered = append(delivered, log[i].Value)
-			outputs.Commit.Emit(n, log[i].Value)
+	acked.Get(n)[from] = true
+	if m.Success {
+		if m.Match > matchIndex.Get(n)[from] {
+			matchIndex.Get(n)[from] = m.Match
 		}
-		sDelivered.Set(n, delivered)
-		sCommitLength.Set(n, leaderCommit)
+		if m.Match+1 > nextIndex.Get(n)[from] {
+			nextIndex.Get(n)[from] = m.Match + 1
+		}
+		a.advanceCommit(n)
+		return
 	}
+	// Decrement nextIndex (at most to the follower's hint) and retry.
+	next := nextIndex.Get(n)[from] - 1
+	if m.Match+1 < next {
+		next = m.Match + 1
+	}
+	if next < 1 {
+		next = 1
+	}
+	nextIndex.Get(n)[from] = next
+	a.sendAppendEntries(n, from)
 }
 
-// ── LogResponse ──────────────────────────────────────────────────────────────
-
-func (a *Algorithm) handleLogResponse(n *core.Node, msg Msg) {
-	currentTerm := sCurrentTerm.Get(n)
-
-	if msg.FTerm == currentTerm && sCurrentRole.Get(n) == roleLeader {
-		if msg.Success && msg.Ack >= sAckedLength.Get(n)[msg.FollowerID] {
-			sSentLength.Get(n)[msg.FollowerID] = msg.Ack
-			sAckedLength.Get(n)[msg.FollowerID] = msg.Ack
-			a.commitLogEntries(n)
-		} else if sSentLength.Get(n)[msg.FollowerID] > 0 {
-			sSentLength.Get(n)[msg.FollowerID]--
-			a.replicateLog(n, msg.FollowerID)
+// advanceCommit: commitIndex = N for the largest N such that a majority has
+// matchIndex >= N and log[N].term == currentTerm (§5.3, §5.4.2).
+func (a *Algorithm) advanceCommit(n *core.Node) {
+	l := log.Get(n)
+	for idx := len(l); idx > commitIndex.Get(n); idx-- {
+		if l[idx-1].Term != currentTerm.Get(n) {
+			break
 		}
-	} else if msg.FTerm > currentTerm {
-		sCurrentTerm.Set(n, msg.FTerm)
-		sCurrentRole.Set(n, roleFollower)
-		sVotedFor.Set(n, "")
-		a.resetElectionTimer(n)
-	}
-}
-
-// ── CommitLogEntries ─────────────────────────────────────────────────────────
-
-func (a *Algorithm) commitLogEntries(n *core.Node) {
-	allNodes := sAllNodes.Get(n)
-	majority := (len(allNodes) + 1) / 2
-	ackedLength := sAckedLength.Get(n)
-	commitLength := sCommitLength.Get(n)
-	log := sLog.Get(n)
-	currentTerm := sCurrentTerm.Get(n)
-
-	readyMax := 0
-	for i := commitLength + 1; i <= len(log); i++ {
-		count := 0
-		for _, id := range allNodes {
-			if ackedLength[id] >= i {
+		count := 1 // the leader itself
+		for _, mi := range matchIndex.Get(n) {
+			if mi >= idx {
 				count++
 			}
 		}
-		if count >= majority {
-			readyMax = i
-		}
-	}
-
-	if readyMax > 0 && log[readyMax-1].Term == currentTerm {
-		delivered := sDelivered.Get(n)
-		for i := commitLength; i < readyMax; i++ {
-			delivered = append(delivered, log[i].Value)
-			outputs.Commit.Emit(n, log[i].Value)
-		}
-		sDelivered.Set(n, delivered)
-		sCommitLength.Set(n, readyMax)
-
-		for _, nb := range n.Neighbors() {
-			a.replicateLog(n, nb)
+		if count >= a.majority(n) {
+			commitIndex.Set(n, idx)
+			apply(n)
+			return
 		}
 	}
 }
 
-func (a *Algorithm) isDone(n *core.Node) bool {
-	delivered := sDelivered.Get(n)
-	return len(delivered) >= len(a.Values) && len(a.Values) > 0
-}
-
-// setLeader records the leader the node recognises, and outputs it when it
-// changes.
-func setLeader(n *core.Node, id core.NodeID) {
-	if sCurrentLeader.Get(n) != id {
-		outputs.Leader.Emit(n, id)
+// apply applies the newly committed entries to the state machine: their
+// values are output, in log order.
+func apply(n *core.Node) {
+	l := log.Get(n)
+	for la := lastApplied.Get(n); la < commitIndex.Get(n); la++ {
+		if e := l[la]; !e.NoOp {
+			outputs.Commit.Emit(n, e.Value)
+		}
+		lastApplied.Set(n, la+1)
 	}
-	sCurrentLeader.Set(n, id)
 }
 
-// ── Timer helpers ────────────────────────────────────────────────────────────
+// ── Client ───────────────────────────────────────────────────────────────────
 
-// electionTimeout staggers the timeouts by node index, so that one node
-// usually times out first and wins the election.
-func (a *Algorithm) electionTimeout(n *core.Node) int64 {
-	return electionBaseInterval + replicationInterval*int64(sNodeIndex.Get(n))
-}
-
-// resetElectionTimer restarts the election timeout of a follower or a
-// candidate, and stops the heartbeat of a leader that has just stepped down.
-func (a *Algorithm) resetElectionTimer(n *core.Node) {
-	if sCurrentRole.Get(n) == roleLeader {
+// submit (the Initiator) sends the values not yet committed to the leader
+// it knows, or appends them itself if it is the leader.
+func (a *Algorithm) submit(n *core.Node) {
+	pending := a.pending(n)
+	if len(pending) == 0 {
+		retry.Stop(n)
 		return
 	}
-	heartbeat.Stop(n)
-	election.Start(n, a.electionTimeout(n))
+	for _, v := range pending {
+		if roleOf.Get(n) == leader {
+			a.onClientRequest(n, v)
+		} else if l := leaderID.Get(n); l != "" {
+			n.Send(l, ClientRequest{Value: v})
+		}
+	}
 }
 
-// becomeLeaderTimers: a leader has no election timeout and sends a
-// heartbeat (log replication) every replicationInterval.
-func becomeLeaderTimers(n *core.Node) {
-	election.Stop(n)
-	heartbeat.Every(n, replicationInterval)
+// pending returns the values not yet applied at this server.
+func (a *Algorithm) pending(n *core.Node) []any {
+	done := map[string]bool{}
+	l := log.Get(n)
+	for i := 0; i < lastApplied.Get(n) && i < len(l); i++ {
+		if !l[i].NoOp {
+			done[key(l[i].Value)] = true
+		}
+	}
+	var out []any
+	for _, v := range a.Values {
+		if !done[key(v)] {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
-// ── Verification helpers ─────────────────────────────────────────────────────
-
-func Committed(sim *core.Simulator, id core.NodeID) []any {
-	return sDelivered.Get(sim.Inspect(id))
+// onClientRequest: a leader appends a value not already in its log.
+func (a *Algorithm) onClientRequest(n *core.Node, v any) {
+	if roleOf.Get(n) != leader {
+		return
+	}
+	l := log.Get(n)
+	for _, e := range l {
+		if !e.NoOp && key(e.Value) == key(v) {
+			return
+		}
+	}
+	log.Set(n, append(l, Entry{Term: currentTerm.Get(n), Value: v}))
+	for _, id := range a.others(n) {
+		a.sendAppendEntries(n, id)
+	}
+	a.advanceCommit(n)
 }
 
-func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
+func key(v any) string { return fmt.Sprintf("%T:%v", v, v) }
+
+// ── Oracles ──────────────────────────────────────────────────────────────────
+
+// Committed returns the values node id applied, in order.
+func Committed(sim *core.Simulator, id core.NodeID) []any { return outputs.Commit.Values(sim, id) }
+
+// CurrentLeader returns the leader node id recognises ("" if none).
+func CurrentLeader(sim *core.Simulator, id core.NodeID) core.NodeID {
+	return leaderID.Get(sim.Inspect(id))
+}
+
+// LeaderID returns the first live node, in the given order, that is leader.
+func LeaderID(sim *core.Simulator, ids []core.NodeID) core.NodeID {
 	for _, id := range ids {
-		if !sim.Inspect(id).Exists() || sim.IsCrashed(id) {
+		if !sim.IsCrashed(id) && roleOf.Get(sim.Inspect(id)) == leader && sim.Inspect(id).Exists() {
+			return id
+		}
+	}
+	return ""
+}
+
+// HasLeader reports whether some live node is leader.
+func HasLeader(sim *core.Simulator, ids []core.NodeID) bool { return LeaderID(sim, ids) != "" }
+
+// Term returns node id's current term.
+func Term(sim *core.Simulator, id core.NodeID) int64 { return currentTerm.Get(sim.Inspect(id)) }
+
+// Log returns node id's log.
+func Log(sim *core.Simulator, id core.NodeID) []Entry { return log.Get(sim.Inspect(id)) }
+
+// AllCommitted reports whether every correct node applied every value.
+func AllCommitted(sim *core.Simulator, ids []core.NodeID, values []any) bool {
+	for _, id := range ids {
+		if !sim.IsCorrect(id) {
 			continue
 		}
-		committed := Committed(sim, id)
-		if len(committed) != len(expected) {
-			return false
+		have := map[string]bool{}
+		for _, v := range Committed(sim, id) {
+			have[key(v)] = true
 		}
-		for i, v := range expected {
-			if committed[i] != v {
+		for _, v := range values {
+			if !have[key(v)] {
 				return false
 			}
 		}
@@ -595,31 +713,9 @@ func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
 	return true
 }
 
-// CurrentLeader returns the leader node id currently believes in ("" if none).
-func CurrentLeader(sim *core.Simulator, id core.NodeID) core.NodeID {
-	return sCurrentLeader.Get(sim.Inspect(id))
-}
-
-func HasLeader(sim *core.Simulator, ids []core.NodeID) bool {
-	return LeaderID(sim, ids) != ""
-}
-
-func LeaderID(sim *core.Simulator, ids []core.NodeID) core.NodeID {
-	for _, id := range ids {
-		view := sim.Inspect(id)
-		if !view.Exists() || sim.IsCrashed(id) {
-			continue
-		}
-		if sCurrentRole.Get(view) == roleLeader {
-			return id
-		}
-	}
-	return ""
-}
-
-func min(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
+// Done is a stop condition for SimConfig.StopWhen: every correct node of ids
+// applied every value. (Raft servers never stop by themselves: the leader
+// keeps sending heartbeats.)
+func Done(ids []core.NodeID, values []any) func(*core.Simulator) bool {
+	return func(sim *core.Simulator) bool { return AllCommitted(sim, ids, values) }
 }

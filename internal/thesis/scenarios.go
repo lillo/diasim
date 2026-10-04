@@ -15,7 +15,6 @@ import (
 	"diasim/examples/flooding"
 	"diasim/examples/flooding_naive"
 	"diasim/examples/raft"
-	"diasim/examples/raft_robust"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
@@ -150,7 +149,7 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 var (
 	// ElectionAlgorithms: the election campaign runs the first two, the
 	// comparison campaign all three.
-	ElectionAlgorithms = []string{"bully", "raft", "raft_robust"}
+	ElectionAlgorithms = []string{"bully", "raft", "raft_pvcq"}
 	ElectionFailures   = []string{"crash_permanent", "byz_active", "byz_leader"}
 	// Values are the values the initiator asks to replicate.
 	Values = []any{"v1", "v2", "v3"}
@@ -179,9 +178,11 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 	case "bully":
 		cfg.Algorithm = &bully.Algorithm{Initiator: ids[0], Values: Values}
 	case "raft":
-		cfg.Algorithm = &raft.Algorithm{Initiator: ids[0], Values: Values}
-	case "raft_robust":
-		cfg.Algorithm = &raft_robust.Algorithm{Initiator: ids[0], Values: Values}
+		cfg.Algorithm = &raft.Algorithm{Cluster: ids, Initiator: ids[0], Values: Values}
+		cfg.StopWhen = raft.Done(ids, Values) // the leader never stops sending heartbeats
+	case "raft_pvcq":
+		cfg.Algorithm = &raft.Algorithm{Cluster: ids, Initiator: ids[0], Values: Values, PreVote: true, CheckQuorum: true}
+		cfg.StopWhen = raft.Done(ids, Values)
 	default:
 		panic("thesis: unknown algorithm " + algo)
 	}
@@ -198,10 +199,8 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 			switch algo {
 			case "bully":
 				forged = bully.Msg{Kind: "REPLICATE", From: "FAKE", Values: []any{"FORGED"}}
-			case "raft":
-				forged = raft.Msg{Kind: "LOG_REQ", LeaderID: "FAKE", LTerm: 999}
-			case "raft_robust":
-				forged = raft_robust.Msg{Kind: "LOG_REQ", LeaderID: "FAKE", LTerm: 999}
+			case "raft", "raft_pvcq":
+				forged = raft.AppendEntries{Term: 999, Leader: "FAKE"}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
 				Adversary: adversary.Intercept(adversary.ForgeAndFlood{ForgedValue: forged})}
@@ -216,10 +215,8 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 			switch algo {
 			case "bully":
 				corrupt = bully.Msg{Kind: "REPLICATE", From: ids[n-1], Values: []any{"FAKE1", "FAKE2", "FAKE3"}}
-			case "raft":
-				corrupt = raft.Msg{Kind: "LOG_REQ", LeaderID: ids[n-1], LTerm: 1, Suffix: []raft.LogEntry{{Term: 1, Value: "FAKE"}}}
-			case "raft_robust":
-				corrupt = raft_robust.Msg{Kind: "LOG_REQ", LeaderID: ids[n-1], LTerm: 1, Suffix: []raft_robust.LogEntry{{Term: 1, Value: "FAKE"}}}
+			case "raft", "raft_pvcq":
+				corrupt = raft.AppendEntries{Term: 1, Leader: ids[n-1], Entries: []raft.Entry{{Term: 1, Value: "FAKE"}}}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: byz,
 				Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: corrupt, CorruptFraction: 0.5})}

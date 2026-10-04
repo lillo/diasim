@@ -54,6 +54,7 @@ func runRaftBenchmark(
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topo,
 		Algorithm: &raft.Algorithm{Initiator: ids[0], Values: values},
+		StopWhen:  raft.Done(ids, values), // a Raft leader never stops sending heartbeats
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: seed,
 		LogOutput: devNull{}, Mode: mode,
 	})

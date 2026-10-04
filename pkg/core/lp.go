@@ -171,10 +171,13 @@ func (lp *logicalProcess) run(wg *sync.WaitGroup) {
 		}
 
 		// ── Phase 4: process safe events ──────────────────────────
-		// Process all events whose timestamp is ≤ LBTS. These are
-		// guaranteed to be safe: no future message from any LP can
-		// have a timestamp ≤ LBTS because delay ≥ lookahead > 0.
-		for lp.localQueue.Len() > 0 && lp.localQueue.Peek().Time <= lbts && !lp.beyondHorizon(lp.localQueue.Peek().Time) {
+		// Process the events whose timestamp is < LBTS. These are safe:
+		// any message still to be created has a timestamp >= LBTS,
+		// because delay >= lookahead > 0.
+		// Strictly below the LBTS: a message sent in this cycle at time t
+		// arrives at t + lookahead >= LBTS, so events at the LBTS itself
+		// may still receive one, and with an earlier creation time.
+		for lp.localQueue.Len() > 0 && lp.localQueue.Peek().Time < lbts && !lp.beyondHorizon(lp.localQueue.Peek().Time) {
 			ev := lp.localQueue.Pop()
 			lp.clock = ev.Time
 			lp.stepCount++

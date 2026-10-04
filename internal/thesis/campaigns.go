@@ -201,7 +201,7 @@ func ElectionCampaign(name string, algos []string, m Mode) experiment.Campaign {
 	}
 	if len(algos) == 3 {
 		c.Analyses = append(c.Analyses,
-			experiment.Paired{Measure: "success", Factor: "algorithm", A: "raft_robust", B: "raft"})
+			experiment.Paired{Measure: "success", Factor: "algorithm", A: "raft_pvcq", B: "raft"})
 	}
 	return c
 }

@@ -49,9 +49,14 @@ type ScheduledFailure struct {
 
 // Decisions are the simulator's choices in a run.
 type Decisions struct {
-	Delays    map[LinkMsg]RecordedDelay
-	Schedule  []ScheduledFailure
-	Byzantine []NodeID
+	// Seed and Replication of the recorded run: a replay derives the
+	// algorithms' own random streams (Node.Rand) from them, so that
+	// randomized algorithms make the same choices.
+	Seed        int64
+	Replication int
+	Delays      map[LinkMsg]RecordedDelay
+	Schedule    []ScheduledFailure
+	Byzantine   []NodeID
 }
 
 // DecisionsFrom extracts the decisions from the trace of a run.
@@ -68,6 +73,8 @@ func DecisionsFrom(recs []Record) (*Decisions, error) {
 			d.Schedule = append(d.Schedule, ScheduledFailure{Time: r.At, Kind: r.Name, Node: r.Node, From: r.From, To: r.To})
 		case KindNodeByzantine:
 			d.Byzantine = append(d.Byzantine, r.Node)
+		case KindRun:
+			d.Seed, d.Replication = r.Link, int(r.Count)
 		}
 	}
 	return d, nil
