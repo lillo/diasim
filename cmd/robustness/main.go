@@ -10,21 +10,9 @@ import (
 	"diasim/examples/bracha"
 	"diasim/examples/flooding"
 	"diasim/examples/flooding_naive"
+	"diasim/internal/thesis"
 	"diasim/pkg/core"
-	"diasim/pkg/topology"
 )
-
-func makeIDs(n int) []core.NodeID {
-	ids := make([]core.NodeID, n)
-	for i := range ids {
-		ids[i] = core.NodeID(fmt.Sprintf("N%d", i))
-	}
-	return ids
-}
-
-type devNull struct{}
-
-func (devNull) Write(p []byte) (int, error) { return len(p), nil }
 
 // ── Result ───────────────────────────────────────────────────────────────────
 
@@ -87,21 +75,8 @@ func analyze(sim *core.Simulator, ids []core.NodeID, value func(*core.Simulator,
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 func main() {
-	n := 31
-	brachaF := (n - 1) / 3 // 10
-	maxTestF := 2 * n / 3  // 20
-	reps := 10
-	maxStepsForACK := 5000 // cut off flooding_ack if it doesn't terminate
-
-	seeds := make([]int64, reps)
-	for i := range seeds {
-		seeds[i] = int64(i*17 + 42)
-	}
-
-	ids := makeIDs(n)
-	topo := topology.FullMesh(ids)
-	correctValue := "correct_value"
-	delay := &core.SeededDelay{Min: 1, Max: 10}
+	n := thesis.N
+	ids := thesis.IDs()
 
 	outFile, err := os.Create("cmd/robustness/robustness_results.csv")
 	if err != nil {
@@ -121,199 +96,39 @@ func main() {
 	})
 
 	fmt.Printf("DIASIM Robustness — n=%d, brachaF=%d, testF=0..%d, %d CPUs, %d reps\n",
-		n, brachaF, maxTestF, runtime.NumCPU(), reps)
-	fmt.Printf("Delay: SeededDelay{1, 10}, MaxSteps for ACK: %d\n\n", maxStepsForACK)
+		n, thesis.BrachaF, thesis.MaxF, runtime.NumCPU(), len(thesis.Seeds))
+	fmt.Printf("Delay: SeededDelay{1, 10}, MaxSteps for ACK: %d\n\n", thesis.MaxStepsForACK)
 
-	allAlgos := []string{"flooding_naive", "flooding_ack", "bracha"}
-
-	type scenario struct {
-		name string
-		desc string
+	descriptions := map[string]string{
+		"crash_temporary": "f nodes crash at t=1, recover at t=15",
+		"crash_permanent": "f nodes crash permanently at t=1",
+		"byz_active":      "f Byzantine followers forge-and-flood fake values",
+		"byz_broadcaster": "Byzantine broadcaster equivocates + f-1 followers amplify",
+	}
+	value := map[string]func(*core.Simulator, core.NodeID) (any, bool){
+		"flooding_naive": flooding_naive.ReceivedValue,
+		"flooding_ack":   flooding.ReceivedValue,
+		"bracha":         bracha.DeliveredValue,
 	}
 
-	scenarios := []scenario{
-		{"crash_temporary", "f nodes crash at t=1, recover at t=15"},
-		{"crash_permanent", "f nodes crash permanently at t=1"},
-		{"byz_active", "f Byzantine followers forge-and-flood fake values"},
-		{"byz_broadcaster", "Byzantine broadcaster equivocates + f-1 followers amplify"},
-	}
-
-	total := len(scenarios) * len(allAlgos) * (maxTestF + 1) * reps
+	total := len(thesis.BroadcastFailures) * len(thesis.BroadcastAlgorithms) * (thesis.MaxF + 1) * len(thesis.Seeds)
 	done := 0
 
-	for _, sc := range scenarios {
-		fmt.Printf("═══ %s ═══\n%s\n\n", sc.name, sc.desc)
+	for _, failure := range thesis.BroadcastFailures {
+		fmt.Printf("═══ %s ═══\n%s\n\n", failure, descriptions[failure])
 
-		for f := 0; f <= maxTestF; f++ {
-			// Determine faulty nodes (never include N0 for non-broadcaster scenarios).
-			var faultyFollowers []core.NodeID
-			if f > 0 {
-				start := n - f
-				if start < 1 {
-					start = 1
-				}
-				faultyFollowers = ids[start:]
-			}
-
-			for _, algo := range allAlgos {
-				for rep, seed := range seeds {
-					var r result
-
-					// Build failure config based on scenario and algorithm.
-					var crashes map[core.NodeID]int64
-					var byz *core.ByzantineConfig
-					maxSteps := 0
-
-					switch sc.name {
-
-					case "crash_temporary":
-						crashes = make(map[core.NodeID]int64)
-						recoveries := make(map[core.NodeID]int64)
-						for _, id := range faultyFollowers {
-							crashes[id] = 1
-							recoveries[id] = 15
-						}
-						// Build per-algo sim with recoveries.
-						switch algo {
-						case "flooding_naive":
-							sim := core.New(core.SimConfig{
-								Nodes: ids, Topology: topo,
-								Algorithm: &flooding_naive.Algorithm{Initiator: ids[0], Value: correctValue},
-								Delay:     delay, Seed: seed, LogOutput: devNull{},
-								ScheduledCrashes: crashes, ScheduledRecoveries: recoveries,
-							})
-							steps := sim.Run()
-							r = analyze(sim, ids, flooding_naive.ReceivedValue, correctValue)
-							r.steps = steps
-							r.terminated = true
-						case "flooding_ack":
-							sim := core.New(core.SimConfig{
-								Nodes: ids, Topology: topo,
-								Algorithm: &flooding.Algorithm{Initiator: ids[0], Value: correctValue},
-								Delay:     delay, Seed: seed, LogOutput: devNull{},
-								ScheduledCrashes: crashes, ScheduledRecoveries: recoveries,
-							})
-							steps := sim.Run()
-							r = analyze(sim, ids, flooding.ReceivedValue, correctValue)
-							r.steps = steps
-							r.terminated = true
-						case "bracha":
-							sim := core.New(core.SimConfig{
-								Nodes: ids, Topology: topo,
-								Algorithm: &bracha.Algorithm{Broadcaster: ids[0], Value: correctValue, F: brachaF},
-								Delay:     delay, Seed: seed, LogOutput: devNull{},
-								ScheduledCrashes: crashes, ScheduledRecoveries: recoveries,
-							})
-							steps := sim.Run()
-							r = analyze(sim, ids, bracha.DeliveredValue, correctValue)
-							r.steps = steps
-							r.terminated = true
-						}
-						goto writeResult
-
-					case "crash_permanent":
-						crashes = make(map[core.NodeID]int64)
-						for _, id := range faultyFollowers {
-							crashes[id] = 1
-						}
-						if algo == "flooding_ack" {
-							maxSteps = maxStepsForACK // prevent hanging
-						}
-
-					case "byz_active":
-						if f > 0 {
-							var forgedPayload any
-							switch algo {
-							case "flooding_naive":
-								forgedPayload = flooding_naive.Msg{Value: "FORGED"}
-							case "flooding_ack":
-								forgedPayload = flooding.Msg{Kind: "FLOOD", Value: "FORGED"}
-							case "bracha":
-								forgedPayload = bracha.Msg{Kind: "ECHO", Value: "FORGED"}
-							}
-							byz = &core.ByzantineConfig{
-								FixedByzantineNodes: faultyFollowers,
-								Adversary:           core.ForgeAndFloodAdversary{ForgedValue: forgedPayload},
-							}
-						}
-						if algo == "flooding_ack" {
-							maxSteps = maxStepsForACK
-						}
-
-					case "byz_broadcaster":
-						if f >= 1 {
-							byzNodes := []core.NodeID{ids[0]} // broadcaster
-							if f > 1 {
-								start := n - (f - 1)
-								if start < 1 {
-									start = 1
-								}
-								byzNodes = append(byzNodes, ids[start:]...)
-							}
-							var corruptPayload any
-							switch algo {
-							case "flooding_naive":
-								corruptPayload = flooding_naive.Msg{Value: "EQUIVOCATED"}
-							case "flooding_ack":
-								corruptPayload = flooding.Msg{Kind: "FLOOD", Value: "EQUIVOCATED"}
-							case "bracha":
-								corruptPayload = bracha.Msg{Kind: "SEND", Value: "EQUIVOCATED"}
-							}
-							byz = &core.ByzantineConfig{
-								FixedByzantineNodes: byzNodes,
-								Adversary: core.EquivocatingAdversary{
-									CorruptedValue:  corruptPayload,
-									CorruptFraction: 0.5,
-								},
-							}
-						}
-						if algo == "flooding_ack" {
-							maxSteps = maxStepsForACK
-						}
-					}
-
-					// Run simulation.
-					switch algo {
-					case "flooding_naive":
-						sim := core.New(core.SimConfig{
-							Nodes: ids, Topology: topo,
-							Algorithm: &flooding_naive.Algorithm{Initiator: ids[0], Value: correctValue},
-							Delay:     delay, Seed: seed, LogOutput: devNull{},
-							ScheduledCrashes: crashes, Byzantine: byz, MaxSteps: maxSteps,
-						})
-						steps := sim.Run()
-						r = analyze(sim, ids, flooding_naive.ReceivedValue, correctValue)
-						r.steps = steps
-						r.terminated = (maxSteps == 0 || steps < maxSteps)
-
-					case "flooding_ack":
-						sim := core.New(core.SimConfig{
-							Nodes: ids, Topology: topo,
-							Algorithm: &flooding.Algorithm{Initiator: ids[0], Value: correctValue},
-							Delay:     delay, Seed: seed, LogOutput: devNull{},
-							ScheduledCrashes: crashes, Byzantine: byz, MaxSteps: maxSteps,
-						})
-						steps := sim.Run()
-						r = analyze(sim, ids, flooding.ReceivedValue, correctValue)
-						r.steps = steps
-						r.terminated = (maxSteps == 0 || steps < maxSteps)
-
-					case "bracha":
-						sim := core.New(core.SimConfig{
-							Nodes: ids, Topology: topo,
-							Algorithm: &bracha.Algorithm{Broadcaster: ids[0], Value: correctValue, F: brachaF},
-							Delay:     delay, Seed: seed, LogOutput: devNull{},
-							ScheduledCrashes: crashes, Byzantine: byz, MaxSteps: maxSteps,
-						})
-						steps := sim.Run()
-						r = analyze(sim, ids, bracha.DeliveredValue, correctValue)
-						r.steps = steps
-						r.terminated = (maxSteps == 0 || steps < maxSteps)
-					}
-
-				writeResult:
+		for f := 0; f <= thesis.MaxF; f++ {
+			for _, algo := range thesis.BroadcastAlgorithms {
+				for rep, seed := range thesis.Seeds {
+					cfg := thesis.BroadcastConfig(algo, failure, f, seed)
+					cfg.DiscardTrace = true
+					sim := core.New(cfg)
+					steps := sim.Run()
+					r := analyze(sim, ids, value[algo], thesis.CorrectValue)
+					r.steps = steps
+					r.terminated = cfg.MaxSteps == 0 || steps < cfg.MaxSteps
 					r.algorithm = algo
-					r.failureType = sc.name
+					r.failureType = failure
 					r.n = n
 					r.f = f
 					r.seed = seed
@@ -342,7 +157,7 @@ func main() {
 						t = "✗"
 					}
 					fmt.Printf("\r  [%5.1f%%] %-15s f=%-2d %-18s rep=%d  del=%.2f agr=%.2f %s (%d/%d/%d)",
-						pct, algo, f, sc.name, rep,
+						pct, algo, f, failure, rep,
 						r.deliveryRate(), r.agreementRate(), t,
 						r.delivered, r.anyDelivered, r.totalCorrect)
 				}

@@ -1,0 +1,123 @@
+package thesis
+
+import (
+	"crypto/sha256"
+	"flag"
+	"fmt"
+	"os"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+
+	"diasim/pkg/core"
+)
+
+// TestThesisScenarios is the regression test on the scenarios of the thesis
+// campaigns: every algorithm and failure of the three campaigns, for
+// f in {0, 1, 5, 10, 15, 20} and the first two seeds. For each run it
+// records the number of steps, the number of trace records and a SHA-256 of
+// the complete trace (every field of every record), in
+// testdata/scenarios.txt. A change that must not alter the executions
+// leaves the file unchanged; an intended change regenerates it with
+//
+//	go test ./internal/thesis -update
+//
+// and the campaigns are then run again.
+
+var update = flag.Bool("update", false, "rewrite testdata/scenarios.txt")
+
+type run struct {
+	name string
+	cfg  func() core.SimConfig
+}
+
+func scenarioRuns() []run {
+	var runs []run
+	fs := []int{0, 1, 5, 10, 15, 20}
+	for _, failure := range BroadcastFailures {
+		for _, algo := range BroadcastAlgorithms {
+			for _, f := range fs {
+				for _, seed := range Seeds[:2] {
+					algo, failure, f, seed := algo, failure, f, seed
+					runs = append(runs, run{fmt.Sprintf("broadcast %s %s f=%d seed=%d", algo, failure, f, seed),
+						func() core.SimConfig { return BroadcastConfig(algo, failure, f, seed) }})
+				}
+			}
+		}
+	}
+	for _, failure := range ElectionFailures {
+		for _, algo := range ElectionAlgorithms {
+			for _, f := range fs {
+				for _, seed := range Seeds[:2] {
+					algo, failure, f, seed := algo, failure, f, seed
+					runs = append(runs, run{fmt.Sprintf("election %s %s f=%d seed=%d", algo, failure, f, seed),
+						func() core.SimConfig { return ElectionConfig(algo, failure, f, seed) }})
+				}
+			}
+		}
+	}
+	return runs
+}
+
+// fingerprint runs a scenario and summarizes its trace.
+func fingerprint(r run) string {
+	sim := core.New(r.cfg())
+	steps := sim.Run()
+	h := sha256.New()
+	recs := sim.Logger().Records()
+	for _, rec := range recs {
+		fmt.Fprintf(h, "%+v\n", rec)
+	}
+	return fmt.Sprintf("%s steps=%d records=%d sha=%x", r.name, steps, len(recs), h.Sum(nil)[:12])
+}
+
+func TestThesisScenarios(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs 252 simulations of the thesis campaigns")
+	}
+	runs := scenarioRuns()
+	lines := make([]string, len(runs))
+	var wg sync.WaitGroup
+	sem := make(chan struct{}, runtime.NumCPU())
+	for i, r := range runs {
+		wg.Add(1)
+		sem <- struct{}{}
+		go func(i int, r run) {
+			defer wg.Done()
+			defer func() { <-sem }()
+			lines[i] = fingerprint(r)
+		}(i, r)
+	}
+	wg.Wait()
+	got := strings.Join(lines, "\n") + "\n"
+
+	const path = "testdata/scenarios.txt"
+	if *update {
+		if err := os.WriteFile(path, []byte(got), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("missing %s (run with -update): %v", path, err)
+	}
+	wl := strings.Split(string(want), "\n")
+	changed := 0
+	for i, l := range lines {
+		if i >= len(wl) || wl[i] != l {
+			if changed < 10 {
+				w := "<none>"
+				if i < len(wl) {
+					w = wl[i]
+				}
+				t.Errorf("scenario changed:\n want: %s\n  got: %s", w, l)
+			}
+			changed++
+		}
+	}
+	if changed > 0 {
+		t.Fatalf("%d of %d thesis scenarios changed", changed, len(lines))
+	}
+}

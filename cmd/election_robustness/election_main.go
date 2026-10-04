@@ -9,21 +9,9 @@ import (
 
 	"diasim/examples/bully"
 	"diasim/examples/raft"
+	"diasim/internal/thesis"
 	"diasim/pkg/core"
-	"diasim/pkg/topology"
 )
-
-func makeIDs(n int) []core.NodeID {
-	ids := make([]core.NodeID, n)
-	for i := range ids {
-		ids[i] = core.NodeID(fmt.Sprintf("N%d", i))
-	}
-	return ids
-}
-
-type devNull struct{}
-
-func (devNull) Write(p []byte) (int, error) { return len(p), nil }
 
 // ── Result ───────────────────────────────────────────────────────────────────
 
@@ -159,19 +147,9 @@ func analyzeBully(sim *core.Simulator, ids []core.NodeID, values []any) result {
 // ── Main ─────────────────────────────────────────────────────────────────────
 
 func main() {
-	n := 31
-	maxF := 2 * n / 3 // 20
-	reps := 10
-	maxSteps := 50000
-	seeds := make([]int64, reps)
-	for i := range seeds {
-		seeds[i] = int64(i*17 + 42)
-	}
-
-	ids := makeIDs(n)
-	topo := topology.FullMesh(ids)
-	values := []any{"v1", "v2", "v3"}
-	delay := &core.SeededDelay{Min: 1, Max: 10}
+	n := thesis.N
+	ids := thesis.IDs()
+	algos := thesis.ElectionAlgorithms[:2]
 
 	outFile, err := os.Create("election_results.csv")
 	if err != nil {
@@ -191,217 +169,44 @@ func main() {
 	})
 
 	fmt.Printf("DIASIM Election Benchmark — n=%d, f=0..%d, %d CPUs, %d reps\n",
-		n, maxF, runtime.NumCPU(), reps)
-	fmt.Printf("Values: %v, Delay: SeededDelay{1,10}, MaxSteps: %d\n\n", values, maxSteps)
+		n, thesis.MaxF, runtime.NumCPU(), len(thesis.Seeds))
+	fmt.Printf("Values: %v, Delay: SeededDelay{1,10}, MaxSteps: %d\n\n", thesis.Values, thesis.ElectionMaxSteps)
 
-	algos := []string{"bully", "raft"}
-
-	type scenario struct {
-		name string
-		desc string
+	descriptions := map[string]string{
+		"crash_permanent": "f nodes crash permanently at t=1",
+		"byz_active":      "f Byzantine followers forge-and-flood",
+		"byz_leader":      "highest-priority node is Byzantine + f-1 followers",
 	}
-	scenarios := []scenario{
-		{"crash_permanent", "f nodes crash permanently at t=1"},
-		{"byz_active", "f Byzantine followers forge-and-flood"},
-		{"byz_leader", "highest-priority node is Byzantine + f-1 followers"},
+	analyzers := map[string]func(*core.Simulator, []core.NodeID, []any) result{
+		"bully": analyzeBully,
+		"raft":  analyzeRaft,
 	}
 
-	total := len(scenarios) * len(algos) * (maxF + 1) * reps
+	total := len(thesis.ElectionFailures) * len(algos) * (thesis.MaxF + 1) * len(thesis.Seeds)
 	done := 0
 
-	for _, sc := range scenarios {
-		fmt.Printf("═══ %s ═══\n%s\n\n", sc.name, sc.desc)
+	for _, failure := range thesis.ElectionFailures {
+		fmt.Printf("═══ %s ═══\n%s\n\n", failure, descriptions[failure])
 
-		for f := 0; f <= maxF; f++ {
-			// Faulty nodes: last f nodes (N31-f..N30)
-			var faultyFollowers []core.NodeID
-			if f > 0 {
-				start := n - f
-				if start < 1 {
-					start = 1
-				}
-				faultyFollowers = ids[start:]
-			}
-
+		for f := 0; f <= thesis.MaxF; f++ {
 			for _, algo := range algos {
-				for rep, seed := range seeds {
-					var r result
-
-					switch sc.name {
-					case "crash_permanent":
-						crashes := make(map[core.NodeID]int64)
-						for _, id := range faultyFollowers {
-							crashes[id] = 1
-						}
-						switch algo {
-						case "bully":
-							sim := core.New(core.SimConfig{
-								Nodes: ids, Topology: topo,
-								Algorithm: &bully.Algorithm{Initiator: ids[0], Values: values},
-								Delay:     delay, Seed: seed, LogOutput: devNull{},
-								ScheduledCrashes: crashes, MaxSteps: maxSteps,
-							})
-							steps := sim.Run()
-							r = analyzeBully(sim, ids, values)
-							r.steps = steps
-							r.terminated = steps < maxSteps
-						case "raft":
-							sim := core.New(core.SimConfig{
-								Nodes: ids, Topology: topo,
-								Algorithm: &raft.Algorithm{Initiator: ids[0], Values: values},
-								Delay:     delay, Seed: seed, LogOutput: devNull{},
-								ScheduledCrashes: crashes, MaxSteps: maxSteps,
-							})
-							steps := sim.Run()
-							r = analyzeRaft(sim, ids, values)
-							r.steps = steps
-							r.terminated = steps < maxSteps
-						}
-
-					case "byz_active":
-						var byz *core.ByzantineConfig
-						if f > 0 {
-							var forged any
-							switch algo {
-							case "bully":
-								forged = bully.Msg{Kind: "REPLICATE", From: "FAKE", Values: []any{"FORGED"}}
-							case "raft":
-								forged = raft.Msg{Kind: "LOG_REQ", LeaderID: "FAKE", LTerm: 999}
-							}
-							byz = &core.ByzantineConfig{
-								FixedByzantineNodes: faultyFollowers,
-								Adversary:           core.ForgeAndFloodAdversary{ForgedValue: forged},
-							}
-						}
-						switch algo {
-						case "bully":
-							sim := core.New(core.SimConfig{
-								Nodes: ids, Topology: topo,
-								Algorithm: &bully.Algorithm{Initiator: ids[0], Values: values},
-								Delay:     delay, Seed: seed, LogOutput: devNull{},
-								Byzantine: byz, MaxSteps: maxSteps,
-							})
-							steps := sim.Run()
-							r = analyzeBully(sim, ids, values)
-							r.steps = steps
-							r.terminated = steps < maxSteps
-						case "raft":
-							sim := core.New(core.SimConfig{
-								Nodes: ids, Topology: topo,
-								Algorithm: &raft.Algorithm{Initiator: ids[0], Values: values},
-								Delay:     delay, Seed: seed, LogOutput: devNull{},
-								Byzantine: byz, MaxSteps: maxSteps,
-							})
-							steps := sim.Run()
-							r = analyzeRaft(sim, ids, values)
-							r.steps = steps
-							r.terminated = steps < maxSteps
-						}
-
-					case "byz_leader":
-						// The highest-priority node (N30) is Byzantine.
-						// In Bully, N30 ALWAYS wins → Byzantine leader guaranteed.
-						// In Raft, N30 might win (highest node index → latest election timeout)
-						// but correct nodes can potentially elect someone else.
-						if f >= 1 {
-							byzNodes := []core.NodeID{ids[n-1]} // N30 (highest priority)
-							if f > 1 {
-								start := n - f
-								if start < 1 {
-									start = 1
-								}
-								for _, id := range ids[start : n-1] {
-									byzNodes = append(byzNodes, id)
-								}
-							}
-							var adversary core.ByzantineAdversary
-							switch algo {
-							case "bully":
-								adversary = core.EquivocatingAdversary{
-									CorruptedValue:  bully.Msg{Kind: "REPLICATE", From: ids[n-1], Values: []any{"FAKE1", "FAKE2", "FAKE3"}},
-									CorruptFraction: 0.5,
-								}
-							case "raft":
-								adversary = core.EquivocatingAdversary{
-									CorruptedValue:  raft.Msg{Kind: "LOG_REQ", LeaderID: ids[n-1], LTerm: 1, Suffix: []raft.LogEntry{{Term: 1, Value: "FAKE"}}},
-									CorruptFraction: 0.5,
-								}
-							}
-							byz := &core.ByzantineConfig{
-								FixedByzantineNodes: byzNodes,
-								Adversary:           adversary,
-							}
-							switch algo {
-							case "bully":
-								sim := core.New(core.SimConfig{
-									Nodes: ids, Topology: topo,
-									Algorithm: &bully.Algorithm{Initiator: ids[0], Values: values},
-									Delay:     delay, Seed: seed, LogOutput: devNull{},
-									Byzantine: byz, MaxSteps: maxSteps,
-								})
-								steps := sim.Run()
-								r = analyzeBully(sim, ids, values)
-								r.steps = steps
-								r.terminated = steps < maxSteps
-							case "raft":
-								sim := core.New(core.SimConfig{
-									Nodes: ids, Topology: topo,
-									Algorithm: &raft.Algorithm{Initiator: ids[0], Values: values},
-									Delay:     delay, Seed: seed, LogOutput: devNull{},
-									Byzantine: byz, MaxSteps: maxSteps,
-								})
-								steps := sim.Run()
-								r = analyzeRaft(sim, ids, values)
-								r.steps = steps
-								r.terminated = steps < maxSteps
-							}
-						} else {
-							// f=0: no failures
-							switch algo {
-							case "bully":
-								sim := core.New(core.SimConfig{
-									Nodes: ids, Topology: topo,
-									Algorithm: &bully.Algorithm{Initiator: ids[0], Values: values},
-									Delay:     delay, Seed: seed, LogOutput: devNull{},
-									MaxSteps: maxSteps,
-								})
-								steps := sim.Run()
-								r = analyzeBully(sim, ids, values)
-								r.steps = steps
-								r.terminated = steps < maxSteps
-							case "raft":
-								sim := core.New(core.SimConfig{
-									Nodes: ids, Topology: topo,
-									Algorithm: &raft.Algorithm{Initiator: ids[0], Values: values},
-									Delay:     delay, Seed: seed, LogOutput: devNull{},
-									MaxSteps: maxSteps,
-								})
-								steps := sim.Run()
-								r = analyzeRaft(sim, ids, values)
-								r.steps = steps
-								r.terminated = steps < maxSteps
-							}
-						}
-					}
-
+				for rep, seed := range thesis.Seeds {
+					cfg := thesis.ElectionConfig(algo, failure, f, seed)
+					cfg.DiscardTrace = true
+					sim := core.New(cfg)
+					steps := sim.Run()
+					r := analyzers[algo](sim, ids, thesis.Values)
+					r.steps = steps
+					r.terminated = steps < cfg.MaxSteps
 					r.algorithm = algo
-					r.failureType = sc.name
+					r.failureType = failure
 					r.n = n
 					r.f = f
 					r.seed = seed
 
-					le := "false"
-					if r.leaderElected {
-						le = "true"
-					}
-					lc := "false"
-					if r.leaderCorrect {
-						lc = "true"
-					}
-					te := "true"
-					if !r.terminated {
-						te = "false"
-					}
+					le := strconv.FormatBool(r.leaderElected)
+					lc := strconv.FormatBool(r.leaderCorrect)
+					te := strconv.FormatBool(r.terminated)
 
 					w.Write([]string{
 						r.algorithm, r.failureType,
@@ -421,7 +226,7 @@ func main() {
 						t = "✗"
 					}
 					fmt.Printf("\r  [%5.1f%%] %-6s f=%-2d %-15s rep=%d  ldr=%v(%v) agr=%.2f val=%.2f %s",
-						pct, algo, f, sc.name, rep,
+						pct, algo, f, failure, rep,
 						r.leaderElected, r.leaderCorrect,
 						r.leaderAgreement, r.valuesCorrect, t)
 				}
