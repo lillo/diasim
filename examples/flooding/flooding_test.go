@@ -457,8 +457,8 @@ func assertAllReceived(t *testing.T, sim *core.Simulator, ids []core.NodeID) {
 	t.Helper()
 	if !flooding.AllReceived(sim, ids) {
 		for _, id := range ids {
-			t.Logf("node %s: received=%v status=%v",
-				id, flooding.Received(sim, id), sim.NodeState(id).Status())
+			t.Logf("node %s: received=%v crashed=%v",
+				id, flooding.Received(sim, id), sim.IsCrashed(id))
 		}
 		t.Fatal("not all nodes received the flood")
 	}

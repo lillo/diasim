@@ -569,7 +569,7 @@ func Committed(sim *core.Simulator, id core.NodeID) []any {
 func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		committed := Committed(sim, id)
@@ -588,7 +588,7 @@ func AllCommitted(sim *core.Simulator, ids []core.NodeID, expected []any) bool {
 func HasLeader(sim *core.Simulator, ids []core.NodeID) bool {
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed {
+		if n == nil || sim.IsCrashed(id) {
 			continue
 		}
 		v, _ := n.Get(sIsLeader)
@@ -602,7 +602,7 @@ func HasLeader(sim *core.Simulator, ids []core.NodeID) bool {
 func LeaderID(sim *core.Simulator, ids []core.NodeID) core.NodeID {
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed {
+		if n == nil || sim.IsCrashed(id) {
 			continue
 		}
 		v, _ := n.Get(sIsLeader)
@@ -618,7 +618,7 @@ func AgreedLeader(sim *core.Simulator, ids []core.NodeID) (core.NodeID, int, int
 	total := 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		total++
@@ -642,7 +642,7 @@ func AgreedLeader(sim *core.Simulator, ids []core.NodeID) (core.NodeID, int, int
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expected []any) (delivered, total int) {
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		total++

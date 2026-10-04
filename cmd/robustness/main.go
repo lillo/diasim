@@ -62,7 +62,7 @@ func analyze(sim *core.Simulator, ids []core.NodeID, stateKey string, correctVal
 	values := make(map[string]int)
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		r.totalCorrect++

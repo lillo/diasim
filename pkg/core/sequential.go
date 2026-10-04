@@ -24,11 +24,10 @@ type sideEffect struct {
 // computeResult is the outcome of the compute phase of one event.
 type computeResult struct {
 	eventTime  int64
-	typ        eventType // evStart, evMessage or evTick for node events; "" otherwise
+	ev         *event // the node event (a recovery is committed as a start)
 	node       *Node
 	actions    []Action
 	sideEffect *sideEffect
-	msg        *Message
 	// discarded is set when the event reached its node but no handler ran.
 	discarded string
 }
@@ -88,13 +87,13 @@ func (s *Simulator) compute(ev *event) computeResult {
 	case evNodeRecover:
 		n := s.nodes[ev.NodeID]
 		// Recovering a node that is not crashed is a no-op.
-		if n == nil || n.status != StatusCrashed {
+		if n == nil || !n.crashed {
 			return computeResult{}
 		}
 		return computeResult{
-			typ:        evStart,
+			ev:         &event{Time: ev.Time, Type: evStart, NodeID: ev.NodeID},
 			node:       n,
-			actions:    restartNode(s.cfg.Algorithm, n),
+			actions:    restartNode(s.cfg.Algorithm, n, ev.Time),
 			sideEffect: &sideEffect{kind: sideEffectNodeRecover, nodeID: ev.NodeID},
 		}
 
@@ -114,7 +113,7 @@ func (s *Simulator) compute(ev *event) computeResult {
 			return computeResult{}
 		}
 		actions, discarded := runHandler(s.cfg.Algorithm, n, ev, s.cfg.CheckPayloadIsolation, s.log)
-		return computeResult{typ: ev.Type, node: n, actions: actions, msg: ev.Msg, discarded: discarded}
+		return computeResult{ev: ev, node: n, actions: actions, discarded: discarded}
 	}
 
 	return computeResult{}
@@ -127,12 +126,12 @@ func (s *Simulator) commitResult(result computeResult) {
 		switch se.kind {
 		case sideEffectNodeCrash:
 			if n := s.nodes[se.nodeID]; n != nil {
-				n.setStatus(StatusCrashed)
+				n.crashed = true
 				s.log.nodeCrash(t, se.nodeID)
 			}
 		case sideEffectNodeRecover:
 			if n := s.nodes[se.nodeID]; n != nil {
-				n.setStatus(StatusAlive)
+				n.crashed = false
 				s.log.nodeRecover(t, se.nodeID)
 			}
 		case sideEffectLinkFail:
@@ -147,10 +146,10 @@ func (s *Simulator) commitResult(result computeResult) {
 	if n := result.node; n != nil {
 		// A node may also crash between compute and commit within the same
 		// batch: its actions are dropped as well.
-		if result.discarded == "" && n.status == StatusCrashed {
+		if result.discarded == "" && n.crashed {
 			result.discarded = "node crashed"
 		}
-		s.commit.commitNodeEvent(t, n, result.typ, result.msg, result.actions, result.discarded)
+		s.commit.commitNodeEvent(t, n, result.ev, result.actions, result.discarded)
 	}
 
 	s.time = t

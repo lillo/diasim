@@ -3,6 +3,7 @@ package core
 import (
 	"fmt"
 	"io"
+	"strings"
 	"sync"
 )
 
@@ -113,13 +114,22 @@ func (l *Logger) msgDropped(t int64, from, to NodeID, reason string) {
 		fmt.Sprintf("from=%s reason=%s", from, reason)})
 }
 
-func (l *Logger) timerSet(t int64, id NodeID, fireAt int64) {
+// timerSet records a timer being armed; timer is the name of a declared
+// timer, "" for an anonymous one.
+func (l *Logger) timerSet(t int64, id NodeID, timer string, fireAt int64) {
 	l.log(LogEntry{t, LevelDebug, "TIMER_SET", id,
-		fmt.Sprintf("fireAt=%d", fireAt)})
+		fmt.Sprintf("fireAt=%d", fireAt) + timerField(timer)})
 }
 
-func (l *Logger) timerFire(t int64, id NodeID) {
-	l.log(LogEntry{t, LevelInfo, "TIMER_FIRE", id, ""})
+func (l *Logger) timerFire(t int64, id NodeID, timer string) {
+	l.log(LogEntry{t, LevelInfo, "TIMER_FIRE", id, strings.TrimPrefix(timerField(timer), " ")})
+}
+
+func timerField(timer string) string {
+	if timer == "" {
+		return ""
+	}
+	return " timer=" + timer
 }
 
 // payloadMutated records a violation of payload immutability, detected when
@@ -129,11 +139,12 @@ func (l *Logger) payloadMutated(t int64, from, to NodeID, reason string) {
 		fmt.Sprintf("from=%s reason=%s", from, reason)})
 }
 
-// timerDiscarded records a timer that did not fire: the node is crashed, or
-// the timer was set before the node's last crash and restart.
-func (l *Logger) timerDiscarded(t int64, id NodeID, reason string) {
+// timerDiscarded records a timer that did not fire: the node is crashed,
+// the timer was set before the node's last crash and restart, or (declared
+// timers) it was stopped or started again.
+func (l *Logger) timerDiscarded(t int64, id NodeID, timer, reason string) {
 	l.log(LogEntry{t, LevelDebug, "TIMER_DISCARD", id,
-		fmt.Sprintf("reason=%s", reason)})
+		fmt.Sprintf("reason=%s", reason) + timerField(timer)})
 }
 
 func (l *Logger) linkFail(t int64, from, to NodeID) {

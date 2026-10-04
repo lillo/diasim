@@ -229,17 +229,17 @@ func (lp *logicalProcess) processEvent(ev *event) {
 	switch ev.Type {
 
 	case evCrash:
-		lp.node.setStatus(StatusCrashed)
+		lp.node.crashed = true
 		lp.log.nodeCrash(lp.clock, lp.id)
 
 	case evNodeRecover:
 		// Recovering a node that is not crashed is a no-op.
-		if lp.node.status != StatusCrashed {
+		if !lp.node.crashed {
 			return
 		}
 		lp.log.nodeRecover(lp.clock, lp.id)
-		actions := restartNode(lp.algo, lp.node)
-		lp.commit.commitNodeEvent(lp.clock, lp.node, evStart, nil, actions, "")
+		actions := restartNode(lp.algo, lp.node, lp.clock)
+		lp.commit.commitNodeEvent(lp.clock, lp.node, &event{Time: lp.clock, Type: evStart, NodeID: lp.id}, actions, "")
 
 	case evLinkFail:
 		lp.failed[[2]NodeID{ev.LinkFrom, ev.LinkTo}] = true
@@ -251,7 +251,7 @@ func (lp *logicalProcess) processEvent(ev *event) {
 
 	case evStart, evMessage, evTick:
 		actions, discarded := runHandler(lp.algo, lp.node, ev, lp.checkPayloads, lp.log)
-		lp.commit.commitNodeEvent(lp.clock, lp.node, ev.Type, ev.Msg, actions, discarded)
+		lp.commit.commitNodeEvent(lp.clock, lp.node, ev, actions, discarded)
 	}
 }
 

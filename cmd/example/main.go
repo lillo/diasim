@@ -186,9 +186,8 @@ func nodeIDs(names ...string) []core.NodeID {
 func printFloodResult(sim *core.Simulator, ids []core.NodeID) {
 	fmt.Println()
 	for _, id := range ids {
-		n := sim.NodeState(id)
 		switch {
-		case n.Status() == core.StatusCrashed:
+		case sim.IsCrashed(id):
 			fmt.Printf("  %s  ✗ crashed\n", id)
 		case flooding.Received(sim, id):
 			fmt.Printf("  %s  ✓\n", id)

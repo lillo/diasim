@@ -49,6 +49,10 @@ type event struct {
 	// the timer was set. If the node has restarted since, the timer was set
 	// before a crash and is discarded instead of firing on the restarted node.
 	RestartCount uint64
+	// Timer and TimerGen, for the events of declared timers, are the name of
+	// the timer and its generation when it was armed (see timerDue).
+	Timer    string
+	TimerGen uint64
 
 	Msg *Message
 

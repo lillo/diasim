@@ -12,8 +12,12 @@ func DumpNodes(s *Simulator) string {
 	var b strings.Builder
 	for _, id := range s.cfg.Nodes {
 		n := s.nodes[id]
+		status := "ALIVE"
+		if n.crashed {
+			status = "CRASHED"
+		}
 		fmt.Fprintf(&b, "node %s status=%v byzantine=%v restarts=%d\n",
-			id, n.status, n.byzantine, n.restartCount)
+			id, status, n.byzantine, n.restartCount)
 		keys := make([]string, 0, len(n.state))
 		for k := range n.state {
 			keys = append(keys, k)

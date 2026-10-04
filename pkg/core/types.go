@@ -37,4 +37,9 @@ type Action struct {
 	Payload any
 
 	Delay int64
+
+	// timer and timerGen identify a declared timer (see Timer); empty for
+	// an anonymous timer set with Node.SetTimer.
+	timer    string
+	timerGen uint64
 }

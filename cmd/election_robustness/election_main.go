@@ -51,7 +51,7 @@ func analyzeRaft(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	r.leaderElected = leader != ""
 	if leader != "" {
 		ln := sim.NodeState(leader)
-		r.leaderCorrect = ln != nil && !ln.IsByzantine()
+		r.leaderCorrect = ln != nil && !sim.IsByzantine(leader)
 	}
 
 	// Leader agreement: what fraction of correct nodes see the same leader?
@@ -59,7 +59,7 @@ func analyzeRaft(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	correctCount := 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		correctCount++
@@ -83,7 +83,7 @@ func analyzeRaft(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	correct := 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		cv := raft.Committed(sim, id)
@@ -116,7 +116,7 @@ func analyzeBully(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	r.leaderElected = leader != ""
 	if leader != "" {
 		ln := sim.NodeState(leader)
-		r.leaderCorrect = ln != nil && !ln.IsByzantine()
+		r.leaderCorrect = ln != nil && !sim.IsByzantine(leader)
 	}
 
 	// Leader agreement
@@ -131,7 +131,7 @@ func analyzeBully(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	correct := 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		cv := bully.Committed(sim, id)

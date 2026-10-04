@@ -17,14 +17,20 @@ func (r *runtimeBuffer) AddAction(a Action) { r.actions = append(r.actions, a) }
 // why: a crashed node runs no algorithm code, and a timer set before the
 // node's last restart does not fire.
 func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Logger) (actions []Action, discarded string) {
-	if n.status == StatusCrashed {
+	if n.crashed {
 		return nil, "node crashed"
 	}
 	if ev.Type == evTick && ev.RestartCount != n.restartCount {
 		return nil, "set before restart"
 	}
+	if ev.Type == evTick && ev.Timer != "" {
+		if fire, reason := timerDue(n, ev); !fire {
+			return nil, reason
+		}
+	}
 	buf := &runtimeBuffer{}
 	n.runtime = buf
+	n.now = ev.Time
 	switch ev.Type {
 	case evStart:
 		algo.OnStart(n)
@@ -37,7 +43,12 @@ func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Log
 			algo.OnMessage(n, *ev.Msg)
 		}
 	case evTick:
+		n.fired = ev.Timer
 		algo.OnTick(n)
+		n.fired = ""
+		if next := rearm(n, ev); next != nil {
+			buf.actions = append(buf.actions, *next)
+		}
 	}
 	return buf.actions, ""
 }
@@ -45,10 +56,11 @@ func runHandler(algo Algorithm, n *Node, ev *event, checkPayloads bool, log *Log
 // restartNode is the clean restart of a crashed node: empty state, restart
 // count incremented (timers set before the crash will be discarded when they
 // come due), then OnStart. It returns the actions OnStart recorded.
-func restartNode(algo Algorithm, n *Node) []Action {
+func restartNode(algo Algorithm, n *Node, t int64) []Action {
 	n.restart()
 	buf := &runtimeBuffer{}
 	n.runtime = buf
+	n.now = t
 	algo.OnStart(n)
 	return buf.actions
 }
@@ -79,7 +91,8 @@ type committer struct {
 // commitNodeEvent logs the outcome of a start, message or tick event of node
 // n at time t and carries out the actions its handler recorded. If the
 // handler did not run, the event is logged as dropped or discarded.
-func (c *committer) commitNodeEvent(t int64, n *Node, typ eventType, msg *Message, actions []Action, discarded string) {
+func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, actions []Action, discarded string) {
+	typ, msg, timer := ev.Type, ev.Msg, ev.Timer
 	if discarded != "" {
 		switch typ {
 		case evMessage:
@@ -87,7 +100,7 @@ func (c *committer) commitNodeEvent(t int64, n *Node, typ eventType, msg *Messag
 				c.log.msgDropped(t, msg.From, msg.To, discarded)
 			}
 		case evTick:
-			c.log.timerDiscarded(t, n.id, discarded)
+			c.log.timerDiscarded(t, n.id, timer, discarded)
 		}
 		return
 	}
@@ -99,7 +112,7 @@ func (c *committer) commitNodeEvent(t int64, n *Node, typ eventType, msg *Messag
 			c.log.msgDeliver(t, msg.From, msg.To, msg.Payload)
 		}
 	case evTick:
-		c.log.timerFire(t, n.id)
+		c.log.timerFire(t, n.id, timer)
 	}
 	c.applyActions(t, n, actions)
 }
@@ -163,8 +176,9 @@ func (c *committer) applyActions(t int64, n *Node, actions []Action) {
 				delay = 1
 			}
 			fireAt := t + delay
-			c.schedule(created(&event{Time: fireAt, Type: evTick, NodeID: from, RestartCount: n.restartCount}))
-			c.log.timerSet(t, from, fireAt)
+			c.schedule(created(&event{Time: fireAt, Type: evTick, NodeID: from,
+				RestartCount: n.restartCount, Timer: a.timer, TimerGen: a.timerGen}))
+			c.log.timerSet(t, from, a.timer, fireAt)
 		}
 	}
 }

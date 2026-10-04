@@ -50,13 +50,13 @@ func analyzeRaft(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	r.leaderElected = leader != ""
 	if leader != "" {
 		ln := sim.NodeState(leader)
-		r.leaderCorrect = ln != nil && !ln.IsByzantine()
+		r.leaderCorrect = ln != nil && !sim.IsByzantine(leader)
 	}
 	leaderVotes := make(map[core.NodeID]int)
 	correctCount := 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		correctCount++
@@ -77,7 +77,7 @@ func analyzeRaft(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	committed, correct := 0, 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		cv := raft.Committed(sim, id)
@@ -108,13 +108,13 @@ func analyzeRaftRobust(sim *core.Simulator, ids []core.NodeID, values []any) res
 	r.leaderElected = leader != ""
 	if leader != "" {
 		ln := sim.NodeState(leader)
-		r.leaderCorrect = ln != nil && !ln.IsByzantine()
+		r.leaderCorrect = ln != nil && !sim.IsByzantine(leader)
 	}
 	leaderVotes := make(map[core.NodeID]int)
 	correctCount := 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		correctCount++
@@ -135,7 +135,7 @@ func analyzeRaftRobust(sim *core.Simulator, ids []core.NodeID, values []any) res
 	committed, correct := 0, 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		cv := raft_robust.Committed(sim, id)
@@ -166,7 +166,7 @@ func analyzeBully(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	r.leaderElected = leader != ""
 	if leader != "" {
 		ln := sim.NodeState(leader)
-		r.leaderCorrect = ln != nil && !ln.IsByzantine()
+		r.leaderCorrect = ln != nil && !sim.IsByzantine(leader)
 	}
 	agreedLeader, count, total := bully.AgreedLeader(sim, ids)
 	_ = agreedLeader
@@ -176,7 +176,7 @@ func analyzeBully(sim *core.Simulator, ids []core.NodeID, values []any) result {
 	committed, correct := 0, 0
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		cv := bully.Committed(sim, id)

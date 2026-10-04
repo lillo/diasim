@@ -311,7 +311,7 @@ func DeliveredValue(sim *core.Simulator, id core.NodeID) (any, bool) {
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expectedValue any) (delivered, total int) {
 	for _, id := range ids {
 		n := sim.NodeState(id)
-		if n == nil || n.Status() == core.StatusCrashed || n.IsByzantine() {
+		if n == nil || !sim.IsCorrect(id) {
 			continue
 		}
 		total++
