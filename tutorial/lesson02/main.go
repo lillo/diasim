@@ -1,15 +1,15 @@
-// Step 3 of the tutorial (docs/tutorial/03-testing-the-specification.md):
-// the flooding of step 2, with an oracle and the tests of its
-// specification (main_test.go).
+// Lesson 2 of the tutorial (docs/tutorial/02-reading-a-trace.md): the
+// flooding of lesson 1, with its trace printed and saved.
 package main
 
 import (
 	"fmt"
-	"io"
+	"os"
 
 	"diasim/pkg/core"
 	"diasim/pkg/outputs"
 	"diasim/pkg/topology"
+	"diasim/pkg/trace"
 )
 
 // Msg is the only message of the algorithm: it carries the value.
@@ -59,27 +59,27 @@ func (a *Flood) deliver(n *core.Node, v any) {
 	outputs.Deliver.Emit(n, v)
 }
 
-// Received is an oracle: after a run, it reads node id's variable.
-func Received(sim *core.Simulator, id core.NodeID) bool {
-	return received.Get(sim.Inspect(id))
-}
-
-// config is the simulation of the previous steps, on any topology.
-func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
-	return core.SimConfig{
-		Nodes:     ids,
-		Topology:  topo,
-		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
-		Delay:     &core.SeededDelay{Min: 1, Max: 5},
-		Seed:      seed,
-		LogOutput: io.Discard,
-	}
-}
-
 func main() {
+	// The trace also goes to a file, to read it again with cmd/trace.
+	os.MkdirAll("results", 0o755)
+	f, err := os.Create("results/lesson02.jsonl")
+	if err != nil {
+		panic(err)
+	}
+	jsonl := trace.NewJSONWriter(f)
+	defer jsonl.Close()
+
 	ids := core.IDs("N", 6)
-	sim := core.New(config(ids, topology.Ring(ids), 1))
+	sim := core.New(core.SimConfig{
+		Nodes:     ids,
+		Topology:  topology.Ring(ids),
+		Algorithm: &Flood{Initiator: "N0", Value: "hello"},
+		Delay:     &core.SeededDelay{Min: 1, Max: 5},
+		Seed:      1,
+		LogOutput: os.Stdout,      // the trace as text (the default)
+		LogLevel:  core.LevelInfo, // without the DEBUG records (sends, timers)
+		Trace:     []core.Sink{jsonl},
+	})
 	steps := sim.Run()
-	fmt.Println("delivered:", outputs.Deliver.Last(sim))
 	fmt.Println("events:", steps, "- ended at t =", sim.Time())
 }

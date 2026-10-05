@@ -1,12 +1,12 @@
 # 1. A first algorithm
 
-In this step you write **naive flooding** and run it once. One node, the
+In this lesson you write **naive flooding** and run it once. One node, the
 initiator, has a value to broadcast to everyone. It sends the value to its
 neighbours; every node, the first time it receives the value, *delivers* it
 (it is now known there) and forwards it to its own neighbours. On a
 connected network the value reaches every node.
 
-The complete code is in [`tutorial/step01/main.go`](../../tutorial/step01/main.go).
+The complete code is in [`tutorial/lesson01/main.go`](../../tutorial/lesson01/main.go).
 
 ## Nodes react to events
 
@@ -134,7 +134,7 @@ sim := core.New(core.SimConfig{
 	Algorithm: &Flood{Initiator: "N0", Value: "hello"},
 	Delay:     &core.SeededDelay{Min: 1, Max: 5}, // every message takes 1 to 5 time units
 	Seed:      1,
-	LogOutput: io.Discard, // no trace for now (step 2)
+	LogOutput: io.Discard, // no trace for now (lesson 2)
 })
 steps := sim.Run()
 ```
@@ -161,7 +161,7 @@ for _, id := range ids {
 ## Run it
 
 ```bash
-go run ./tutorial/step01
+go run ./tutorial/lesson01
 ```
 
 ```

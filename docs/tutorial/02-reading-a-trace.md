@@ -1,11 +1,11 @@
 # 2. Reading a trace
 
-Step 1 printed only the result. In this step you look at **how** the run got
+Lesson 1 printed only the result. In this lesson you look at **how** the run got
 there: the trace, the record of everything the simulator did. It is the main
 debugging tool of DIASIM, and it is exact: it is not a log the algorithm
 writes, it is what happened.
 
-The code is in [`tutorial/step02/main.go`](../../tutorial/step02/main.go): the
+The code is in [`tutorial/lesson02/main.go`](../../tutorial/lesson02/main.go): the
 same flooding, with three changes.
 
 ## Turning the trace on
@@ -19,7 +19,7 @@ sim := core.New(core.SimConfig{
 })
 ```
 
-`LogOutput` is where the text trace goes; step 1 sent it to `io.Discard`.
+`LogOutput` is where the text trace goes; lesson 1 sent it to `io.Discard`.
 `LogLevel` hides the most detailed records: at `LevelDebug` you would also see
 every send and when each message is scheduled to arrive.
 
@@ -46,7 +46,7 @@ if received.Get(n) {
 ## Run it
 
 ```bash
-go run ./tutorial/step02
+go run ./tutorial/lesson02
 ```
 
 ```
@@ -85,12 +85,12 @@ ends.
 ## The trace by step
 
 The text trace is in time order, and with many nodes the lines of different
-nodes interleave. The run also saved the trace in `results/step02.jsonl`
+nodes interleave. The run also saved the trace in `results/lesson02.jsonl`
 (JSON Lines, one record per line), and the command `cmd/trace` shows it
 grouped by **step**: one event of a node, with everything it caused.
 
 ```bash
-go run ./cmd/trace -node N3 results/step02.jsonl
+go run ./cmd/trace -node N3 results/lesson02.jsonl
 ```
 
 ```
@@ -114,7 +114,7 @@ message has an identity, *sender#n*: `N2#1` is the first message N2 sent.
 Follow one message from its send to its delivery with `-msg`:
 
 ```bash
-go run ./cmd/trace -msg N0#1 results/step02.jsonl
+go run ./cmd/trace -msg N0#1 results/lesson02.jsonl
 ```
 
 ```
@@ -129,7 +129,7 @@ deliveries, 2 notes). `go run ./cmd/trace -h` lists them.
 
 ## Same seed, same run
 
-Run step 2 twice: the trace is identical, line by line. DIASIM is
+Run lesson 2 twice: the trace is identical, line by line. DIASIM is
 deterministic: every random choice — every delay — comes from the seed.
 Change `Seed` and the delays change, and with them the trace; but each seed
 always gives its own run. This is what makes a bug reproducible: a failing

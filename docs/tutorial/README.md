@@ -7,12 +7,12 @@ acknowledgements and timers; you break it again with a Byzantine node and
 meet Bracha's algorithm; finally you measure all three in an experiment
 campaign and learn to read the results.
 
-Every step has its text here and its code in `tutorial/stepNN/`: the state of
-the code at the end of the step, which runs (`go run ./tutorial/stepNN`) and
-is tested (`go test ./tutorial/stepNN`). Write your own version as you read,
-and compare it with ours when you are stuck.
+Every lesson has its text here and its code in `tutorial/lessonNN/`: the
+state of the code at the end of the lesson, which runs (`go run
+./tutorial/lessonNN`) and is tested (`go test ./tutorial/lessonNN`). Write
+your own version as you read, and compare it with ours when you are stuck.
 
-| Step | You will | You will learn |
+| Lesson | You will | You will learn |
 |---|---|---|
 | [1. A first algorithm](01-first-algorithm.md) | write naive flooding and run it on a ring | the three handlers, sending, state variables, outputs, running a simulation |
 | [2. Reading a trace](02-reading-a-trace.md) | follow the value from node to node | the trace, notes, `cmd/trace`, determinism |
@@ -33,7 +33,7 @@ You need Go 1.22 or newer and a copy of the repository:
 ```bash
 git clone https://github.com/lillo/DIASIM.git
 cd DIASIM
-go run ./tutorial/step01
+go run ./tutorial/lesson01
 ```
 
 The reference documentation is the package documentation: `go doc

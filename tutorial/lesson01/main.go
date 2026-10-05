@@ -1,4 +1,4 @@
-// Step 1 of the tutorial (docs/tutorial/01-first-algorithm.md): naive
+// Lesson 1 of the tutorial (docs/tutorial/01-first-algorithm.md): naive
 // flooding, run once on a ring of six nodes.
 package main
 
@@ -59,7 +59,7 @@ func main() {
 		Algorithm: &Flood{Initiator: "N0", Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5}, // every message takes 1 to 5 time units
 		Seed:      1,
-		LogOutput: io.Discard, // no trace for now (step 2)
+		LogOutput: io.Discard, // no trace for now (lesson 2)
 	})
 	steps := sim.Run()
 

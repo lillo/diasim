@@ -2,11 +2,11 @@
 
 Looking at a trace tells you what happened in one run. To trust an algorithm
 you need to check what it promises — its **specification** — on many runs:
-other delays, other sizes, other topologies. In this step you write that
+other delays, other sizes, other topologies. In this lesson you write that
 check as Go tests.
 
-The code is in [`tutorial/step03/`](../../tutorial/step03): `main.go` is the
-flooding of step 2 with a `config` function and an oracle, `main_test.go`
+The code is in [`tutorial/lesson03/`](../../tutorial/lesson03): `main.go` is the
+flooding of lesson 2 with a `config` function and an oracle, `main_test.go`
 the tests.
 
 ## What flooding promises
@@ -49,13 +49,13 @@ func TestEveryNodeDeliversOnce(t *testing.T) {
 }
 ```
 
-`config` builds the simulation of the previous steps for a given topology
+`config` builds the simulation of the previous lessons for a given topology
 and seed, with the trace off: 450 runs take a few milliseconds.
 
 Varying the seed varies the delays, and so the order in which messages
 arrive. A test on one seed checks one interleaving; a test on fifty checks
 fifty. When a test fails, its message names the seed: the run can be
-repeated exactly, with its trace on (step 2).
+repeated exactly, with its trace on (lesson 2).
 
 `sim.Violations()` lists the breaches of output semantics: a second
 delivery of a *once* output would be there.
@@ -107,7 +107,7 @@ decide what to send, whose order changes from run to run — would fail it.
 ## Run them
 
 ```bash
-go test ./tutorial/step03 -v
+go test ./tutorial/lesson03 -v
 ```
 
 ```
@@ -118,7 +118,7 @@ go test ./tutorial/step03 -v
 PASS
 ```
 
-They pass — on a reliable network. The next step takes that assumption
+They pass — on a reliable network. The next lesson takes that assumption
 away.
 
 ## Exercises
@@ -127,7 +127,7 @@ away.
    (`n.Broadcast(msg)`). Which test fails? Does the specification still
    hold?
 2. Remove the `received.Get(n)` check, and bound the run with `MaxTime:
-   30` in `config` (without a bound it would never end: step 7 explains
+   30` in `config` (without a bound it would never end: lesson 7 explains
    why). How many times does each node deliver, and what does
    `sim.Violations()` say?
 3. Write a test for the time it takes: on a line of n nodes with `Delay:
