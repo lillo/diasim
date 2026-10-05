@@ -23,6 +23,7 @@ func Main(campaign func(Mode) experiment.Campaign, writeCSV func(io.Writer, *exp
 	half := flag.Float64("halfwidth", 0.05, "half-width of the intervals that stops adding replicas (full campaign)")
 	out := flag.String("out", "", "directory of the results (default: results/<campaign>)")
 	workers := flag.Int("workers", 0, "parallel runs (default: every core)")
+	reanalyze := flag.String("reanalyze", "", "recompute summary.csv and summary.md of the full campaign in this directory from its runs.jsonl, without running it (same -n as the run)")
 	flag.Parse()
 
 	m := Mode{Full: *full, Min: *min, Max: *max, HalfWidth: *half}
@@ -35,6 +36,20 @@ func Main(campaign func(Mode) experiment.Campaign, writeCSV func(io.Writer, *exp
 		m.Ns = append(m.Ns, n)
 	}
 	c := campaign(m)
+	if *reanalyze != "" {
+		if !m.Full {
+			fmt.Fprintln(os.Stderr, "-reanalyze applies to the full campaign: add -full")
+			os.Exit(2)
+		}
+		res, err := c.Reanalyze(*reanalyze)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		res.Print(os.Stdout)
+		fmt.Printf("\nSummary of %d runs rewritten in %s\n", len(res.Runs), *reanalyze)
+		return
+	}
 	opt := experiment.Options{Workers: *workers, Progress: os.Stderr}
 	if m.Full {
 		opt.Out = *out

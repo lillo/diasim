@@ -129,8 +129,12 @@ func BroadcastCampaign(m Mode) experiment.Campaign {
 		}
 		return -1
 	}
+	// Two thresholds: where the property collapses (0.5, comparable with
+	// the theory) and up to where it holds reliably (0.95).
 	c.Analyses = []experiment.Analysis{
+		experiment.Threshold{Measure: "agreement", Over: "f", Theory: bracha, Level: 0.5},
 		experiment.Threshold{Measure: "agreement", Over: "f", Theory: bracha},
+		experiment.Threshold{Measure: "totality", Over: "f", Theory: bracha, Level: 0.5},
 		experiment.Threshold{Measure: "totality", Over: "f", Theory: bracha},
 		experiment.Coverage{Measure: "agreement", Over: "f"},
 		experiment.Coverage{Measure: "totality", Over: "f"},
@@ -243,7 +247,12 @@ func ElectionCampaign(name string, algos []string, m Mode) experiment.Campaign {
 		}
 		return -1
 	}
+	// Two thresholds: where success collapses (0.5, comparable with the
+	// theory) and up to where it holds reliably within the horizon (0.95:
+	// near the quorum limit Raft is slower, and runs cut by the horizon
+	// count as failures).
 	c.Analyses = []experiment.Analysis{
+		experiment.Threshold{Measure: "success", Over: "f", Theory: quorum, Level: 0.5},
 		experiment.Threshold{Measure: "success", Over: "f", Theory: quorum},
 		experiment.Coverage{Measure: "success", Over: "f"},
 		experiment.Coverage{Measure: "safe", Over: "f"},

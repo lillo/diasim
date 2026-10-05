@@ -345,6 +345,12 @@ func (res *Results) groups(except ...string) (keys []string, groups map[string][
 // lower bound is at least Level (default 0.95) at that level and at every
 // lower one — and, with Theory, the gap f* - f_th from the theoretical
 // threshold (a negative Theory means none for that group).
+//
+// The level says what f* means. At 0.95, "the property holds reliably": a
+// single failure in a hundred runs, for instance a slow run cut by the
+// horizon, lowers f*. At 0.5, "the property still holds in most runs": the
+// point where it collapses, which is what a theoretical threshold predicts.
+// A campaign may declare both.
 type Threshold struct {
 	Measure string
 	Over    string
@@ -376,7 +382,7 @@ func (t Threshold) analyze(res *Results) []Finding {
 			}
 			fstar, found = c.Point.Int(t.Over), true
 		}
-		f := Finding{Analysis: "threshold " + t.Measure, Group: k, Values: map[string]float64{}}
+		f := Finding{Analysis: fmt.Sprintf("threshold %s at %.2f", t.Measure, t.level()), Group: k, Values: map[string]float64{}}
 		if st := cells[0].Stats[t.Measure]; st.N == 0 {
 			continue // the measure does not apply to the group
 		} else if !found {

@@ -185,10 +185,10 @@ func TestAnalyses(t *testing.T) {
 		got[f.Analysis+" "+f.Group] = f.Text
 	}
 	want := map[string]string{
-		"threshold ok variant=strong": "f* = 4, theory 3, gap +1",
-		"threshold ok variant=weak":   "f* = 2, theory 3, gap -1",
-		"coverage ok variant=strong":  "0.667 [0.628, 0.703] (400/600 runs with faults)",
-		"coverage ok variant=weak":    "0.667 [0.628, 0.703] (400/600 runs with faults)",
+		"threshold ok at 0.95 variant=strong": "f* = 4, theory 3, gap +1",
+		"threshold ok at 0.95 variant=weak":   "f* = 2, theory 3, gap -1",
+		"coverage ok variant=strong":          "0.667 [0.628, 0.703] (400/600 runs with faults)",
+		"coverage ok variant=weak":            "0.667 [0.628, 0.703] (400/600 runs with faults)",
 	}
 	for k, v := range want {
 		if got[k] != v {
@@ -284,5 +284,43 @@ func TestHorizonRequired(t *testing.T) {
 	}
 	if _, err := c.Run(experiment.Options{Workers: 1}); err == nil || !strings.Contains(err.Error(), "MaxTime") {
 		t.Errorf("no horizon: %v", err)
+	}
+}
+
+// Reanalyze rebuilds the summary from runs.jsonl: the same aggregates, and
+// the analyses of the declaration it is given.
+func TestReanalyze(t *testing.T) {
+	dir := t.TempDir()
+	c := simple()
+	res, err := c.Run(experiment.Options{Out: dir, Workers: 4})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var before bytes.Buffer
+	res.WriteSummaryCSV(&before)
+
+	c2 := simple()
+	c2.Analyses = []experiment.Analysis{experiment.Threshold{Measure: "everyone", Over: "f", Level: 0.5}}
+	res2, err := c2.Reanalyze(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var after bytes.Buffer
+	res2.WriteSummaryCSV(&after)
+	if before.String() != after.String() {
+		t.Errorf("aggregates differ:\n%s\n%s", before.String(), after.String())
+	}
+	if len(res2.Findings) != 2 || !strings.HasPrefix(res2.Findings[0].Analysis, "threshold everyone at 0.50") {
+		t.Errorf("findings %+v", res2.Findings)
+	}
+	md, _ := os.ReadFile(filepath.Join(dir, "summary.md"))
+	if !strings.Contains(string(md), "threshold everyone at 0.50") {
+		t.Errorf("summary.md not rewritten")
+	}
+	// The runs of another campaign are refused.
+	c3 := simple()
+	c3.Measures = append(c3.Measures, experiment.Steps())
+	if _, err := c3.Reanalyze(dir); err == nil {
+		t.Errorf("runs without the measure steps accepted")
 	}
 }
