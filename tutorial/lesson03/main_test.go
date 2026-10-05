@@ -100,3 +100,39 @@ func TestDeterminism(t *testing.T) {
 		t.Error("seeds 5 and 6 give the same execution: the delays should differ")
 	}
 }
+
+// slowLink is a delay model: every message takes 1 time unit, except on the
+// link from From to To, where it takes Slow.
+type slowLink struct {
+	From, To core.NodeID
+	Slow     int64
+}
+
+// Delay is the only method of a delay model: how long the message from
+// `from` to `to` travels.
+func (d slowLink) Delay(from, to core.NodeID, _ any) int64 {
+	if from == d.From && to == d.To {
+		return d.Slow
+	}
+	return 1
+}
+
+// A targeted scenario: on a ring, the link N0→N1 is very slow, so the value
+// reaches N1 the long way round (through N5, N4, N3, N2) long before the
+// direct message. Random delays between 1 and 5 never produce this order.
+// Every node must still deliver once, and N1 at time 5.
+func TestSlowLink(t *testing.T) {
+	ids := core.IDs("N", 6)
+	cfg := config(ids, topology.Ring(ids), 1)
+	cfg.Delay = slowLink{From: "N0", To: "N1", Slow: 50}
+	sim := core.New(cfg)
+	sim.Run()
+	for _, id := range ids {
+		if got := outputs.Deliver.Values(sim, id); len(got) != 1 || got[0] != "hello" {
+			t.Fatalf("%s delivered %v", id, got)
+		}
+	}
+	if e := sim.Emissions("N1"); e[0].Time != 5 {
+		t.Errorf("N1 delivered at t=%d, want 5 (the long way round)", e[0].Time)
+	}
+}

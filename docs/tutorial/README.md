@@ -17,7 +17,7 @@ and compare it with ours when you are stuck.
 |---|---|---|
 | [1. A first algorithm](01-first-algorithm.md) | write naive flooding and run it on a ring | the three handlers, sending, state variables, outputs, running a simulation |
 | [2. Reading a trace](02-reading-a-trace.md) | follow the value from node to node | the trace, notes, `cmd/trace`, determinism |
-| [3. Testing the specification](03-testing-the-specification.md) | check that every node delivers once | tests on the outputs, oracles, many runs |
+| [3. Testing an algorithm](03-testing-an-algorithm.md) | check that every node delivers once | tests on the outputs, oracles, random and targeted runs, what tests do not tell you |
 | 4. When a node crashes | lose the value with one crash at the wrong time | crashes and recoveries, losses |
 | 5. Acknowledgements and timers | make flooding reliable | timers, retransmission |
 | 6. Delivering twice | find why a restarted node delivers again | clean restart, stable variables |

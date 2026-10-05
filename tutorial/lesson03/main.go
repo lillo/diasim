@@ -1,4 +1,4 @@
-// Lesson 3 of the tutorial (docs/tutorial/03-testing-the-specification.md):
+// Lesson 3 of the tutorial (docs/tutorial/03-testing-an-algorithm.md):
 // the flooding of lesson 2, with an oracle and the tests of its
 // specification (main_test.go).
 package main

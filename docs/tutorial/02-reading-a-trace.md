@@ -214,5 +214,5 @@ run is a seed you can run again, and look at, as many times as you need.
 3. On a full mesh of six nodes, how many copies does each node ignore? Check
    with `-counts`.
 
-Next: [3. Testing the specification](03-testing-the-specification.md) — from
+Next: [3. Testing an algorithm](03-testing-an-algorithm.md) — from
 looking at one run to checking many.

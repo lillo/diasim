@@ -1,43 +1,41 @@
-# 3. Testing the specification
+# 3. Testing an algorithm
 
-In lesson 2 you followed one run of flooding in its trace. But one run is
-only one of the possible executions of the algorithm. The execution is
-asynchronous: with other delays, the messages arrive in another order, and
-the algorithm takes other paths. A run with seed 1 tells you that flooding
-worked *with the delays of seed 1*; it says nothing about seed 2.
-
-To say that an algorithm is correct, we first need to say precisely what it
-must do: its **specification**. A specification is a list of properties of
-the observable behaviour of the algorithm — what it outputs — that must hold
-in *every* execution, under stated assumptions about the network. Then we
-check those properties.
-
-We cannot run every execution, but we can run many — with different seeds,
-sizes and topologies — and let the computer check the properties on each of
-them. In Go, the natural tool for this is a **test**: a function that runs
-some code and reports an error if a property does not hold. In this lesson
-you write the specification of flooding and the tests that check it on
-hundreds of runs.
+When you change an algorithm — to add a feature, to fix a bug, to make it
+faster — you want to know at once whether you broke something. Looking at a
+trace, as in lesson 2, does not scale: it shows one run, and it relies on
+you noticing what is wrong. This lesson shows how to **test** an algorithm
+in DIASIM: write down what it is expected to do, and let the computer check
+it automatically on many runs, every time the code changes.
 
 The code is in [`tutorial/lesson03/`](../../tutorial/lesson03): `main.go` is
 the flooding of lesson 2 with two additions (a `config` function and an
 oracle), and `main_test.go` contains the tests.
 
-## The specification of flooding
+## What to check
 
-**Assumptions**: the network is connected, no message is lost, no node
-crashes, no node misbehaves.
+A test needs to know what the right outcome is. For a distributed
+algorithm, the expected outcome is stated as **properties** of its
+observable behaviour — its outputs — under some **assumptions** about the
+network. Together they are its specification, and here they serve as the
+*test oracle*: what the test checks on each run.
 
-**Properties**, stated on the `Deliver` output:
+For flooding:
 
+- **assumptions**: the network is connected, no message is lost, no node
+  crashes, no node misbehaves;
 - **validity**: every node delivers the initiator's value;
-- **no duplication**: every node delivers at most once.
+- **no duplication**: every node delivers at most once;
+- **cost**: with n nodes and m links, exactly 2m − (n − 1) messages
+  (lesson 1).
 
-Together: every node delivers the initiator's value exactly once.
+The properties speak of deliveries, and deliveries are an output: the tests
+read `outputs.Deliver`, not the algorithm's variables. Whatever the
+algorithm keeps inside, what it promises is what it outputs.
 
-**Cost**: each node sends the value once to each neighbour except the one it
-got it from, while the initiator sends it to all its neighbours. With n
-nodes and m links, flooding sends exactly 2m − (n − 1) messages (lesson 1).
+Why many runs? The execution is asynchronous: with other delays, the
+messages arrive in another order and the algorithm takes other paths. A bug
+may show up only in some orders. Each seed draws different delays, so a
+test that runs many seeds exercises many orders.
 
 ## Tests in Go
 
@@ -95,10 +93,10 @@ var networks = []network{
 Each entry holds a function that builds the topology from the list of
 nodes, so the same entry serves any number of nodes.
 
-## Checking validity and no duplication
+## Many random runs
 
-The first test checks the two properties on 450 runs: 3 topologies, 3 sizes,
-50 seeds.
+The first test checks validity and no duplication on 450 runs: 3
+topologies, 3 sizes, 50 seeds.
 
 ```go
 func TestEveryNodeDeliversOnce(t *testing.T) {
@@ -131,7 +129,7 @@ Step by step:
    and `config(...)` the configuration; `core.New` creates the simulator and
    `sim.Run()` runs it.
 3. For every node, `outputs.Deliver.Values(sim, id)` returns the list of
-   values the node delivered, in order. The specification asks for exactly
+   values the node delivered, in order. The properties ask for exactly
    one value, the initiator's: the list must have length 1 and contain
    `"hello"`. If it does not, `t.Fatalf` stops the test with a message that
    says which run and which node failed.
@@ -139,15 +137,67 @@ Step by step:
    that the simulator detected. `Deliver` is a *once* output, so a second
    delivery would appear here as a violation. The list must be empty.
 
-The test reads the **outputs**, not the algorithm's variables: the
-specification speaks of deliveries, and deliveries are an output. Whatever
-the algorithm keeps inside, what it promises is what it outputs.
+When the test fails, its message names the topology, the size and the
+seed: that run can be repeated exactly, with its trace on (lesson 2), to
+see what went wrong. This is what determinism buys you: a failing test is
+not a flaky one, it is a run you can replay as often as you need.
 
-Why 50 seeds? Each seed draws different delays, and so a different order in
-which messages arrive: a test on one seed checks one interleaving, a test on
-fifty checks fifty. And when a test fails, its message names the seed: that
-run can be repeated exactly, with its trace on (lesson 2), to see what went
-wrong.
+## Targeted runs
+
+Random delays explore many orders, but not all of them, and not uniformly:
+delays drawn between 1 and 5 make some orders frequent and others very
+rare, and the extreme ones — where a bug often hides — may never happen.
+On a ring, for instance, the direct message from N0 to N1 always arrives
+by time 5, while the value going the long way round, through N5, N4, N3 and
+N2, needs at least 5 hops: with these delays N1 never gets the value the
+long way first.
+
+So, next to the random runs, a good test suite has **targeted runs**:
+scenarios built on purpose for the cases at the edge — the smallest
+network, the longest path, one very slow link. Here is the last one. A
+delay model is any type with a `Delay` method, which says how long a
+message from `from` to `to` travels:
+
+```go
+type slowLink struct {
+	From, To core.NodeID
+	Slow     int64
+}
+
+func (d slowLink) Delay(from, to core.NodeID, _ any) int64 {
+	if from == d.From && to == d.To {
+		return d.Slow
+	}
+	return 1
+}
+```
+
+Every message takes 1 time unit, except on the link from `From` to `To`.
+The test makes the link N0→N1 take 50:
+
+```go
+func TestSlowLink(t *testing.T) {
+	ids := core.IDs("N", 6)
+	cfg := config(ids, topology.Ring(ids), 1)
+	cfg.Delay = slowLink{From: "N0", To: "N1", Slow: 50}
+	sim := core.New(cfg)
+	sim.Run()
+	for _, id := range ids {
+		if got := outputs.Deliver.Values(sim, id); len(got) != 1 || got[0] != "hello" {
+			t.Fatalf("%s delivered %v", id, got)
+		}
+	}
+	if e := sim.Emissions("N1"); e[0].Time != 5 {
+		t.Errorf("N1 delivered at t=%d, want 5 (the long way round)", e[0].Time)
+	}
+}
+```
+
+The configuration is the usual one, with the delay model replaced. Now the
+value reaches N1 the long way round at time 5, and the direct message,
+arriving at time 50, must be ignored: the test checks that every node still
+delivers exactly once, and that N1 delivered at time 5. Such a test is
+deterministic by construction: it does not depend on the seed.
 
 ## Oracles
 
@@ -266,22 +316,52 @@ The flag `-v` prints every test, not only the failing ones:
 --- PASS: TestOracleAgreesWithOutputs (0.00s)
 --- PASS: TestMessagesPerLink (0.00s)
 --- PASS: TestDeterminism (0.00s)
+--- PASS: TestSlowLink (0.00s)
 PASS
 ```
 
-All four pass — under the assumptions of the specification: no message
-lost, no node crashing. The next lesson takes those assumptions away.
+They all pass — under the assumptions: no message lost, no node crashing.
+
+## What tests do not tell you
+
+Passing tests mean: *in the runs we tried, nothing went wrong*. They do not
+mean more.
+
+- **They are not a proof.** Testing can show the presence of bugs, never
+  their absence. That flooding is correct on every connected network is
+  proved on paper (by induction on the distance from the initiator), or by
+  model checking a model of it — not by running it.
+- **The runs are not a statistical sample.** The seeds explore the orders
+  of messages unevenly, and topologies and sizes were chosen by hand. Even
+  450 passing runs support no claim like "it fails with probability below
+  1%": such a claim would be about the delay distribution we picked, not
+  about the algorithm, and for flooding under its assumptions the
+  probability of failing is exactly 0.
+- **Quantitative questions belong to experiments.** "How often does
+  flooding fail when nodes crash?" is a statistical question, about a
+  well-defined random model of faults, answered with independent
+  replications and confidence intervals. That is what experiment campaigns
+  do (lessons 11–13).
+
+Tests are for finding bugs in the code and for keeping them from coming
+back. They do that well; ask them nothing else.
+
+The next lesson takes the assumptions away: what happens when a node
+crashes?
 
 ## Exercises
 
 1. Break the algorithm on purpose: forward the message also to the sender
-   (`n.Broadcast(msg)`). Which test fails? Does the specification still
-   hold?
+   (`n.Broadcast(msg)`). Which test fails? Do validity and no duplication
+   still hold?
 2. Remove the `received.Get(n)` check, and bound the run with `MaxTime:
    30` in `config` (without a bound it would never end: lesson 7 explains
    why). How many times does each node deliver, and what does
    `sim.Violations()` say?
 3. Write a test for the time it takes: on a line of n nodes with `Delay:
    &core.FixedDelay{Min: 1, Max: 1}`, the last node delivers at t = n − 1.
+4. Write a targeted test of your own: on a full mesh of five nodes, make
+   every link from the initiator slow except one. Through which node does
+   the value reach the others, and when?
 
 Next: 4. When a node crashes.
