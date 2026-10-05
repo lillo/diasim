@@ -1,11 +1,13 @@
-package flooding_test
+package ackflood_test
 
 import (
 	"io"
 	"testing"
 
-	"diasim/examples/flooding"
+	"diasim/examples/broadcast/ackflood"
 	"diasim/pkg/core"
+	"diasim/pkg/network"
+	"diasim/pkg/outputs"
 	"diasim/pkg/topology"
 )
 
@@ -27,7 +29,7 @@ func TestFloodingRing(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.Ring(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "hello"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "hello"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      42,
 		LogOutput: io.Discard,
@@ -44,7 +46,7 @@ func TestFloodingFullMesh(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "A", Value: 42},
+		Algorithm: &ackflood.Algorithm{Initiator: "A", Value: 42},
 		Delay:     &core.FixedDelay{Min: 2, Max: 2},
 		Seed:      0,
 		LogOutput: io.Discard,
@@ -62,14 +64,14 @@ func TestFloodingInitiatorAlwaysReceived(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.Ring(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "init-test"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "init-test"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      0,
 		LogOutput: io.Discard,
 	})
 	sim.Run()
 
-	if !flooding.Received(sim, "N0") {
+	if !ackflood.Received(sim, "N0") {
 		t.Error("initiator N0 did not receive the flood")
 	}
 }
@@ -81,7 +83,7 @@ func TestFloodingInitiatorAlwaysReceived(t *testing.T) {
 func TestFloodingDeterminism(t *testing.T) {
 	ids := nodeIDs("N0", "N1", "N2", "N3", "N4")
 	topo := topology.Ring(ids)
-	algo := &flooding.Algorithm{Initiator: "N0", Value: "det-test"}
+	algo := &ackflood.Algorithm{Initiator: "N0", Value: "det-test"}
 	failures := &core.FailureConfig{
 		LinkFailureRate:    0.40,
 		FailureDurationMin: 1,
@@ -135,7 +137,7 @@ func TestFloodingNodeFailureInitiatorIntact(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "crash-test"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "crash-test"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -148,7 +150,7 @@ func TestFloodingNodeFailureInitiatorIntact(t *testing.T) {
 			})
 			sim.Run()
 
-			if !flooding.Received(sim, "N0") {
+			if !ackflood.Received(sim, "N0") {
 				t.Errorf("[seed %d] initiator N0 lost the flood", seed)
 			}
 		})
@@ -166,7 +168,7 @@ func TestFloodingNodeFailureValueIntegrity(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "integrity-test"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "integrity-test"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -180,10 +182,10 @@ func TestFloodingNodeFailureValueIntegrity(t *testing.T) {
 			sim.Run()
 
 			for _, id := range ids {
-				if !flooding.Received(sim, id) {
+				if !ackflood.Received(sim, id) {
 					continue
 				}
-				v, ok := flooding.ReceivedValue(sim, id)
+				v, ok := ackflood.ReceivedValue(sim, id)
 				if !ok || v != "integrity-test" {
 					t.Errorf("[seed %d] node %s has wrong flood_value: %v", seed, id, v)
 				}
@@ -209,7 +211,7 @@ func TestFloodingLinkFailureAllReceive(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "link-test"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "link-test"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -235,7 +237,7 @@ func TestFloodingLinkFailureFullMesh(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "A", Value: "mesh-link-test"},
+		Algorithm: &ackflood.Algorithm{Initiator: "A", Value: "mesh-link-test"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      21,
 		LogOutput: io.Discard,
@@ -260,7 +262,7 @@ func TestFloodingNodeRecoveryRingAllReceive(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "ring-recovery"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "ring-recovery"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -288,7 +290,7 @@ func TestFloodingInitiatorCrashAndRecovers(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "init-crash"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "init-crash"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      7,
 		LogOutput: io.Discard,
@@ -306,8 +308,8 @@ func TestFloodingInitiatorCrashAndRecovers(t *testing.T) {
 	assertAllReceived(t, sim, ids)
 
 	// N0 must carry the correct value after recovery (re-floods with same value).
-	if flooding.Received(sim, "N0") {
-		v, ok := flooding.ReceivedValue(sim, "N0")
+	if ackflood.Received(sim, "N0") {
+		v, ok := ackflood.ReceivedValue(sim, "N0")
 		if !ok || v != "init-crash" {
 			t.Errorf("initiator N0 has wrong flood_value after recovery: %v", v)
 		}
@@ -327,7 +329,7 @@ func TestFloodingCombinedFailuresLinkGuarantee(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "combined-test"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "combined-test"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -342,15 +344,15 @@ func TestFloodingCombinedFailuresLinkGuarantee(t *testing.T) {
 			sim.Run()
 
 			// Initiator must always have the flood.
-			if !flooding.Received(sim, "N0") {
+			if !ackflood.Received(sim, "N0") {
 				t.Errorf("[seed %d] initiator N0 lost the flood", seed)
 			}
 			// Value integrity: any node that received must have the right value.
 			for _, id := range ids {
-				if !flooding.Received(sim, id) {
+				if !ackflood.Received(sim, id) {
 					continue
 				}
-				v, ok := flooding.ReceivedValue(sim, id)
+				v, ok := ackflood.ReceivedValue(sim, id)
 				if !ok || v != "combined-test" {
 					t.Errorf("[seed %d] node %s has wrong flood_value: %v", seed, id, v)
 				}
@@ -371,7 +373,7 @@ func TestFloodingCombinedFailuresMeshAllReceive(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.FullMesh(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "A", Value: "combined-mesh"},
+				Algorithm: &ackflood.Algorithm{Initiator: "A", Value: "combined-mesh"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 2},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -401,7 +403,7 @@ func TestFloodingIdempotency(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "A", Value: "idem-test"},
+		Algorithm: &ackflood.Algorithm{Initiator: "A", Value: "idem-test"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 3},
 		Seed:      77,
 		LogOutput: io.Discard,
@@ -411,7 +413,7 @@ func TestFloodingIdempotency(t *testing.T) {
 	assertAllReceived(t, sim, ids)
 
 	for _, id := range ids {
-		v, ok := flooding.ReceivedValue(sim, id)
+		v, ok := ackflood.ReceivedValue(sim, id)
 		if !ok || v != "idem-test" {
 			t.Errorf("node %s has wrong flood_value: %v", id, v)
 		}
@@ -428,7 +430,7 @@ func TestFloodingIdempotencyWithRetries(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "A", Value: want},
+		Algorithm: &ackflood.Algorithm{Initiator: "A", Value: want},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      88,
 		LogOutput: io.Discard,
@@ -444,7 +446,7 @@ func TestFloodingIdempotencyWithRetries(t *testing.T) {
 	assertAllReceived(t, sim, ids)
 
 	for _, id := range ids {
-		v, ok := flooding.ReceivedValue(sim, id)
+		v, ok := ackflood.ReceivedValue(sim, id)
 		if !ok || v != want {
 			t.Errorf("node %s has wrong flood_value after retries: %v", id, v)
 		}
@@ -455,10 +457,10 @@ func TestFloodingIdempotencyWithRetries(t *testing.T) {
 
 func assertAllReceived(t *testing.T, sim *core.Simulator, ids []core.NodeID) {
 	t.Helper()
-	if !flooding.AllReceived(sim, ids) {
+	if !ackflood.AllReceived(sim, ids) {
 		for _, id := range ids {
 			t.Logf("node %s: received=%v crashed=%v",
-				id, flooding.Received(sim, id), sim.IsCrashed(id))
+				id, ackflood.Received(sim, id), sim.IsCrashed(id))
 		}
 		t.Fatal("not all nodes received the flood")
 	}
@@ -476,4 +478,48 @@ func itoa(n int64) string {
 		n /= 10
 	}
 	return string(buf[pos:])
+}
+
+// ── specification on the outputs ─────────────────────────────────────────────
+
+// With 30% of the messages lost, retransmission still brings the value to
+// every node, once.
+func TestValidityWithLosses(t *testing.T) {
+	ids := core.IDs("N", 10)
+	for seed := int64(1); seed <= 20; seed++ {
+		sim := core.New(core.SimConfig{
+			Nodes: ids, Topology: topology.Ring(ids),
+			Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "v"},
+			Delay:     &core.SeededDelay{Min: 1, Max: 5}, Seed: seed, LogOutput: io.Discard,
+			Loss: network.Bernoulli{P: 0.3}, MaxTime: 2000,
+		})
+		sim.Run()
+		for _, id := range ids {
+			if vs := outputs.Deliver.Values(sim, id); len(vs) != 1 || vs[0] != "v" {
+				t.Fatalf("seed %d: %s delivered %v", seed, id, vs)
+			}
+		}
+	}
+}
+
+// A node that delivered, crashed and restarted does not deliver again (it
+// did when what it had delivered was volatile).
+func TestNoDuplicateAfterRestart(t *testing.T) {
+	ids := core.IDs("N", 5)
+	sim := core.New(core.SimConfig{
+		Nodes: ids, Topology: topology.Ring(ids),
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "v"},
+		Delay:     &core.FixedDelay{Min: 1, Max: 1}, LogOutput: io.Discard, MaxTime: 200,
+		ScheduledCrashes:    map[core.NodeID]int64{"N0": 10, "N2": 10},
+		ScheduledRecoveries: map[core.NodeID]int64{"N0": 20, "N2": 20},
+	})
+	sim.Run()
+	for _, id := range ids {
+		if vs := outputs.Deliver.Values(sim, id); len(vs) != 1 {
+			t.Errorf("%s delivered %v", id, vs)
+		}
+	}
+	if v := sim.Violations(); len(v) > 0 {
+		t.Errorf("violations %v", v)
+	}
 }

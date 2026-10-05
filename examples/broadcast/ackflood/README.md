@@ -1,0 +1,44 @@
+# Flooding with acknowledgements
+
+## Algorithm
+
+Flooding made reliable by retransmission:
+
+- **FLOOD(v)**: on the first one a node delivers v and forwards it to every
+  neighbour except the sender; every FLOOD is acknowledged;
+- **ACK**: the neighbour has the value, no more retransmissions to it;
+- every `RetryInterval` a node retransmits to the neighbours that have not
+  acknowledged yet;
+- **HELLO**: a node that starts or restarts asks its neighbours for the
+  value.
+
+## Specification
+
+With crash-recovery faults, message losses and link failures, if the network
+of the nodes that eventually stay up is connected:
+
+- **validity**: every such node delivers the initiator's value;
+- **no duplication**: once, also across restarts (stable storage);
+- **integrity**: only the initiator's value — with no Byzantine node.
+
+## Outputs and oracles
+
+- `outputs.Deliver` — the delivered value (once).
+- `Received`, `ReceivedValue`, `AllReceived`, `CountCorrectDeliveries`.
+
+## Limits
+
+- A node retransmits forever to a neighbour that never acknowledges (crashed
+  for good, or Byzantine and silent): runs under such faults need a horizon
+  (`SimConfig.MaxTime`).
+- No Byzantine tolerance: a node can inject a value of its own, and under
+  attack the nodes disagree (see the broadcast campaign, `cmd/broadcast`).
+
+## Try it
+
+```bash
+go test ./examples/broadcast/ackflood -v
+```
+
+`TestValidityWithLosses` loses 30% of the messages; try higher loss rates
+and count the messages (`experiment.Messages()` in a campaign).

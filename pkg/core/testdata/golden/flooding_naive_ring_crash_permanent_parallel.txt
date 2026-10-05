@@ -1,23 +1,23 @@
 steps=16
 node N0 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N1 status=CRASHED byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N2 status=CRASHED byzantine=false restarts=0
 node N3 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N4 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N5 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N6 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 --- trace
 t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=2 payload=NAIVE_FLOOD(x)
 t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=1 payload=NAIVE_FLOOD(x)

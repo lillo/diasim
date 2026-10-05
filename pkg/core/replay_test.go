@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/flooding"
-	"diasim/examples/raft"
+	"diasim/examples/broadcast/ackflood"
+	"diasim/examples/consensus/raft"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 	"diasim/pkg/trace"
@@ -141,9 +141,9 @@ func (c *chatty) OnMessage(n *core.Node, m core.Message) {
 		c.done = true
 		switch c.change {
 		case "extra":
-			n.Send("N4", flooding.Msg{Kind: "FLOOD_HELLO"})
+			n.Send("N4", ackflood.Msg{Kind: "FLOOD_HELLO"})
 		case "payload":
-			c.Algorithm.OnMessage(n, core.Message{From: m.From, To: m.To, Payload: flooding.Msg{Kind: "FLOOD", Value: "changed"}})
+			c.Algorithm.OnMessage(n, core.Message{From: m.From, To: m.To, Payload: ackflood.Msg{Kind: "FLOOD", Value: "changed"}})
 			return
 		}
 	}
@@ -169,7 +169,7 @@ func (p pinger) OnTick(n *core.Node) {
 var tA = core.NewTimer("a")
 
 func TestReplayDetectsDivergence(t *testing.T) {
-	flood := func() core.Algorithm { return &flooding.Algorithm{Initiator: "N0", Value: "x"} }
+	flood := func() core.Algorithm { return &ackflood.Algorithm{Initiator: "N0", Value: "x"} }
 	record := func(algo core.Algorithm) *core.Decisions {
 		cfg := replayConfig(algo, core.ModeSequential)
 		cfg.Failures = nil

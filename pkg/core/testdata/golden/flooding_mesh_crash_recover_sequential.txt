@@ -1,32 +1,32 @@
 steps=390
 node N0 status=ALIVE byzantine=false restarts=1
   flood_forwarded = map[N1:true N2:true N3:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N1 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N2:true N3:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N2 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N1:true N3:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N3 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N0:true N1:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N4 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N1:true N2:true N3:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N5 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N0:true N1:true N2:true N3:true N4:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N6 status=ALIVE byzantine=false restarts=1
   flood_forwarded = map[N0:true N1:true N3:true N4:true N5:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=25
@@ -1004,8 +1004,6 @@ t=85   DEBUG MSG_SCHED      N6         to=N0 deliverAt=90 payload=FLOOD(x)
 t=85   DEBUG TIMER_SET      N6         fireAt=90 timer=retry
 t=90   INFO  NODE_RECOVER   N0         node recovered
 t=90   INFO  NODE_START     N0         node initialised
-t=90   INFO  OUTPUT         N0         deliver=x
-t=90   WARN  VIOLATION      N0         deliver output more than once
 t=90   DEBUG MSG_SEND       N0         to=N1 payload=FLOOD(x)
 t=90   DEBUG MSG_SCHED      N0         to=N1 deliverAt=92 payload=FLOOD(x)
 t=90   DEBUG MSG_SEND       N0         to=N2 payload=FLOOD(x)

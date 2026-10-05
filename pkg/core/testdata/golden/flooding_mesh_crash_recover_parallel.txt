@@ -1,32 +1,32 @@
 steps=390
 node N0 status=ALIVE byzantine=false restarts=1
   flood_forwarded = map[N1:true N2:true N3:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N1 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N2:true N3:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N2 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N1:true N3:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N3 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N0:true N1:true N4:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N4 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N1:true N2:true N3:true N5:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N5 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N0:true N1:true N2:true N3:true N4:true N6:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N6 status=ALIVE byzantine=false restarts=1
   flood_forwarded = map[N0:true N1:true N3:true N4:true N5:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 --- trace
 t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=2 payload=FLOOD(x)
 t=0    DEBUG MSG_SCHED      N0         to=N2 deliverAt=1 payload=FLOOD(x)
@@ -1087,9 +1087,7 @@ t=90   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD(x)
 t=90   INFO  MSG_DELIVER    N0         from=N6 payload=FLOOD(x)
 t=90   INFO  NODE_RECOVER   N0         node recovered
 t=90   INFO  NODE_START     N0         node initialised
-t=90   INFO  OUTPUT         N0         deliver=x
 t=90   INFO  TIMER_FIRE     N6         timer=retry
-t=90   WARN  VIOLATION      N0         deliver output more than once
 t=92   DEBUG MSG_SCHED      N1         to=N0 deliverAt=96 payload=FLOOD_ACK
 t=92   DEBUG MSG_SEND       N1         to=N0 payload=FLOOD_ACK
 t=92   INFO  MSG_DELIVER    N1         from=N0 payload=FLOOD(x)

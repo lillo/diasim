@@ -93,12 +93,12 @@ pkg/stats/         Wilson, Kaplan–Meier, quantiles, McNemar, Wilcoxon
 
 pkg/trace/         JSON Lines traces, a view grouped by step, filters
 
-examples/          algorithms implemented against the core
-  flooding_naive/  flooding, no fault tolerance (baseline)
-  flooding/        flooding with ACK + retransmission
-  bracha/          Bracha's reliable broadcast (Byzantine faults)
-  bully/           Bully leader election (synchronous, crash-recovery)
-  raft/            Raft, with Pre-Vote and CheckQuorum as options
+examples/          algorithms implemented with DIASIM, by problem (see examples/README.md)
+  broadcast/naiveflood/  naive flooding, no fault tolerance (the baseline)
+  broadcast/ackflood/    flooding with acknowledgements and retransmission
+  broadcast/bracha/      Bracha's reliable broadcast (Byzantine faults)
+  election/bully/        Bully leader election (synchronous, crash-recovery)
+  consensus/raft/        Raft, with Pre-Vote and CheckQuorum as options
 
 internal/campaigns/ the reference campaigns, with their regression test
 
@@ -475,11 +475,15 @@ without running it: `Campaign.Reanalyze` (`-reanalyze DIR` in the commands).
 
 | Package | Algorithm | Tolerates |
 |---|---|---|
-| `examples/flooding_naive` | Flooding, forward-once, no ACK | nothing (baseline) |
-| `examples/flooding` | Flooding with ACK + retransmission | message loss, transient link/crash faults |
-| `examples/bully` | Bully leader election (Garcia-Molina) | crash-recovery, synchronous (delays within `MaxDelay`) |
-| `examples/raft` | Raft, after the extended paper (raft.github.io): elections, log replication, no-op entries, stable storage; Pre-Vote and CheckQuorum as options | crash-recovery faults, partitions; safety under any delays |
-| `examples/bracha` | Bracha's reliable broadcast | up to F Byzantine processes, n > 3F |
+| `examples/broadcast/naiveflood` | Naive flooding, forward once, no ACK | nothing (the baseline) |
+| `examples/broadcast/ackflood` | Flooding with acknowledgements and retransmission | crash-recovery, message loss, link failures |
+| `examples/broadcast/bracha` | Bracha's reliable broadcast | up to F Byzantine processes, n > 3F |
+| `examples/election/bully` | Bully leader election (Garcia-Molina) | crash-recovery, synchronous (delays within `MaxDelay`) |
+| `examples/consensus/raft` | Raft, after the extended paper (raft.github.io): elections, log replication, no-op entries, stable storage; Pre-Vote and CheckQuorum as options | crash-recovery faults, partitions; safety under any delays |
+
+Each example has a README (algorithm, specification, outputs, limits) and
+tests of its specification on its outputs; `examples/README.md` is the
+index.
 
 ## Reference campaigns and benchmarks
 
@@ -551,7 +555,8 @@ go test ./...
 - `internal/campaigns` — **regression on the reference scenarios**: 252 runs
   of the two campaigns, compared by trace fingerprint (`go test
   ./internal/campaigns`; regenerate with `-update` only for intended changes).
-- `examples/flooding/flooding_test.go`, `pkg/core_test/parallel_test.go`,
+- `examples/*/*/*_test.go` — each example's specification on its outputs,
+  inside and outside its assumptions; `pkg/core_test/parallel_test.go`,
   `pkg/core_test/byzantine_test.go` — examples under failures.
 
 ## Design notes

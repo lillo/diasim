@@ -5,7 +5,7 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/raft"
+	"diasim/examples/consensus/raft"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/metrics"

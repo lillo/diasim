@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"diasim/examples/flooding"
+	"diasim/examples/broadcast/ackflood"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -26,7 +26,7 @@ func demoFlooding() {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "hello-world"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "hello-world"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      42,
 		LogOutput: os.Stdout,
@@ -49,7 +49,7 @@ func demoFloodingWithNodeFailures() {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  graph,
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "node-fail-demo"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "node-fail-demo"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      7,
 		LogOutput: os.Stdout,
@@ -72,7 +72,7 @@ func demoFloodingWithLinkFailures() {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.Ring(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "link-fail-demo"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "link-fail-demo"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      13,
 		LogOutput: os.Stdout,
@@ -101,7 +101,7 @@ func demoFloodingWithBothFailures() {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  graph,
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "both-fail-demo"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "both-fail-demo"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 3},
 		Seed:      99,
 		LogOutput: os.Stdout,
@@ -137,7 +137,7 @@ func demoBatchComparison() {
 		sim := core.New(core.SimConfig{
 			Nodes:     ids,
 			Topology:  topology.Ring(ids),
-			Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "batch-test"},
+			Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "batch-test"},
 			Delay:     &core.FixedDelay{Min: 1, Max: 1},
 			Seed:      42,
 			LogOutput: io.Discard,
@@ -189,7 +189,7 @@ func printFloodResult(sim *core.Simulator, ids []core.NodeID) {
 		switch {
 		case sim.IsCrashed(id):
 			fmt.Printf("  %s  ✗ crashed\n", id)
-		case flooding.Received(sim, id):
+		case ackflood.Received(sim, id):
 			fmt.Printf("  %s  ✓\n", id)
 		default:
 			fmt.Printf("  %s  ✗ not received\n", id)

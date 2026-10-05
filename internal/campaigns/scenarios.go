@@ -11,11 +11,11 @@ package campaigns
 import (
 	"io"
 
-	"diasim/examples/bracha"
-	"diasim/examples/bully"
-	"diasim/examples/flooding"
-	"diasim/examples/flooding_naive"
-	"diasim/examples/raft"
+	"diasim/examples/broadcast/ackflood"
+	"diasim/examples/broadcast/bracha"
+	"diasim/examples/broadcast/naiveflood"
+	"diasim/examples/consensus/raft"
+	"diasim/examples/election/bully"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
@@ -74,9 +74,9 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	}
 	switch algo {
 	case "flooding_naive":
-		cfg.Algorithm = &flooding_naive.Algorithm{Initiator: ids[0], Value: CorrectValue}
+		cfg.Algorithm = &naiveflood.Algorithm{Initiator: ids[0], Value: CorrectValue}
 	case "flooding_ack":
-		cfg.Algorithm = &flooding.Algorithm{Initiator: ids[0], Value: CorrectValue}
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: ids[0], Value: CorrectValue}
 	case "bracha":
 		cfg.Algorithm = &bracha.Algorithm{Broadcaster: ids[0], Value: CorrectValue, F: (n - 1) / 3}
 	default:
@@ -100,9 +100,9 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 			var forged any
 			switch algo {
 			case "flooding_naive":
-				forged = flooding_naive.Msg{Value: "FORGED"}
+				forged = naiveflood.Msg{Value: "FORGED"}
 			case "flooding_ack":
-				forged = flooding.Msg{Kind: "FLOOD", Value: "FORGED"}
+				forged = ackflood.Msg{Kind: "FLOOD", Value: "FORGED"}
 			case "bracha":
 				forged = bracha.Msg{Kind: "ECHO", Value: "FORGED"}
 			}
@@ -116,9 +116,9 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 			var corrupt any
 			switch algo {
 			case "flooding_naive":
-				corrupt = flooding_naive.Msg{Value: "EQUIVOCATED"}
+				corrupt = naiveflood.Msg{Value: "EQUIVOCATED"}
 			case "flooding_ack":
-				corrupt = flooding.Msg{Kind: "FLOOD", Value: "EQUIVOCATED"}
+				corrupt = ackflood.Msg{Kind: "FLOOD", Value: "EQUIVOCATED"}
 			case "bracha":
 				corrupt = bracha.Msg{Kind: "SEND", Value: "EQUIVOCATED"}
 			}

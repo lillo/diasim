@@ -53,6 +53,7 @@ func (g *Graph) HasEdge(from, to core.NodeID) bool {
 	return ok
 }
 
+// Ring connects each node to the next one, and the last to the first.
 func Ring(ids []core.NodeID) *Graph {
 	g := New()
 	k := len(ids)
@@ -62,6 +63,20 @@ func Ring(ids []core.NodeID) *Graph {
 	return g
 }
 
+// Line connects each node to the next one: a path, whose first and last
+// nodes have one neighbour.
+func Line(ids []core.NodeID) *Graph {
+	g := New()
+	for _, id := range ids {
+		g.AddNode(id)
+	}
+	for i := 0; i+1 < len(ids); i++ {
+		g.AddBiEdge(ids[i], ids[i+1])
+	}
+	return g
+}
+
+// FullMesh connects every node to every other.
 func FullMesh(ids []core.NodeID) *Graph {
 	g := New()
 	for i := 0; i < len(ids); i++ {

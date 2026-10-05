@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	"diasim/examples/bully"
+	"diasim/examples/election/bully"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )

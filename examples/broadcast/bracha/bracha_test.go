@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/bracha"
+	"diasim/examples/broadcast/bracha"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/outputs"

@@ -5,11 +5,11 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/bracha"
-	"diasim/examples/bully"
-	"diasim/examples/flooding"
-	"diasim/examples/flooding_naive"
-	"diasim/examples/raft"
+	"diasim/examples/broadcast/ackflood"
+	"diasim/examples/broadcast/bracha"
+	"diasim/examples/broadcast/naiveflood"
+	"diasim/examples/consensus/raft"
+	"diasim/examples/election/bully"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -22,8 +22,8 @@ func TestExamplesRespectPayloadIsolation(t *testing.T) {
 	ids := nodeIDs("N0", "N1", "N2", "N3", "N4", "N5", "N6")
 	values := []any{"v1", "v2", "v3"}
 	algos := map[string]core.Algorithm{
-		"flooding_naive": &flooding_naive.Algorithm{Initiator: ids[0], Value: "x"},
-		"flooding":       &flooding.Algorithm{Initiator: ids[0], Value: "x"},
+		"flooding_naive": &naiveflood.Algorithm{Initiator: ids[0], Value: "x"},
+		"flooding":       &ackflood.Algorithm{Initiator: ids[0], Value: "x"},
 		"bracha":         &bracha.Algorithm{Broadcaster: ids[0], Value: "x", F: 2},
 		"bully":          &bully.Algorithm{Cluster: ids},
 		"raft":           &raft.Algorithm{Initiator: ids[0], Values: values},

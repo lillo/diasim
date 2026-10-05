@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"time"
 
-	"diasim/examples/flooding"
-	"diasim/examples/raft"
+	"diasim/examples/broadcast/ackflood"
+	"diasim/examples/consensus/raft"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -32,14 +32,14 @@ func runFloodingBenchmark(
 ) (wallTime time.Duration, steps int, ok bool) {
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topo,
-		Algorithm: &flooding.Algorithm{Initiator: ids[0], Value: "bench"},
+		Algorithm: &ackflood.Algorithm{Initiator: ids[0], Value: "bench"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: seed,
 		LogOutput: devNull{}, Mode: mode,
 	})
 	wallStart := time.Now()
 	steps = sim.Run()
 	wallTime = time.Since(wallStart)
-	ok = flooding.AllReceived(sim, ids)
+	ok = ackflood.AllReceived(sim, ids)
 	return
 }
 

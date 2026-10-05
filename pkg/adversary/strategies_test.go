@@ -5,10 +5,10 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/bracha"
-	"diasim/examples/bully"
-	"diasim/examples/flooding_naive"
-	"diasim/examples/raft"
+	"diasim/examples/broadcast/bracha"
+	"diasim/examples/broadcast/naiveflood"
+	"diasim/examples/consensus/raft"
+	"diasim/examples/election/bully"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/outputs"
@@ -159,7 +159,7 @@ func TestNetEclipse(t *testing.T) {
 	nodes := ids(6)
 	for _, drop := range []bool{true, false} {
 		sim := run(t, core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Seed: 2,
-			Algorithm: &flooding_naive.Algorithm{Initiator: "N0", Value: "v"},
+			Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
 			Threat:    core.ThreatModel{Drop: drop},
 			Byzantine: &core.ByzantineConfig{Adversary: &adversary.NetEclipse{Victim: "N3"}}})
 		_, got := outputs.Deliver.Last(sim)["N3"]

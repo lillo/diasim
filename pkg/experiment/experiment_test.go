@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/flooding_naive"
+	"diasim/examples/broadcast/naiveflood"
 	"diasim/pkg/core"
 	"diasim/pkg/experiment"
 	"diasim/pkg/faults"
@@ -22,7 +22,7 @@ func scenario(n, f int) core.SimConfig {
 	ids := core.IDs("N", n)
 	return core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm:        &flooding_naive.Algorithm{Initiator: "N0", Value: "v"},
+		Algorithm:        &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
 		Delay:            &core.SeededDelay{Min: 1, Max: 6},
 		ScheduledCrashes: faults.Crash(faults.Net{IDs: ids}.Last(f), 1).Crashes,
 		MaxTime:          500,
@@ -208,7 +208,7 @@ func TestAnalyses(t *testing.T) {
 func TestComposition(t *testing.T) {
 	algorithm := experiment.Algorithms("algorithm",
 		experiment.Option("naive", func(p experiment.Point) core.Algorithm {
-			return &flooding_naive.Algorithm{Initiator: "N0", Value: "v"}
+			return &naiveflood.Algorithm{Initiator: "N0", Value: "v"}
 		}))
 	failure := experiment.Faultloads("failure",
 		experiment.Option("none", func(p experiment.Point, net faults.Net) faults.Faultload { return faults.None() }),

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/flooding_naive"
+	"diasim/examples/broadcast/naiveflood"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 	"diasim/pkg/trace"
@@ -30,7 +30,7 @@ func ringRun(mode core.ExecutionMode, sinks ...core.Sink) *core.Simulator {
 	ids := []core.NodeID{"A", "B", "C", "D"}
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topology.Ring(ids),
-		Algorithm: &flooding_naive.Algorithm{Initiator: "A", Value: 42},
+		Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
 		Delay:     ringDelays, Seed: 7,
 		LogOutput: io.Discard, Mode: mode, Trace: sinks,
 		ScheduledCrashes: map[core.NodeID]int64{"C": 2},
@@ -143,7 +143,7 @@ func TestDiscardTraceAndCounter(t *testing.T) {
 			counter := trace.Counter{}
 			sim := core.New(core.SimConfig{
 				Nodes: ids, Topology: topology.Ring(ids),
-				Algorithm: &flooding_naive.Algorithm{Initiator: "A", Value: 42},
+				Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
 				Delay:     ringDelays, Seed: 7,
 				LogOutput: io.Discard, Mode: mode, Trace: []core.Sink{counter},
 				ScheduledCrashes: map[core.NodeID]int64{"C": 2}, DiscardTrace: true,

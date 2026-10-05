@@ -5,9 +5,9 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/bracha"
-	"diasim/examples/flooding"
-	"diasim/examples/flooding_naive"
+	"diasim/examples/broadcast/ackflood"
+	"diasim/examples/broadcast/bracha"
+	"diasim/examples/broadcast/naiveflood"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
@@ -118,7 +118,7 @@ func TestFloodingNaiveFailsUnderCrash(t *testing.T) {
 	ids := makeIDs(10)
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &flooding_naive.Algorithm{Initiator: "N0", Value: "data"},
+		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "data"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 		Failures: &core.FailureConfig{
@@ -132,7 +132,7 @@ func TestFloodingNaiveFailsUnderCrash(t *testing.T) {
 
 	// With no retry mechanism, some nodes may not receive the value.
 	// This is expected — naive flooding is not fault-tolerant.
-	d, total := flooding_naive.CountCorrectDeliveries(sim, ids, "data")
+	d, total := naiveflood.CountCorrectDeliveries(sim, ids, "data")
 	t.Logf("naive flooding under crash: %d/%d correct nodes received", d, total)
 }
 
@@ -142,21 +142,21 @@ func TestFloodingNaiveFailsUnderByzantine(t *testing.T) {
 	ids := makeIDs(10)
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &flooding_naive.Algorithm{Initiator: "N0", Value: "real"},
+		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "real"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 		Byzantine: &core.ByzantineConfig{
 			FixedByzantineNodes: []core.NodeID{"N1", "N2", "N3"},
-			Adversary:           adversary.Intercept(adversary.Corrupting{CorruptedValue: flooding_naive.Msg{Value: "fake"}}),
+			Adversary:           adversary.Intercept(adversary.Corrupting{CorruptedValue: naiveflood.Msg{Value: "fake"}}),
 		},
 	})
 	sim.Run()
 
 	// Byzantine nodes forward corrupted values. Naive flooding accepts them.
-	d, total := flooding_naive.CountCorrectDeliveries(sim, ids, "real")
+	d, total := naiveflood.CountCorrectDeliveries(sim, ids, "real")
 	t.Logf("naive flooding under byzantine: %d/%d correct nodes got real value", d, total)
 	// Some correct nodes may have received "fake" instead of "real".
-	dFake, _ := flooding_naive.CountCorrectDeliveries(sim, ids, "fake")
+	dFake, _ := naiveflood.CountCorrectDeliveries(sim, ids, "fake")
 	t.Logf("naive flooding under byzantine: %d correct nodes got fake value", dFake)
 }
 
@@ -166,7 +166,7 @@ func TestFloodingWithACKSurvivesCrash(t *testing.T) {
 	ids := makeIDs(10)
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "data"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "data"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 		Failures: &core.FailureConfig{
@@ -179,7 +179,7 @@ func TestFloodingWithACKSurvivesCrash(t *testing.T) {
 	sim.Run()
 
 	// Flooding with ACK and retry should deliver to all recovered nodes.
-	d, total := flooding.CountCorrectDeliveries(sim, ids, "data")
+	d, total := ackflood.CountCorrectDeliveries(sim, ids, "data")
 	t.Logf("flooding with ACK under crash: %d/%d correct nodes received", d, total)
 	if d != total {
 		t.Errorf("expected all %d correct nodes to receive, got %d", total, d)

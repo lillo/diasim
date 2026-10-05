@@ -4,7 +4,7 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/flooding"
+	"diasim/examples/broadcast/ackflood"
 	"diasim/pkg/core"
 	"diasim/pkg/topology"
 )
@@ -25,7 +25,7 @@ func TestParallelFloodingRing(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.Ring(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "parallel-ring"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "parallel-ring"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      42,
 		LogOutput: io.Discard,
@@ -44,7 +44,7 @@ func TestParallelFloodingFullMesh(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.FullMesh(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "A", Value: 42},
+		Algorithm: &ackflood.Algorithm{Initiator: "A", Value: 42},
 		Delay:     &core.FixedDelay{Min: 2, Max: 2},
 		Seed:      0,
 		LogOutput: io.Discard,
@@ -66,7 +66,7 @@ func TestParallelFloodingLargerRing(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.Ring(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "big-ring"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "big-ring"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      7,
 		LogOutput: io.Discard,
@@ -85,7 +85,7 @@ func TestParallelFloodingPerLinkDelay(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.Ring(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "perlink"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "perlink"},
 		Delay:     &core.PerLinkDelay{Min: 1, Max: 3},
 		Seed:      42,
 		LogOutput: io.Discard,
@@ -104,7 +104,7 @@ func TestParallelFloodingSeededDelay(t *testing.T) {
 	sim := core.New(core.SimConfig{
 		Nodes:     ids,
 		Topology:  topology.Ring(ids),
-		Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "seeded"},
+		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "seeded"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      42,
 		LogOutput: io.Discard,
@@ -126,7 +126,7 @@ func TestParallelFloodingLinkFailures(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "link-fail"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "link-fail"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -156,7 +156,7 @@ func TestParallelFloodingNodeFailures(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "node-fail"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "node-fail"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -171,7 +171,7 @@ func TestParallelFloodingNodeFailures(t *testing.T) {
 			sim.Run()
 
 			// Initiator must always have the flood.
-			if !flooding.Received(sim, "N0") {
+			if !ackflood.Received(sim, "N0") {
 				t.Errorf("[seed %d] initiator N0 lost the flood", seed)
 			}
 		})
@@ -189,7 +189,7 @@ func TestParallelFloodingCombinedFailures(t *testing.T) {
 			sim := core.New(core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.FullMesh(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "A", Value: "combined-parallel"},
+				Algorithm: &ackflood.Algorithm{Initiator: "A", Value: "combined-parallel"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 2},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -224,7 +224,7 @@ func TestParallelSequentialEquivalence(t *testing.T) {
 			cfg := core.SimConfig{
 				Nodes:     ids,
 				Topology:  topology.Ring(ids),
-				Algorithm: &flooding.Algorithm{Initiator: "N0", Value: "equiv-test"},
+				Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "equiv-test"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1},
 				Seed:      seed,
 				LogOutput: io.Discard,
@@ -242,8 +242,8 @@ func TestParallelSequentialEquivalence(t *testing.T) {
 
 			// Compare results: every node must have the same received status.
 			for _, id := range ids {
-				seqRecv := flooding.Received(simSeq, id)
-				parRecv := flooding.Received(simPar, id)
+				seqRecv := ackflood.Received(simSeq, id)
+				parRecv := ackflood.Received(simPar, id)
 				if seqRecv != parRecv {
 					t.Errorf("[seed %d] node %s: sequential=%v parallel=%v",
 						seed, id, seqRecv, parRecv)
@@ -255,10 +255,10 @@ func TestParallelSequentialEquivalence(t *testing.T) {
 
 func assertAllReceived(t *testing.T, sim *core.Simulator, ids []core.NodeID) {
 	t.Helper()
-	if !flooding.AllReceived(sim, ids) {
+	if !ackflood.AllReceived(sim, ids) {
 		for _, id := range ids {
 			t.Logf("node %s: received=%v crashed=%v",
-				id, flooding.Received(sim, id), sim.IsCrashed(id))
+				id, ackflood.Received(sim, id), sim.IsCrashed(id))
 		}
 		t.Fatal("not all nodes received the flood")
 	}

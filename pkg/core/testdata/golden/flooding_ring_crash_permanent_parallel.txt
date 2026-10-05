@@ -2,31 +2,31 @@ steps=285
 node N0 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N1:true N6:true]
   flood_pending = map[N1:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N1 status=CRASHED byzantine=false restarts=0
   flood_forwarded = map[N2:true]
   flood_pending = map[N2:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N2 status=CRASHED byzantine=false restarts=0
 node N3 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N2:true]
   flood_pending = map[N2:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N4 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N3:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N5 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N4:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 node N6 status=ALIVE byzantine=false restarts=0
   flood_forwarded = map[N5:true]
-  flood_received = true
-  flood_value = x
+  stable flood_received = true
+  stable flood_value = x
 --- trace
 t=0    DEBUG MSG_SCHED      N0         to=N1 deliverAt=2 payload=FLOOD(x)
 t=0    DEBUG MSG_SCHED      N0         to=N6 deliverAt=1 payload=FLOOD(x)

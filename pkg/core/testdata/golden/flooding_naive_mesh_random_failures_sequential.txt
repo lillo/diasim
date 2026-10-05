@@ -1,25 +1,25 @@
-steps=66
+steps=55
 node N0 status=ALIVE byzantine=false restarts=1
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N1 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N2 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N3 status=ALIVE byzantine=false restarts=1
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N4 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N5 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 node N6 status=ALIVE byzantine=false restarts=0
-  naive_received = true
-  naive_value = x
+  stable naive_received = true
+  stable naive_value = x
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=4
@@ -169,43 +169,6 @@ t=16   INFO  LINK_RECOVER   SIMULATOR  link=N4->N6 recovered
 t=31   INFO  LINK_RECOVER   SIMULATOR  link=N6->N2 recovered
 t=37   INFO  NODE_RECOVER   N0         node recovered
 t=37   INFO  NODE_START     N0         node initialised
-t=37   INFO  OUTPUT         N0         deliver=x
-t=37   WARN  VIOLATION      N0         deliver output more than once
-t=37   DEBUG MSG_SEND       N0         to=N1 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SCHED      N0         to=N1 deliverAt=45 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SEND       N0         to=N2 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SCHED      N0         to=N2 deliverAt=45 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SEND       N0         to=N3 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SCHED      N0         to=N3 deliverAt=41 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SEND       N0         to=N4 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SCHED      N0         to=N4 deliverAt=45 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SEND       N0         to=N5 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SCHED      N0         to=N5 deliverAt=41 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SEND       N0         to=N6 payload=NAIVE_FLOOD(x)
-t=37   DEBUG MSG_SCHED      N0         to=N6 deliverAt=47 payload=NAIVE_FLOOD(x)
 t=40   INFO  NODE_RECOVER   N3         node recovered
 t=40   INFO  NODE_START     N3         node initialised
-t=41   INFO  MSG_DELIVER    N3         from=N0 payload=NAIVE_FLOOD(x)
-t=41   INFO  OUTPUT         N3         deliver=x
-t=41   WARN  VIOLATION      N3         deliver output more than once
-t=41   DEBUG MSG_SEND       N3         to=N1 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SCHED      N3         to=N1 deliverAt=50 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SEND       N3         to=N2 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SCHED      N3         to=N2 deliverAt=48 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SEND       N3         to=N4 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SCHED      N3         to=N4 deliverAt=45 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SEND       N3         to=N5 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SCHED      N3         to=N5 deliverAt=44 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SEND       N3         to=N6 payload=NAIVE_FLOOD(x)
-t=41   DEBUG MSG_SCHED      N3         to=N6 deliverAt=48 payload=NAIVE_FLOOD(x)
-t=41   INFO  MSG_DELIVER    N5         from=N0 payload=NAIVE_FLOOD(x)
-t=44   INFO  MSG_DELIVER    N5         from=N3 payload=NAIVE_FLOOD(x)
-t=45   INFO  MSG_DELIVER    N1         from=N0 payload=NAIVE_FLOOD(x)
-t=45   INFO  MSG_DELIVER    N2         from=N0 payload=NAIVE_FLOOD(x)
-t=45   INFO  MSG_DELIVER    N4         from=N0 payload=NAIVE_FLOOD(x)
-t=45   INFO  MSG_DELIVER    N4         from=N3 payload=NAIVE_FLOOD(x)
-t=47   INFO  MSG_DELIVER    N6         from=N0 payload=NAIVE_FLOOD(x)
-t=48   INFO  MSG_DELIVER    N2         from=N3 payload=NAIVE_FLOOD(x)
-t=48   INFO  MSG_DELIVER    N6         from=N3 payload=NAIVE_FLOOD(x)
-t=50   INFO  MSG_DELIVER    N1         from=N3 payload=NAIVE_FLOOD(x)
-t=50   INFO  SIM_END        SIMULATOR  steps=66
+t=40   INFO  SIM_END        SIMULATOR  steps=55
