@@ -8,10 +8,10 @@ the algorithm reliable with acknowledgements and timers; then you add a
 Byzantine node and meet Bracha's algorithm; finally, you measure all three
 in an experiment campaign and learn to read the results.
 
-Every lesson has its text here and its code in `tutorial/lessonNN/`: the
-state of the code at the end of the lesson, which runs (`go run
-./tutorial/lessonNN`) and is tested (`go test ./tutorial/lessonNN`). Write
-your own version as you read, and compare it with ours when you are stuck.
+Every lesson has its code in `tutorial/lessonNN/`: the state of the code at
+the end of the lesson, which runs (`go run ./tutorial/lessonNN`) and is
+tested (`go test ./tutorial/lessonNN`). Write your own version as you read,
+and compare it with ours when you are stuck.
 
 | Lesson | You will | You will learn |
 |---|---|---|

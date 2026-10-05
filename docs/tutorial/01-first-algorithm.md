@@ -1,17 +1,26 @@
 # 1. A first algorithm
 
-In this lesson you write **naive flooding** and run it once. One node, the
-initiator, has a value to broadcast to everyone. It sends the value to its
-neighbours; every node, the first time it receives the value, *delivers* it
-(it is now known there) and forwards it to its own neighbours. On a
-connected network the value reaches every node.
+In this lesson you write **naive flooding** and run it once.
+
+The problem is the following: one node, the initiator, has a value and
+wants to broadcast it to every node of the network. The strategy of
+flooding is simple: the initiator sends the value to its neighbours; every
+node, the first time it receives the value, *delivers* it to the
+application layer and forwards it to its own neighbours. On a connected
+network without crashes or adversaries, the value reaches every node.
+
+The cost of the algorithm is O(m) messages, where m is the number of links
+of the network: the value crosses each link at most once in each direction
+(exactly 2m − (n − 1) messages with n nodes, as lesson 3 checks).
 
 The complete code is in [`tutorial/lesson01/main.go`](../../tutorial/lesson01/main.go).
 
 ## Nodes react to events
 
 In DIASIM an algorithm is the code each node runs, written as three
-*handlers*: functions the simulator calls when something happens to a node.
+*handlers*: functions the simulator calls when an event occurs during the
+execution. An event is the start of the node, the arrival of a message, or
+the firing of a timer.
 
 ```go
 OnStart(n *core.Node)                 // the node starts
@@ -19,9 +28,10 @@ OnMessage(n *core.Node, m core.Message) // a message arrives
 OnTick(n *core.Node)                  // a timer fires
 ```
 
-A handler never waits and never loops on the network: it reacts to one
-event, updates the node's state, perhaps sends messages, and returns. The
-simulator decides when each event happens.
+A handler expresses the local reaction of a node to an event: the node
+updates its state, perhaps sends messages, and returns. The execution is
+asynchronous: the simulator decides when each event happens, and the node
+has no control over delays and timing.
 
 ## The message
 
@@ -32,11 +42,13 @@ type Msg struct{ Value any }
 ```
 
 A message can be any Go value. Once sent, it must not be modified: the
-simulator hands the same value to the receiver.
+simulator hands the same value to the receiver, so it may be shared among
+several nodes.
 
 ## Configuration and state
 
-The algorithm is a Go type that implements the three handlers:
+To implement an algorithm, it suffices to define a Go `struct` that
+implements the three handlers. For flooding:
 
 ```go
 type Flood struct {
@@ -55,10 +67,12 @@ State is kept in *variables* declared once, outside the type:
 var received = core.NewVar[bool]("received")
 ```
 
+This declares a boolean variable `received` that every node can refer to.
 The declaration is shared, the value is not: every node has its own value
-of `received`. Picture a table with a row per node and a column per
-variable; `received` names a column, and `received.Get(n)` reads the cell
-in the row of node `n`:
+of `received`. A node `n` reads its value with `received.Get(n)` and
+changes it with `received.Set(n, v)`. Picture a table with a row per node
+and a column per variable; `received` names a column, and
+`received.Get(n)` reads the cell in the row of node `n`:
 
 ```
         received
@@ -74,7 +88,11 @@ every other node would think it already had it.
 
 ## The handlers
 
-The initiator starts the broadcast:
+Now we define the behaviour of each node by implementing the handlers of
+the `Flood` struct. When a node starts, the simulator calls `OnStart` on
+it, with a pointer `n` to the node. A node gets its own identifier with
+`n.ID()`. If the node is the initiator, it delivers the value to the
+application layer and starts the broadcast:
 
 ```go
 func (a *Flood) OnStart(n *core.Node) {
@@ -85,8 +103,8 @@ func (a *Flood) OnStart(n *core.Node) {
 }
 ```
 
-`n.Broadcast` sends the message to every neighbour of `n`. Every other node
-waits for the value:
+`n.Broadcast` sends the message to every neighbour of `n`. When a message
+arrives at a node, the simulator calls `OnMessage`:
 
 ```go
 func (a *Flood) OnMessage(n *core.Node, m core.Message) {
@@ -123,8 +141,9 @@ as a violation.
 
 ## Running a simulation
 
-A simulation is described by a `core.SimConfig` and run by a
-`core.Simulator`:
+An algorithm only defines the behaviour of each node. To run it you need
+a network (a topology) and a simulator. A simulation is described by a
+`core.SimConfig` and run by a `core.Simulator`:
 
 ```go
 ids := core.IDs("N", 6) // N0 ... N5
