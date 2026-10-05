@@ -57,7 +57,7 @@ experiments.
 pkg/core/          the simulator core
   algorithm.go     the Algorithm interface
   node.go          Node: the API for algorithm writers (Send, Broadcast, ...)
-  state.go         Key[T]: typed state variables
+  state.go         Var[T]: typed state variables
   timer.go         Timer: named timers (Start, Every, Stop, Fired)
   inspect.go       what the simulator knows about nodes, for oracles
   output.go        declared outputs (Once, Sequence, Current), notes, stop requests
@@ -177,12 +177,12 @@ error and no type assertion is needed:
 
 ```go
 var (
-    term  = core.NewKey[int64]("term")
-    votes = core.NewKeyWith("votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+    term  = core.NewVar[int64]("term")
+    votes = core.NewVarWith("votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 )
 
 term.Set(n, term.Get(n)+1)  // unset variables read as the zero value
-votes.Get(n)[from] = true   // NewKeyWith: maps and slices updated in place
+votes.Get(n)[from] = true   // NewVarWith: maps and slices updated in place
 ```
 
 **Timers** with a name can be told apart, reset and stopped. Starting a pending
@@ -240,7 +240,7 @@ n.RequestStop()         // with SimConfig.StopOnRequest
 
 What a node cannot know — whether it is crashed or Byzantine, the event queue,
 another node's state — is not on the node. **Oracles** that check a run read it
-from the simulator, with the same state keys the algorithm uses:
+from the simulator, with the same state variables the algorithm uses:
 
 ```go
 sim.Inspect(id)        // read-only view: term.Get(sim.Inspect(id))
@@ -538,7 +538,7 @@ go test ./...
   `TestEnginesEquivalent` checks that the two engines run the same execution.
 - `pkg/core_test/semantics_test.go` — execution semantics: event order, crashed
   nodes run no code, clean restart, horizon, payload isolation.
-- `pkg/core_test/api_test.go` — the API for algorithm writers (state keys,
+- `pkg/core_test/api_test.go` — the API for algorithm writers (state variables,
   Broadcast/Multicast, timers, outputs, notes, stop conditions, marks, the
   simulator's view).
 - `pkg/core/replay_test.go` — replay reproduces a run in both engines, also

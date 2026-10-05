@@ -24,8 +24,8 @@ Every README has the same sections:
 - **Limits** — what it does not guarantee, with the tests that show it;
 - **Try it** — the tests to run and a starting point for experiments.
 
-The code follows the same layout: messages, state (`core.NewKey`, and
-`core.NewStableKey` for what survives a restart), timers, the three
+The code follows the same layout: messages, state (`core.NewVar`, and
+`core.NewStableVar` for what survives a restart), timers, the three
 handlers (`OnStart`, `OnMessage`, `OnTick`), then the oracles.
 
 ## Conventions

@@ -158,7 +158,7 @@ type ForgeAndFlood struct {
 }
 
 // lastFlood is the time of a corrupted node's last flood.
-var lastFlood = core.NewKeyWith("adversary_lastFlood", func() int64 { return -1 })
+var lastFlood = core.NewVarWith("adversary_lastFlood", func() int64 { return -1 })
 
 // Local marks ForgeAndFlood as a local adversary: it runs in both engines.
 func (ForgeAndFlood) Local() {}

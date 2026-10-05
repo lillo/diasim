@@ -20,10 +20,10 @@ var bothModes = []core.ExecutionMode{core.ModeSequential, core.ModeParallel}
 
 // State variables of the test algorithms.
 var (
-	received = core.NewKey[bool]("received")
-	ticks    = core.NewKey[int]("ticks")
-	order    = core.NewKey[[]string]("order")
-	shared   = core.NewKey[[]int]("shared")
+	received = core.NewVar[bool]("received")
+	ticks    = core.NewVar[int]("ticks")
+	order    = core.NewVar[[]string]("order")
+	shared   = core.NewVar[[]int]("shared")
 )
 
 // idleAlgo does nothing; useful when only the engine's own events matter.

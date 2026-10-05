@@ -11,7 +11,7 @@
 //     neighbours, which requires a full mesh) and every server can send to
 //     every other.
 //   - currentTerm, votedFor and the log are on stable storage
-//     (core.NewStableKey): they survive a crash and the clean restart that
+//     (core.NewStableVar): they survive a crash and the clean restart that
 //     follows. So is lastApplied, so that a restarted server does not apply
 //     (and output) its entries twice.
 //   - Messages may be delayed arbitrarily and reordered; requests and
@@ -192,27 +192,27 @@ const (
 
 var (
 	// Persistent state on all servers (Figure 2), on stable storage.
-	currentTerm = core.NewStableKey[int64]("raft_currentTerm")
-	votedFor    = core.NewStableKey[core.NodeID]("raft_votedFor")
-	log         = core.NewStableKeyWith("raft_log", func() []Entry { return nil })
+	currentTerm = core.NewStableVar[int64]("raft_currentTerm")
+	votedFor    = core.NewStableVar[core.NodeID]("raft_votedFor")
+	log         = core.NewStableVarWith("raft_log", func() []Entry { return nil })
 	// lastApplied is volatile in the paper; here the state machine is the
 	// output stream, which is durable, so lastApplied is too.
-	lastApplied = core.NewStableKey[int]("raft_lastApplied")
+	lastApplied = core.NewStableVar[int]("raft_lastApplied")
 
 	// Volatile state on all servers.
-	commitIndex = core.NewKey[int]("raft_commitIndex")
-	roleOf      = core.NewKey[role]("raft_role")
-	leaderID    = core.NewKey[core.NodeID]("raft_leader")
+	commitIndex = core.NewVar[int]("raft_commitIndex")
+	roleOf      = core.NewVar[role]("raft_role")
+	leaderID    = core.NewVar[core.NodeID]("raft_leader")
 	// heardAt is when the server last heard from a current leader (votes
 	// are refused within the minimum election timeout, with PreVote or
 	// CheckQuorum).
-	heardAt = core.NewKey[int64]("raft_heardAt")
-	votes   = core.NewKeyWith("raft_votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+	heardAt = core.NewVar[int64]("raft_heardAt")
+	votes   = core.NewVarWith("raft_votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 
 	// Volatile state on leaders.
-	nextIndex  = core.NewKeyWith("raft_nextIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
-	matchIndex = core.NewKeyWith("raft_matchIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
-	acked      = core.NewKeyWith("raft_acked", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+	nextIndex  = core.NewVarWith("raft_nextIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
+	matchIndex = core.NewVarWith("raft_matchIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
+	acked      = core.NewVarWith("raft_acked", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 )
 
 // Timers.

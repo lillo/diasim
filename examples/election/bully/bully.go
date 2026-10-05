@@ -61,8 +61,8 @@ func (Heartbeat) String() string   { return "HEARTBEAT" }
 // ── State ────────────────────────────────────────────────────────────────────
 
 var (
-	leader   = core.NewKey[core.NodeID]("bully_leader") // the leader the process recognises
-	electing = core.NewKey[bool]("bully_electing")      // an election of this process is running
+	leader   = core.NewVar[core.NodeID]("bully_leader") // the leader the process recognises
+	electing = core.NewVar[bool]("bully_electing")      // an election of this process is running
 )
 
 var (

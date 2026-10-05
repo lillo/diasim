@@ -1,7 +1,7 @@
 package core
 
 // Node is the view an algorithm has of the node it runs on. A handler reads
-// and updates the node's state (Key), and records sends and timers, which
+// and updates the node's state (Var), and records sends and timers, which
 // the simulator carries out when the handler returns.
 //
 // A node knows only what a real node would know: its identity, its
@@ -28,7 +28,7 @@ type Node struct {
 	// the network (never reset): the key of their delays.
 	linkSent map[NodeID]int64
 	state    map[string]any
-	stable   map[string]any // stable storage: survives crashes (NewStableKey)
+	stable   map[string]any // stable storage: survives crashes (NewStableVar)
 	timers   map[string]*timerState
 	topology TopologyReader
 	runtime  actionBuffer

@@ -14,7 +14,7 @@ import (
 )
 
 // Tests of the API for algorithm writers (roadmap item C0): Now, typed state
-// keys, Broadcast and Multicast, declared timers, and the simulator's view
+// variables, Broadcast and Multicast, declared timers, and the simulator's view
 // for oracles. Every test runs in both engines.
 
 // scripted is an algorithm whose handlers are given as functions.
@@ -128,13 +128,13 @@ func TestNow(t *testing.T) {
 }
 
 var (
-	counter = core.NewKey[int]("counter")
-	label   = core.NewKey[string]("label")
-	seen    = core.NewKeyWith("seen", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
-	history = core.NewKeyWith("history", func() []string { return nil })
+	counter = core.NewVar[int]("counter")
+	label   = core.NewVar[string]("label")
+	seen    = core.NewVarWith("seen", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+	history = core.NewVarWith("history", func() []string { return nil })
 )
 
-func TestKeys(t *testing.T) {
+func TestVars(t *testing.T) {
 	for _, mode := range bothModes {
 		t.Run(string(mode), func(t *testing.T) {
 			ids := nodeIDs("A", "B", "C")
@@ -175,12 +175,12 @@ func TestKeys(t *testing.T) {
 	}
 }
 
-func TestKeyTypeMismatchPanics(t *testing.T) {
+func TestVarTypeMismatchPanics(t *testing.T) {
 	ids := nodeIDs("A")
 	var msg any
 	algo := &scripted{start: func(n *core.Node) {
 		defer func() { msg = recover() }()
-		core.NewKey[string]("counter").Set(n, "not an int")
+		core.NewVar[string]("counter").Set(n, "not an int")
 		counter.Get(n)
 	}}
 	runScripted(core.ModeSequential, ids, algo, nil)
@@ -649,13 +649,13 @@ func scheduleOf(sim *core.Simulator) string {
 // ── Stable storage ───────────────────────────────────────────────────────────
 
 var (
-	durable  = core.NewStableKey[int]("durable")
-	journalS = core.NewStableKeyWith("journal", func() []string { return nil })
+	durable  = core.NewStableVar[int]("durable")
+	journalS = core.NewStableVarWith("journal", func() []string { return nil })
 )
 
-// TestStableKeys: stable variables survive a crash and the clean restart,
+// TestStableVars: stable variables survive a crash and the clean restart,
 // volatile ones do not; both read the same way, in both engines.
-func TestStableKeys(t *testing.T) {
+func TestStableVars(t *testing.T) {
 	for _, mode := range bothModes {
 		t.Run(string(mode), func(t *testing.T) {
 			j := &journal{}

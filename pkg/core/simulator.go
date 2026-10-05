@@ -48,7 +48,7 @@ type SimConfig struct {
 	// Topology says who can send to whom (see package topology).
 	Topology TopologyReader
 	// Algorithm is the code every node runs. It is shared by the nodes:
-	// keep per-node state in keys (NewKey), not in the Algorithm value.
+	// keep per-node state in variables (NewVar), not in the Algorithm value.
 	Algorithm Algorithm
 	// Delay is the delay model (default FixedDelay{1, 1}).
 	Delay DelayModel

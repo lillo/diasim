@@ -13,7 +13,7 @@
 //
 //	type Flood struct{ Initiator core.NodeID }
 //
-//	var got = core.NewKey[bool]("got")
+//	var got = core.NewVar[bool]("got")
 //
 //	func (a *Flood) OnStart(n *core.Node) {
 //		if n.ID() == a.Initiator {
@@ -50,10 +50,10 @@
 //
 // # Writing an algorithm
 //
-// Node state lives in typed keys declared once at package level:
-// [NewKey] for volatile state, lost when the node crashes, and
-// [NewStableKey] for what must survive a crash (what a node delivered,
-// voted, logged). A [Key] is read with Get and written with Set; the
+// Node state lives in typed variables declared once at package level:
+// [NewVar] for volatile state, lost when the node crashes, and
+// [NewStableVar] for what must survive a crash (what a node delivered,
+// voted, logged). A [Var] is read with Get and written with Set; the
 // simulator can read it too ([Simulator.Inspect]), which is how tests and
 // oracles look inside a node.
 //
@@ -102,7 +102,7 @@
 //
 // A node fails by crashing: from then on it handles no event, and messages
 // to it are dropped. When it recovers it restarts cleanly: volatile state
-// and timers are gone, stable keys are kept, and OnStart runs again
+// and timers are gone, stable variables are kept, and OnStart runs again
 // ([Simulator.RestartCount] counts the restarts). Links can fail and
 // recover too, and a [LossModel] can lose messages.
 //

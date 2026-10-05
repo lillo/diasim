@@ -4,7 +4,7 @@ package core
 // and for the experiments; algorithms do not see it.
 
 // NodeView is a read-only view of a node's state after (or during) a run.
-// State variables are read with the same keys the algorithm uses:
+// State variables are read with the same variables the algorithm uses:
 //
 //	term.Get(sim.Inspect(id))
 type NodeView struct{ n *Node }

@@ -73,13 +73,13 @@ func (m Msg) String() string {
 
 var (
 	// On stable storage: the node delivered, and what.
-	stateReceived = core.NewStableKey[bool]("flood_received")
-	stateValue    = core.NewStableKey[any]("flood_value")
+	stateReceived = core.NewStableVar[bool]("flood_received")
+	stateValue    = core.NewStableVar[any]("flood_value")
 
 	// Volatile: the neighbours already sent the value, and those that have
 	// not acknowledged it yet.
-	stateForwarded = core.NewKeyWith("flood_forwarded", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
-	statePending   = core.NewKeyWith("flood_pending", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+	stateForwarded = core.NewVarWith("flood_forwarded", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+	statePending   = core.NewVarWith("flood_pending", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 )
 
 // retry fires every RetryInterval while some neighbour has not acknowledged

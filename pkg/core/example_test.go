@@ -13,7 +13,7 @@ import (
 // forwards the first copy it receives.
 type Flood struct{ Initiator core.NodeID }
 
-var got = core.NewKey[bool]("got")
+var got = core.NewVar[bool]("got")
 
 func (a *Flood) OnStart(n *core.Node) {
 	if n.ID() == a.Initiator {

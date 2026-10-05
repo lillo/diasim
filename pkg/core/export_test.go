@@ -10,8 +10,8 @@ import (
 // DumpNodes renders the final state of every node (status, Byzantine flag,
 // restart count and state variables, keys sorted) for the golden tests.
 // Variables holding nil or an empty map, slice or string are omitted: to an
-// algorithm they are indistinguishable from unset ones (Key.Get returns the
-// same value), and NewKeyWith stores the initial value when it is first read.
+// algorithm they are indistinguishable from unset ones (Var.Get returns the
+// same value), and NewVarWith stores the initial value when it is first read.
 func DumpNodes(s *Simulator) string {
 	var b strings.Builder
 	for _, id := range s.cfg.Nodes {

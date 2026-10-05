@@ -85,7 +85,7 @@ func (p *Puppet) Neighbors() []NodeID { return p.n.Neighbors() }
 func (p *Puppet) Rand() *rand.Rand { return p.n.adversaryRand() }
 
 // Node returns the node, to read and write its state with the algorithm's
-// keys (the adversary knows everything about its puppets).
+// variables (the adversary knows everything about its puppets).
 func (p *Puppet) Node() *Node { return p.n }
 
 // Honest runs the correct algorithm on the event and returns the actions it
