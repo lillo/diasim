@@ -1,14 +1,20 @@
 # 2. Reading a trace
 
-Lesson 1 printed only the result. In this lesson you look at **how** the run got
-there: the trace, the record of everything the simulator did. It is the main
+In the previous lesson you only looked at the value each node had received
+at the end of the simulation. In this lesson we introduce the notion of
+**trace**: the record of everything that occurred during a simulation — every
+node that started, every message delivered, every output. It is the main
 debugging tool of DIASIM, and it is exact: it is not a log the algorithm
 writes, it is what happened.
 
-The code is in [`tutorial/lesson02/main.go`](../../tutorial/lesson02/main.go): the
-same flooding, with three changes.
+The code is in [`tutorial/lesson02/main.go`](../../tutorial/lesson02/main.go):
+the same flooding as lesson 1, with three changes — the trace is turned on,
+messages print readably, and nodes write notes in the trace.
 
 ## Turning the trace on
+
+The simulator always records the trace; three fields of `SimConfig` say
+where it goes:
 
 ```go
 sim := core.New(core.SimConfig{
@@ -19,13 +25,37 @@ sim := core.New(core.SimConfig{
 })
 ```
 
-`LogOutput` is where the text trace goes; lesson 1 sent it to `io.Discard`.
-`LogLevel` hides the most detailed records: at `LevelDebug` you would also see
-every send and when each message is scheduled to arrive.
+- `LogOutput` is where the trace is printed as text, one line per record:
+  here the terminal. Lesson 1 sent it to `io.Discard`, which throws it away.
+- `LogLevel` chooses how much of it is printed. Every record has a level:
+  `DEBUG` for the most detailed ones (every send, when each message is
+  scheduled to arrive), `INFO` for deliveries, outputs and the start and end
+  of the run, `WARN` for what goes wrong. `core.LevelInfo` prints `INFO` and
+  `WARN`, and hides `DEBUG`.
+- `Trace` lists further destinations of the trace, called *sinks*. Unlike
+  `LogOutput`, a sink receives every record, whatever the level, as data
+  rather than text. Here the only sink is a file in JSON Lines format —
+  one record per line, readable by programs — so that the trace can be
+  examined again after the run (see "The trace by step" below):
+
+```go
+f, err := os.Create("results/lesson02.jsonl")
+if err != nil {
+	panic(err)
+}
+jsonl := trace.NewJSONWriter(f) // a sink writing JSON Lines (package diasim/pkg/trace)
+defer jsonl.Close()             // flushes and closes the file at the end
+```
+
+The simulator also keeps the trace in memory: after the run,
+`sim.Logger().Records()` returns it, which is how tests count messages
+(lesson 3).
 
 ## Messages that read well
 
-The trace prints payloads with `%v`. A `String` method makes them readable:
+The trace prints a message's payload with Go's `%v`, which for our `Msg`
+gives `{hello}`. A `String` method — Go's standard way to say how a value
+prints — makes it readable:
 
 ```go
 func (m Msg) String() string { return fmt.Sprintf("FLOOD(%v)", m.Value) }
@@ -33,8 +63,9 @@ func (m Msg) String() string { return fmt.Sprintf("FLOOD(%v)", m.Value) }
 
 ## Notes
 
-A node can write its own lines in the trace with `n.Note`. Here, when it
-ignores a copy it already has:
+A node can write its own lines in the trace with `n.Note`, which takes a
+format and arguments like `fmt.Printf`. Here a node notes when it ignores a
+copy of the value it already has:
 
 ```go
 if received.Get(n) {
@@ -73,14 +104,53 @@ t=13   INFO  NOTE           N4         already have it, ignoring the copy from N
 t=13   INFO  SIM_END        SIMULATOR  steps=13
 ```
 
-Each line is a record: the time, the level, the kind of record, the node it
-is about (`SIMULATOR` for the simulator's own records), and the details. The
-first line, `RUN`, is the configuration: with it, the run can be repeated.
+### How to read a line
 
-Read the end of the run: the two waves of the value met between N3 and N4,
-and each of them received a second copy from the other and ignored it. These
-are the last two events: after them nothing is left to happen, and the run
-ends.
+Each line is a **record**, made of five columns:
+
+```
+t=3    INFO  MSG_DELIVER    N1         from=N0 payload=FLOOD(hello)
+│      │     │              │          └ the details, which depend on the kind
+│      │     │              └ the node the record is about (SIMULATOR: the simulator itself)
+│      │     └ the kind of record
+│      └ the level
+└ the logical time
+```
+
+This line reads: at time 3, a message from N0 carrying `FLOOD(hello)` was
+delivered to N1.
+
+The kinds of record in this trace are:
+
+| Kind | Meaning |
+|---|---|
+| `RUN` | the configuration of the run: seed, engine, number of nodes, delay model. With it the run can be repeated exactly |
+| `SIM_START`, `SIM_END` | the run starts, and ends (`steps` is the number of events processed) |
+| `NODE_START` | a node starts: the simulator calls its `OnStart` |
+| `MSG_DELIVER` | a message is delivered to the node: the simulator calls its `OnMessage` |
+| `OUTPUT` | the node emits an output: here, it delivers the value |
+| `NOTE` | a line the node wrote with `n.Note` |
+
+The sends are not shown: they are `DEBUG` records (`MSG_SEND`, and
+`MSG_SCHED` for when the message will arrive), hidden by `LevelInfo`.
+
+### What happened
+
+Now read the trace in order, with the ring in mind (N0–N1–N2–N3–N4–N5–N0):
+
+1. At t=0 every node starts. Only N0 is the initiator: it delivers the value
+   (`OUTPUT N0 deliver=hello`) and sends it to its two neighbours, N1 and N5.
+2. The message to N1 takes 3 time units: at t=3 N1 delivers the value and
+   forwards it to N2. The message to N5 takes 5: at t=5 N5 delivers it and
+   forwards it to N4. The value now travels around the ring in both
+   directions.
+3. Clockwise it reaches N2 at t=6 and N3 at t=8; counter-clockwise, N4 at
+   t=9.
+4. N3 and N4 each forward the value to the other. At t=12 N3 receives the
+   copy from N4, and at t=13 N4 the copy from N3: both already have the
+   value, so they ignore the copy, and write a note saying so.
+5. Nothing is left to happen — no message in flight, no timer — so the run
+   ends at t=13 (`SIM_END`), after 13 events: 6 starts and 7 deliveries.
 
 ## The trace by step
 
