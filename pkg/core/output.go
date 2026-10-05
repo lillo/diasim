@@ -20,6 +20,7 @@ const (
 	Sequence
 )
 
+// String returns current, once or sequence.
 func (s Semantics) String() string {
 	switch s {
 	case Once:
@@ -110,11 +111,15 @@ func (o Output[T]) Values(s *Simulator, id NodeID) []T {
 
 // Emission is one value of an output, as the simulator recorded it.
 type Emission struct {
-	Time     int64
-	Node     NodeID
+	// Time is when the node emitted the value.
+	Time int64
+	// Node is the node that emitted it.
+	Node NodeID
+	// Name is the output's name.
 	Name     string
 	Instance string // "" for algorithms with a single instance
-	Value    any
+	// Value is the emitted value.
+	Value any
 }
 
 // Note adds an annotation to the trace, for debugging: unlike fmt.Println it
@@ -157,8 +162,11 @@ func instanceSuffix(instance string) string {
 // Violation is a breach of the semantics of an output, detected by the
 // simulator.
 type Violation struct {
+	// Time is when the node broke the semantics.
 	Time int64
+	// Node is the node that broke it.
 	Node NodeID
+	// Text says what was broken, e.g. "deliver output more than once".
 	Text string
 }
 

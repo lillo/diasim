@@ -14,14 +14,22 @@ import (
 // only to the sinks (SimConfig.Trace), e.g. a JSON Lines file
 // (package trace).
 
+// Level is the importance of a trace record; SimConfig.LogLevel selects
+// which records are printed as text.
 type Level int8
 
+// The levels, from the most detailed.
 const (
+	// LevelDebug: every send, schedule and timer.
 	LevelDebug Level = iota
+	// LevelInfo: deliveries, outputs, failures, the start and end of the
+	// run.
 	LevelInfo
+	// LevelWarn: drops, violations, the adversary's actions, divergences.
 	LevelWarn
 )
 
+// String returns DEBUG, INFO or WARN.
 func (l Level) String() string {
 	switch l {
 	case LevelDebug:
@@ -39,39 +47,39 @@ func (l Level) String() string {
 type Kind uint8
 
 const (
-	KindUnknown        Kind = iota
-	KindSimStart            // the run starts; Count = number of nodes
-	KindSimEnd              // the run ends; Count = number of steps
-	KindNodeStart           // OnStart ran on Node
-	KindNodeCrash           // Node crashed
-	KindNodeRecover         // Node recovered (clean restart; a start follows)
-	KindNodeByzantine       // Node is Byzantine
-	KindMsgSend             // Node (= From) sends message Seq to To
-	KindMsgSched            // the message will be delivered At; Link = its position on From→To
-	KindMsgDeliver          // the message is delivered to To
-	KindMsgDrop             // the message is dropped; Text = reason
-	KindPayloadMutated      // the message's payload was modified; Text = reason
-	KindByzSend             // the adversary makes Node send Payload to To
-	KindTimerSet            // Node sets timer Name ("" = anonymous), firing At
-	KindTimerFire           // the timer fires
-	KindTimerDiscard        // the timer does not fire; Text = reason
-	KindLinkFail            // link From→To fails
-	KindLinkRecover         // link From→To recovers
-	KindOutput              // Node emits Payload for output Name; Text = instance
-	KindNote                // Node's note; Text = the note
-	KindViolation           // Node breaks the semantics of an output; Text = what
-	KindStopRequest         // Node requests the end of the run
-	KindMark                // a phase marker of the scenario; Name = label
-	KindRun                 // the run's configuration (Text), the first record
-	KindSchedule            // a failure the simulator scheduled: Name = NODE_CRASH, ..., At = its time, Node or From/To
-	KindDivergence          // a replayed run diverges from the recorded one; Text = how
-	KindNodeRelease         // the adversary releases Node, which restarts as a correct node
-	KindNodeSlow            // the adversary slows Node down; Text = how much, until when
-	KindAdvInject           // the adversary sends a message From→To itself; Text = forged or ""
-	KindAdvReplay           // the adversary delivers again a message it has seen
-	KindAdvFate             // the adversary changes the fate of a message in flight; Text = what
-	KindAdvLearn            // the adversary learns a payload; Text = the payload
-	KindAdvRefused          // an action of the adversary is not allowed; Text = why
+	KindUnknown        Kind = iota // the zero value, never recorded
+	KindSimStart                   // the run starts; Count = number of nodes
+	KindSimEnd                     // the run ends; Count = number of steps
+	KindNodeStart                  // OnStart ran on Node
+	KindNodeCrash                  // Node crashed
+	KindNodeRecover                // Node recovered (clean restart; a start follows)
+	KindNodeByzantine              // Node is Byzantine
+	KindMsgSend                    // Node (= From) sends message Seq to To
+	KindMsgSched                   // the message will be delivered At; Link = its position on From→To
+	KindMsgDeliver                 // the message is delivered to To
+	KindMsgDrop                    // the message is dropped; Text = reason
+	KindPayloadMutated             // the message's payload was modified; Text = reason
+	KindByzSend                    // the adversary makes Node send Payload to To
+	KindTimerSet                   // Node sets timer Name ("" = anonymous), firing At
+	KindTimerFire                  // the timer fires
+	KindTimerDiscard               // the timer does not fire; Text = reason
+	KindLinkFail                   // link From→To fails
+	KindLinkRecover                // link From→To recovers
+	KindOutput                     // Node emits Payload for output Name; Text = instance
+	KindNote                       // Node's note; Text = the note
+	KindViolation                  // Node breaks the semantics of an output; Text = what
+	KindStopRequest                // Node requests the end of the run
+	KindMark                       // a phase marker of the scenario; Name = label
+	KindRun                        // the run's configuration (Text), the first record; Link = seed, Count = replication
+	KindSchedule                   // a failure the simulator scheduled: Name = NODE_CRASH, ..., At = its time, Node or From/To
+	KindDivergence                 // a replayed run diverges from the recorded one; Text = how
+	KindNodeRelease                // the adversary releases Node, which restarts as a correct node
+	KindNodeSlow                   // the adversary slows Node down; Text = how much, until when
+	KindAdvInject                  // the adversary sends a message From→To itself; Text = forged or ""
+	KindAdvReplay                  // the adversary delivers again a message it has seen
+	KindAdvFate                    // the adversary changes the fate of a message in flight; Text = what
+	KindAdvLearn                   // the adversary learns a payload; Text = the payload
+	KindAdvRefused                 // an action of the adversary is not allowed; Text = why
 	numKinds
 )
 
@@ -84,6 +92,8 @@ var kindNames = [numKinds]string{
 	"ADV_FATE", "ADV_LEARN", "ADV_REFUSED",
 }
 
+// String returns the name of the kind as the text log prints it
+// (MSG_DELIVER, NODE_CRASH, ...).
 func (k Kind) String() string {
 	if k < numKinds {
 		return kindNames[k]
@@ -104,10 +114,13 @@ func ParseKind(name string) Kind {
 // MsgID identifies a message: its sender and its position among the
 // messages that sender has sent (from 1). It is the same in both engines.
 type MsgID struct {
+	// From is the sender.
 	From NodeID
-	Seq  int64
+	// Seq is the message's position among those From has sent.
+	Seq int64
 }
 
+// String formats the message as sender#position, e.g. N3#7.
 func (m MsgID) String() string {
 	if m.From == "" {
 		return ""
@@ -119,9 +132,15 @@ func (m MsgID) String() string {
 // produces tens of millions of records): the meaning of the fields depends
 // on Kind, as documented on the Kind constants.
 type Record struct {
-	Time  int64
-	Kind  Kind
+	// Time is when the record was produced.
+	Time int64
+	// Kind says what happened; the comments of the Kind constants say which
+	// fields each kind sets.
+	Kind Kind
+	// Level is the record's importance.
 	Level Level
+	// Count is a number: the nodes at the start of the run, the steps at
+	// its end, the replication (KindRun).
 	Count int32
 	// Node is the node the record is about: the node that handled the event
 	// (and sent the messages, set the timers...), or for the simulator's own
@@ -138,8 +157,11 @@ type Record struct {
 	Seq int64
 	// Link is the message's position among those sent on From→To
 	// (KindMsgSched): the key of its delay in the decision record.
-	Link    int64
-	At      int64
+	Link int64
+	// At is a time the record refers to: when a message will be delivered,
+	// when a timer will fire, when a scheduled failure happens.
+	At int64
+	// Payload is the content of a message or the value of an output.
 	Payload any
 	// Name is the name of a timer, of an output, the label of a mark.
 	Name string
@@ -253,13 +275,19 @@ func (r *Record) Entry() LogEntry {
 
 // LogEntry is a record rendered for the text log.
 type LogEntry struct {
-	Time    int64
-	Level   Level
-	Kind    string
-	NodeID  NodeID
+	// Time is the record's time.
+	Time int64
+	// Level is the record's level.
+	Level Level
+	// Kind is the name of the record's kind (MSG_DELIVER, ...).
+	Kind string
+	// NodeID is the node the line is filed under ("" for the simulator).
+	NodeID NodeID
+	// Details is the rest of the record as text.
 	Details string
 }
 
+// String formats the entry as a line of the text log.
 func (e LogEntry) String() string {
 	node := string(e.NodeID)
 	if node == "" {

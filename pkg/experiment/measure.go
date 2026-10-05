@@ -7,16 +7,16 @@ import (
 
 // Run is a finished run, as the measures see it.
 type Run struct {
-	Point       Point
-	Replica     int // the index of the replica of this point
-	Seed        int64
-	Replication int
-	Config      core.SimConfig
+	Point       Point           // the point of the design
+	Replica     int             // the index of the replica of this point
+	Seed        int64           // the seed of the run
+	Replication int             // the replication of the run
+	Config      core.SimConfig  // the configuration the run was built from
 	Sim         *core.Simulator // finished: read it with Inspect, Emissions, Violations...
-	Nodes       []core.NodeID
-	Steps       int
-	End         int64  // time of the last event
-	EndReason   string // see core.Simulator.EndReason
+	Nodes       []core.NodeID   // the nodes of the run
+	Steps       int             // events processed
+	End         int64           // time of the last event
+	EndReason   string          // see core.Simulator.EndReason
 	// Counts are the trace records of each kind (messages sent: Counts[core.KindMsgSend]).
 	Counts trace.Counter
 }
@@ -48,12 +48,16 @@ const (
 	Time
 )
 
+// String returns the name of the kind ("proportion", "value", "count",
+// "time").
 func (k Kind) String() string {
 	return [...]string{"proportion", "value", "count", "time"}[k]
 }
 
 // Obs is the observation of a measure on one run.
 type Obs struct {
+	// Value: 1 or 0 for a Proportion, the number for a Value or Count, the
+	// time for a Time.
 	Value float64 `json:"v"`
 	// Censored: for a Time, the event did not happen by the end of the run
 	// (Value is then the end).
@@ -63,10 +67,15 @@ type Obs struct {
 	Missing bool `json:"missing,omitempty"`
 }
 
-// Measure is what is measured on every run.
+// Measure is what is measured on every run. The constructors
+// (ProportionOf, ValueOf, ...) fill it; a Measure can also be adapted, e.g.
+// wrapping Eval to mark some runs Missing.
 type Measure struct {
+	// Name of the measure in the results (a column, a key of Obs).
 	Name string
+	// Kind decides the statistic across replicas.
 	Kind Kind
+	// Eval observes the measure on a finished run.
 	Eval func(r Run) Obs
 }
 

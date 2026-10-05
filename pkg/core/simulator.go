@@ -11,32 +11,59 @@ import (
 // parallel CMB-based engine with barrier synchronization.
 type ExecutionMode string
 
+// The execution modes. Both run the same execution (same trace, same final
+// state); the parallel one does not support global adversaries.
 const (
+	// ModeSequential processes the events with a single queue (default).
 	ModeSequential ExecutionMode = "sequential"
-	ModeParallel   ExecutionMode = "parallel"
+	// ModeParallel runs one logical process per node, synchronized by
+	// barriers (conservative parallel discrete-event simulation).
+	ModeParallel ExecutionMode = "parallel"
 )
 
+// FailureConfig draws crashes and link failures at random, from the run's
+// failure stream. Each failure starts at FirstFailureAfter plus a random
+// 1..10 and lasts a random duration in [FailureDurationMin,
+// FailureDurationMax], after which the node recovers (a clean restart) or
+// the link works again.
 type FailureConfig struct {
-	NodeFailureRate    float64
-	LinkFailureRate    float64
-	FailureDurationMin int64
-	FailureDurationMax int64
-	FirstFailureAfter  int64
+	// NodeFailureRate is the fraction of the nodes that crash (once).
+	NodeFailureRate float64
+	// LinkFailureRate is the fraction of the directed links that fail
+	// (once).
+	LinkFailureRate float64
+	// FailureDurationMin and FailureDurationMax bound how long a failure
+	// lasts (at least 1).
+	FailureDurationMin, FailureDurationMax int64
+	// FirstFailureAfter is the earliest time of a failure (at least 1).
+	FirstFailureAfter int64
 }
 
+// SimConfig is the configuration of a run. Only Nodes, Topology and
+// Algorithm are required; the zero value of every other field is a sensible
+// default (unit delays, no failures, no adversary, no horizon).
 type SimConfig struct {
-	Nodes     []NodeID
-	Topology  TopologyReader
+	// Nodes are the nodes of the run.
+	Nodes []NodeID
+	// Topology says who can send to whom (see package topology).
+	Topology TopologyReader
+	// Algorithm is the code every node runs. It is shared by the nodes:
+	// keep per-node state in keys (NewKey), not in the Algorithm value.
 	Algorithm Algorithm
-	Delay     DelayModel
+	// Delay is the delay model (default FixedDelay{1, 1}).
+	Delay DelayModel
 	// Seed identifies the scenario and Replication the independent
 	// repetition of it: every random stream of the run is derived from both
 	// (see streams.go). To repeat an experiment, keep the seed and vary the
 	// replication.
-	Seed        int64
+	Seed int64
+	// Replication is the independent repetition of the scenario.
 	Replication int
-	Failures    *FailureConfig
-	Byzantine   *ByzantineConfig
+	// Failures, if set, draws crashes and link failures at random.
+	Failures *FailureConfig
+	// Byzantine, if set, chooses the Byzantine nodes and the adversary that
+	// runs them.
+	Byzantine *ByzantineConfig
 	// ScheduledCrashes maps node IDs to the logical time at which they
 	// permanently crash. Used for deterministic failure injection in benchmarks.
 	ScheduledCrashes map[NodeID]int64
@@ -45,7 +72,8 @@ type SimConfig struct {
 	ScheduledRecoveries map[NodeID]int64
 	// LogLevel and LogOutput: the trace records at or above LogLevel are
 	// printed as text to LogOutput (os.Stdout if nil; io.Discard for none).
-	LogLevel  Level
+	LogLevel Level
+	// LogOutput is where the text trace goes (os.Stdout if nil).
 	LogOutput io.Writer
 	// Trace lists further destinations of the trace records, e.g. a JSON
 	// Lines file (package trace) or an observer computing metrics.
@@ -73,9 +101,13 @@ type SimConfig struct {
 	// (DecisionsFrom): the delay of every message, the failure schedule and
 	// the Byzantine nodes. Failures, ScheduledCrashes, ScheduledRecoveries
 	// and the choice of Byzantine nodes in the configuration are ignored.
-	Replay    *Decisions
+	Replay *Decisions
+	// BatchSize is the number of simultaneous events of the sequential
+	// engine computed together before their effects are committed (default
+	// 1). It does not change the execution.
 	BatchSize int
-	Mode      ExecutionMode
+	// Mode selects the engine (default ModeSequential).
+	Mode ExecutionMode
 	// MaxTime, if > 0, is the simulation horizon: events scheduled after
 	// this logical time are not processed and the run ends ("max time").
 	// It is the one way to bound a run, with the same meaning for any
@@ -93,6 +125,10 @@ type SimConfig struct {
 	CheckPayloadIsolation bool
 }
 
+// Simulator runs one simulation. Create it with New, run it with Run, then
+// read the outcome: the nodes' state (Inspect), their outputs (Emissions,
+// and the Output methods), the trace (Logger), why the run ended
+// (EndReason).
 type Simulator struct {
 	cfg    SimConfig
 	nodes  map[NodeID]*Node
@@ -110,6 +146,9 @@ type Simulator struct {
 	ended  string      // why the run ended (see EndReason)
 }
 
+// New prepares a run of cfg: it resolves the delay model, creates the nodes,
+// chooses the Byzantine nodes and schedules the failures. Nothing runs
+// until Run.
 func New(cfg SimConfig) *Simulator {
 	if cfg.Replay != nil {
 		// The algorithms' random choices are part of the recorded run.
@@ -241,7 +280,9 @@ func (s *Simulator) EndReason() string { return s.ended }
 
 // Mark is a phase marker of the scenario.
 type Mark struct {
-	Time  int64
+	// Time is when the phase starts.
+	Time int64
+	// Label names the phase in the trace.
 	Label string
 }
 
@@ -277,6 +318,8 @@ func sortedNodeIDs(m map[NodeID]int64) []NodeID {
 	return ids
 }
 
+// Logger returns the run's trace: Records (typed) and Entries (text), unless
+// SimConfig.DiscardTrace.
 func (s *Simulator) Logger() *Logger { return s.log }
 
 func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
@@ -383,9 +426,9 @@ func (s *Simulator) pushEvent(e *event) {
 	s.queue.Push(e)
 }
 
-// Run executes the simulation using the configured execution mode.
-// In sequential mode (default) it uses the original single-threaded event loop.
-// In parallel mode it uses the CMB-based engine with barrier synchronization.
+// Run executes the simulation with the configured engine and returns the
+// number of events processed (steps). The parallel engine panics if the
+// adversary is not local (LocalAdversary).
 func (s *Simulator) Run() int {
 	if s.cfg.Mode == ModeParallel {
 		return s.runParallel()

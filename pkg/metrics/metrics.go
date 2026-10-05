@@ -1,12 +1,52 @@
-// Package metrics computes the standard measures of the metrics framework
-// on a finished run, from the outputs the nodes declared (package outputs):
-// broadcast (BCAST profile) and replication/election (CONS profile), and
-// the time to the first violation of safety.
+// Package metrics computes standard measures on a finished run, from the
+// outputs the nodes declared (package outputs), so that they apply to any
+// algorithm that emits those outputs: broadcast measures on
+// outputs.Deliver, replication and election measures on outputs.Commit and
+// outputs.Leader.
 //
-// Each measure exists as a function on the simulator — for a single
-// simulation, during development — and as an experiment.Measure for
-// campaigns. "Correct" nodes are those neither crashed nor Byzantine at the
-// end of the run.
+// Each measure exists twice: as a function on the simulator, for a single
+// simulation during development and in tests,
+//
+//	ok := metrics.Agreement(sim, ids)
+//	t, done := metrics.DeliveryLatency(sim, ids, 0.95)
+//
+// and as an experiment.Measure, the constructors named ...Of or after the
+// measure, for campaigns:
+//
+//	Measures: []experiment.Measure{metrics.AgreementOf(), metrics.Latency(0.95)}
+//
+// The measures are computed on the correct nodes: those neither crashed nor
+// Byzantine at the end of the run (a node that crashed and recovered is
+// correct).
+//
+// # Broadcast
+//
+//   - validity: every correct node delivered the broadcaster's value
+//     (ValidityRate is the fraction that did);
+//   - agreement: no two correct nodes delivered different values
+//     (AgreementRate is the fraction that agree with the most delivered
+//     value); it holds vacuously when nobody delivers;
+//   - totality: either no correct node delivered or all did;
+//   - latency: the time by which a fraction q of the correct nodes delivered;
+//   - first violation: the time of the first violation of broadcast safety
+//     (agreement, validity with a correct broadcaster, integrity).
+//
+// # Replication and election
+//
+//   - the committed values: ValuesCommittedRate, ValuesCorrectRate (in order
+//     or as a set), CommitLatency;
+//   - success: the run was not cut by the horizon and every correct node
+//     committed the values. A liveness measure: it says nothing about
+//     safety;
+//   - safety: LogViolation, LogSafe — two correct nodes committed different
+//     values at the same position (State Machine Safety);
+//   - the leader: Leaders, LeaderAgreementRate, ElectionTime.
+//
+// Read liveness and safety together: an algorithm can reach its goal often
+// and break safety, or stay safe by never deciding.
+//
+// The time measures are censored when the event never happens (Kaplan–Meier
+// in package experiment), never replaced by an arbitrary value.
 package metrics
 
 import (
@@ -17,7 +57,8 @@ import (
 	"diasim/pkg/outputs"
 )
 
-// Correct returns the nodes neither crashed nor Byzantine.
+// Correct returns the nodes, among the given ones, neither crashed nor
+// Byzantine at the end of the run.
 func Correct(sim *core.Simulator, nodes []core.NodeID) []core.NodeID {
 	var out []core.NodeID
 	for _, id := range nodes {

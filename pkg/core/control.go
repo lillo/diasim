@@ -4,13 +4,15 @@ import "math/rand"
 
 // InFlight is a message the adversary sees when it is sent (OnSend).
 type InFlight struct {
+	// ID identifies the message.
 	ID       MsgID
 	From, To NodeID // From is the sender the receiver will see
 	// Payload is nil if the channel is confidential (ThreatModel.Opaque) and
 	// the sender is not a puppet.
 	Payload any
-	SentAt  int64
-	Delay   int64 // the delay the channel gave it
+	// SentAt is when it was sent.
+	SentAt int64
+	Delay  int64 // the delay the channel gave it
 }
 
 // Fate is the adversary's decision on a message in flight. The zero Fate

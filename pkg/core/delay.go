@@ -19,9 +19,9 @@ type RandomDelay interface {
 // FixedDelay picks a single value uniformly at random from [Min, Max] at the
 // start of each run, and applies that same value to every message.
 type FixedDelay struct {
-	Min   int64
-	Max   int64
-	value int64 // resolved by the simulator at the start of the run
+	// Min and Max bound the delay (Max <= Min: always Min).
+	Min, Max int64
+	value    int64 // resolved by the simulator at the start of the run
 }
 
 // resolve picks the fixed value. Called by the simulator in New.
@@ -33,6 +33,7 @@ func (f *FixedDelay) resolve(rng *rand.Rand) {
 	}
 }
 
+// Delay returns the value picked for the run.
 func (f *FixedDelay) Delay(_, _ NodeID, _ any) int64 { return f.value }
 
 // PerLinkDelay assigns an independently chosen pseudo-random delay to each
@@ -40,9 +41,9 @@ func (f *FixedDelay) Delay(_, _ NodeID, _ any) int64 { return f.value }
 // simulator seed. The same delay is used for all messages on that link
 // throughout the simulation.
 type PerLinkDelay struct {
-	Min    int64
-	Max    int64
-	delays map[[2]NodeID]int64 // assigned once by the simulator via resolve()
+	// Min and Max bound the delays (Max <= Min: always Min).
+	Min, Max int64
+	delays   map[[2]NodeID]int64 // assigned once by the simulator via resolve()
 }
 
 func (p *PerLinkDelay) resolve(topo TopologyReader, nodes []NodeID, rng *rand.Rand) {
@@ -60,6 +61,7 @@ func (p *PerLinkDelay) resolve(topo TopologyReader, nodes []NodeID, rng *rand.Ra
 	}
 }
 
+// Delay returns the delay assigned to the link from→to.
 func (p *PerLinkDelay) Delay(from, to NodeID, _ any) int64 {
 	return p.delays[[2]NodeID{from, to}]
 }
@@ -67,8 +69,8 @@ func (p *PerLinkDelay) Delay(from, to NodeID, _ any) int64 {
 // SeededDelay draws a fresh delay, uniformly in [Min, Max], for every
 // message, from the sender's delay stream: reproducible from the seed.
 type SeededDelay struct {
-	Min int64
-	Max int64
+	// Min and Max bound the delays (Max <= Min: always Min).
+	Min, Max int64
 }
 
 // Delay returns Min; the simulator calls RandomDelay.

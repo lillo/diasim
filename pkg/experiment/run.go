@@ -22,20 +22,22 @@ type Options struct {
 	Out string
 	// Workers run in parallel (default: every core).
 	Workers int
-	// Progress, if set, receives a progress line per finished point.
+	// Progress, if set, receives a progress line ("round r, k/total
+	// runs") as the runs of each round are dispatched, and the total at
+	// the end.
 	Progress io.Writer
 }
 
 // RunRecord is the record of one run.
 type RunRecord struct {
-	Point       Point          `json:"point"`
-	Replica     int            `json:"replica"`
-	Seed        int64          `json:"seed"`
-	Replication int            `json:"replication"`
-	Steps       int            `json:"steps"`
-	End         int64          `json:"end"`
-	EndReason   string         `json:"end_reason,omitempty"`
-	Obs         map[string]Obs `json:"measures"`
+	Point       Point          `json:"point"`                // the point of the design
+	Replica     int            `json:"replica"`              // the index of the replica of the point
+	Seed        int64          `json:"seed"`                 // the seed of the run
+	Replication int            `json:"replication"`          // the replication of the run
+	Steps       int            `json:"steps"`                // events processed
+	End         int64          `json:"end"`                  // time of the last event
+	EndReason   string         `json:"end_reason,omitempty"` // see core.Simulator.EndReason
+	Obs         map[string]Obs `json:"measures"`             // the observation of each measure, by name
 
 	index int // of the point in the design
 }
@@ -71,7 +73,11 @@ func (c *Campaign) execute(idx int, p Point, replica int) RunRecord {
 	return rec
 }
 
-// Run executes the campaign.
+// Run executes the campaign: every point of the design with its
+// replications, in parallel on opt.Workers, then the aggregates and the
+// analyses; with opt.Out it writes the results there. It returns an error,
+// without running anything, if a run of the campaign has no horizon
+// (SimConfig.MaxTime).
 func (c *Campaign) Run(opt Options) (*Results, error) {
 	workers := opt.Workers
 	if workers <= 0 {

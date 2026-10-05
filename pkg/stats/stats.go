@@ -1,10 +1,25 @@
-// Package stats has the statistics of DIASIM's experiment campaigns:
-// intervals for proportions and means, quantiles, survival curves with
-// censoring, and paired comparisons. It follows the method of the metrics
-// framework (Part E): Wilson intervals for proportions (never the normal
-// approximation near 0 or 1), Kaplan–Meier for times when some runs do not
-// reach the event, McNemar and Wilcoxon for paired comparisons on the same
-// replications.
+// Package stats has the statistics of DIASIM's experiment campaigns
+// (package experiment uses it to aggregate measures and run analyses):
+//
+//   - proportions: Wilson computes the Wilson score interval (E. B.
+//     Wilson, 1927), which stays inside [0, 1] and keeps its coverage near
+//     0 and 1, where the normal approximation fails — the common case of a
+//     property that holds in every run; NeedMore is the sequential
+//     stopping rule on its half-width;
+//   - numbers: Describe gives the mean with a Student t interval, the
+//     standard deviation, the median and upper quantiles; Quantile
+//     interpolates between order statistics; TQuantile is the quantile of
+//     Student's t;
+//   - times with censoring: KaplanMeier estimates the survival function
+//     S(t) = P(T > t) when some runs end before the event (E. L. Kaplan and
+//     P. Meier, 1958), with Greenwood's variance and the log-log transform
+//     for the pointwise intervals; Survival.Median and Survival.At read it;
+//   - paired comparisons on the same replications: McNemar on the
+//     discordant pairs of two binary outcomes (exact binomial for few
+//     pairs), Wilcoxon signed-rank on the differences of two numbers (exact
+//     for small samples without ties).
+//
+// Everything is in the standard library: no dependency.
 package stats
 
 import (
@@ -20,8 +35,8 @@ func z(conf float64) float64 { return math.Sqrt2 * math.Erfinv(conf) }
 
 // Proportion is an estimated probability with its interval.
 type Proportion struct {
-	Successes, N int
-	P, Lo, Hi    float64
+	Successes, N int     // successes out of N trials
+	P, Lo, Hi    float64 // the estimate Successes/N and its interval [Lo, Hi]
 }
 
 // Wilson estimates a proportion with the Wilson score interval at the given
@@ -49,8 +64,8 @@ func Wilson(successes, n int, conf float64) Proportion {
 	return pr
 }
 
-// NeedMore reports whether a proportion needs more replications to reach an
-// interval of half-width at most halfWidth (sequential stopping).
+// NeedMore reports whether a proportion needs more replications to reach a
+// Wilson interval of half-width at most halfWidth (sequential stopping).
 func NeedMore(successes, n int, conf, halfWidth float64) bool {
 	w := Wilson(successes, n, conf)
 	return (w.Hi-w.Lo)/2 > halfWidth
@@ -60,14 +75,16 @@ func NeedMore(successes, n int, conf, halfWidth float64) bool {
 
 // Summary describes a sample of numbers.
 type Summary struct {
-	N                int
-	Mean, SD         float64
+	N                int     // sample size
+	Mean, SD         float64 // mean and sample standard deviation (n-1)
 	MeanLo, MeanHi   float64 // confidence interval of the mean (Student t)
-	Min, Median, Max float64
-	Q05, Q95, Q99    float64
+	Min, Median, Max float64 // order statistics
+	Q05, Q95, Q99    float64 // quantiles 0.05, 0.95, 0.99
 }
 
-// Describe summarizes a sample at the given confidence.
+// Describe summarizes a sample at the given confidence (e.g. 0.95). With a
+// single observation the interval of the mean is that observation; an empty
+// sample gives the zero Summary.
 func Describe(xs []float64, conf float64) Summary {
 	s := Summary{N: len(xs)}
 	if len(xs) == 0 {
@@ -98,7 +115,8 @@ func Describe(xs []float64, conf float64) Summary {
 }
 
 // Quantile returns the q-quantile of a sample, interpolating linearly
-// between order statistics (the default of R and NumPy).
+// between order statistics (the default of R and NumPy); NaN for an empty
+// sample.
 func Quantile(xs []float64, q float64) float64 {
 	sorted := append([]float64(nil), xs...)
 	sort.Float64s(sorted)
@@ -200,26 +218,27 @@ func clampTiny(v float64) float64 {
 
 // ── Survival with censoring ──────────────────────────────────────────────────
 
-// Survival is a Kaplan–Meier estimate: S(t) = P(T > t) when some
-// observations are censored (the run ended before the event: no violation
-// within the horizon, no termination within the budget).
+// Survival is a Kaplan–Meier estimate of S(t) = P(T > t) when some
+// observations are censored: the run ended before the event (no violation,
+// no delivery within the horizon).
 type Survival struct {
-	Steps  []SurvivalStep
-	N      int // observations
-	Events int // observations with the event
+	Steps  []SurvivalStep // S just after each event time, in increasing time
+	N      int            // observations
+	Events int            // observations with the event
 }
 
 // SurvivalStep is S just after an event time, with a confidence interval
 // (Greenwood, log-log transform).
 type SurvivalStep struct {
-	T         float64
-	S, Lo, Hi float64
-	AtRisk    int
-	Events    int
+	T         float64 // the event time
+	S, Lo, Hi float64 // S(T) and its confidence interval
+	AtRisk    int     // observations with time >= T
+	Events    int     // events at T
 }
 
-// KaplanMeier estimates the survival function; observed[i] is false for a
-// censored time.
+// KaplanMeier estimates the survival function at the given confidence
+// (e.g. 0.95); observed[i] is false for a censored time (the event had not
+// happened by times[i]).
 func KaplanMeier(times []float64, observed []bool, conf float64) Survival {
 	type obs struct {
 		t  float64

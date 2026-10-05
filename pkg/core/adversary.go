@@ -40,14 +40,19 @@ type LocalAdversary interface {
 // EventKind is the kind of a node event.
 type EventKind uint8
 
+// The kinds of node events.
 const (
+	// EventStart: the node starts or restarts (OnStart).
 	EventStart EventKind = iota + 1
+	// EventMessage: a message is delivered (OnMessage); Event.Msg is set.
 	EventMessage
+	// EventTick: a timer fires (OnTick); Event.Timer is set.
 	EventTick
 )
 
 // Event is an event of a corrupted node.
 type Event struct {
+	// Kind is the kind of event.
 	Kind  EventKind
 	Msg   Message // EventMessage
 	Timer string  // EventTick: the declared timer that fired ("" if anonymous)

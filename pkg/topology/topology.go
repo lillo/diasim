@@ -1,13 +1,29 @@
+// Package topology builds the communication graphs of DIASIM: which nodes
+// can send to which (SimConfig.Topology, read by the simulator through
+// core.TopologyReader).
+//
+// A Graph is directed; AddBiEdge adds a link in both directions. Ring, Line
+// and FullMesh build the common topologies over a list of nodes:
+//
+//	ids := core.IDs("N", 8)
+//	cfg := core.SimConfig{Nodes: ids, Topology: topology.Ring(ids), ...}
+//
+// A node's neighbours (Node.Neighbors, the targets of Node.Broadcast) are
+// its outgoing links, in the order they were added: the order is part of the
+// configuration, so runs are reproducible.
 package topology
 
 import "diasim/pkg/core"
 
+// Graph is a directed communication graph. Its zero value is not usable:
+// create one with New.
 type Graph struct {
 	edges   map[core.NodeID][]core.NodeID
 	edgeSet map[[2]core.NodeID]struct{}
 	order   []core.NodeID // insertion order, so that Nodes() is deterministic
 }
 
+// New returns an empty graph.
 func New() *Graph {
 	return &Graph{
 		edges:   make(map[core.NodeID][]core.NodeID),
@@ -15,6 +31,7 @@ func New() *Graph {
 	}
 }
 
+// AddNode adds a node without links (nothing if it is already there).
 func (g *Graph) AddNode(id core.NodeID) {
 	if _, ok := g.edges[id]; !ok {
 		g.edges[id] = nil
@@ -22,6 +39,8 @@ func (g *Graph) AddNode(id core.NodeID) {
 	}
 }
 
+// AddEdge adds a link from one node to another, adding the nodes if needed
+// (nothing if the link is already there).
 func (g *Graph) AddEdge(from, to core.NodeID) {
 	g.AddNode(from)
 	g.AddNode(to)
@@ -32,6 +51,7 @@ func (g *Graph) AddEdge(from, to core.NodeID) {
 	}
 }
 
+// AddBiEdge adds a link in both directions between a and b.
 func (g *Graph) AddBiEdge(a, b core.NodeID) {
 	g.AddEdge(a, b)
 	g.AddEdge(b, a)
@@ -44,10 +64,13 @@ func (g *Graph) Nodes() []core.NodeID {
 	return ids
 }
 
+// Neighbors returns the nodes id has a link to, in the order the links were
+// added. The slice belongs to the graph: do not modify it.
 func (g *Graph) Neighbors(id core.NodeID) []core.NodeID {
 	return g.edges[id]
 }
 
+// HasEdge reports whether there is a link from one node to the other.
 func (g *Graph) HasEdge(from, to core.NodeID) bool {
 	_, ok := g.edgeSet[[2]core.NodeID{from, to}]
 	return ok

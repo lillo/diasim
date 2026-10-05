@@ -15,8 +15,8 @@ import (
 
 // Stat is the aggregate of one measure over the replicas of a point.
 type Stat struct {
-	Measure string
-	Kind    Kind
+	Measure string           // the name of the measure
+	Kind    Kind             // the kind of the measure, which says which field is set
 	N       int              // runs where the measure applies
 	Prop    stats.Proportion // Proportion
 	Sum     stats.Summary    // Value, Count
@@ -28,25 +28,25 @@ func (s Stat) Median() (float64, bool) { return s.Surv.Median() }
 
 // Cell is a point of the design with the aggregates of its measures.
 type Cell struct {
-	Point Point
-	Runs  int
-	Stats map[string]Stat
+	Point Point           // the point
+	Runs  int             // runs of the point
+	Stats map[string]Stat // the aggregate of each measure, by name
 }
 
 // Finding is the result of an analysis on a group of points.
 type Finding struct {
-	Analysis string
-	Group    string // the factors that identify the group: "algorithm=bracha n=31"
-	Text     string
-	Values   map[string]float64
+	Analysis string             // the analysis: "threshold success at 0.50", "coverage safe", ...
+	Group    string             // the factors that identify the group: "algorithm=bracha n=31"
+	Text     string             // the finding, readable
+	Values   map[string]float64 // the numbers of the finding: "fstar", "theory", "gap", "coverage", "lo", "hi", "p", "pairs"
 }
 
 // Results are the runs and aggregates of a campaign.
 type Results struct {
-	Campaign *Campaign
-	Runs     []RunRecord
-	Cells    []Cell
-	Findings []Finding
+	Campaign *Campaign   // the declaration
+	Runs     []RunRecord // every run, by point (in design order) and replica
+	Cells    []Cell      // every point, in design order
+	Findings []Finding   // the findings of the analyses, in declaration order
 }
 
 func newResults(c *Campaign, pts []Point, runs []RunRecord) *Results {
@@ -310,7 +310,8 @@ func (res *Results) WriteCampaign(w io.Writer) error {
 
 // ── Analyses ─────────────────────────────────────────────────────────────────
 
-// Analysis is an analysis across the points of the design.
+// Analysis is an analysis across the points of the design: Threshold,
+// Coverage or Paired.
 type Analysis interface {
 	analyze(res *Results) []Finding
 	describe() string
@@ -352,10 +353,10 @@ func (res *Results) groups(except ...string) (keys []string, groups map[string][
 // point where it collapses, which is what a theoretical threshold predicts.
 // A campaign may declare both.
 type Threshold struct {
-	Measure string
-	Over    string
-	Level   float64
-	Theory  func(p Point) int
+	Measure string            // a Proportion measure
+	Over    string            // an integer factor, usually the number of faulty nodes
+	Level   float64           // the lower bound required (default 0.95)
+	Theory  func(p Point) int // the theoretical threshold of a group (optional; negative: none)
 }
 
 func (t Threshold) describe() string {
@@ -433,8 +434,8 @@ func (t Threshold) analyze(res *Results) []Finding {
 // Coverage is the fault coverage: the probability that a run with faults
 // (Over > 0) still satisfies the measure, pooling every faulty level.
 type Coverage struct {
-	Measure string
-	Over    string
+	Measure string // a Proportion measure
+	Over    string // an integer factor; its levels above 0 are the faulty ones
 }
 
 func (c Coverage) describe() string {
@@ -469,9 +470,9 @@ func (c Coverage) analyze(res *Results) []Finding {
 // replica r of A and of B see the same random choices. Proportions: McNemar
 // on the discordant pairs; values and counts: Wilcoxon signed-rank on A-B.
 type Paired struct {
-	Measure string
-	Factor  string
-	A, B    any
+	Measure string // the measure compared
+	Factor  string // the factor whose levels are compared
+	A, B    any    // the two levels
 }
 
 func (pc Paired) describe() string {

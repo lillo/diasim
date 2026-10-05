@@ -2,11 +2,17 @@ package core
 
 import "fmt"
 
+// NodeID identifies a node.
 type NodeID string
 
+// Message is a message delivered to a node (Algorithm.OnMessage).
 type Message struct {
-	From    NodeID
-	To      NodeID
+	// From is the sender as the receiver sees it: with the default threat
+	// model, the true sender (authenticated channels).
+	From NodeID
+	// To is the receiver.
+	To NodeID
+	// Payload is the content, as sent. It must not be modified.
 	Payload any
 
 	// id identifies the message in the trace.
@@ -28,14 +34,20 @@ type Message struct {
 // Changes behind pointers are not detected: %#v prints pointer addresses.
 func payloadFingerprint(p any) string { return fmt.Sprintf("%#v", p) }
 
+// String formats the message for logs and test failures.
 func (m Message) String() string {
 	return fmt.Sprintf("Message{from=%s, to=%s, payload=%v}", m.From, m.To, m.Payload)
 }
 
+// ActionType is the kind of an Action.
 type ActionType string
 
+// The kinds of actions an adversary sees and performs (Puppet.Honest,
+// Puppet.Perform). The others (outputs, notes, stop requests) are internal.
 const (
-	ActionSend     ActionType = "SEND"
+	// ActionSend sends Payload to SendTo.
+	ActionSend ActionType = "SEND"
+	// ActionSetTimer arms a timer that fires after Delay.
 	ActionSetTimer ActionType = "SET_TIMER"
 
 	actionOutput ActionType = "OUTPUT"
@@ -43,12 +55,21 @@ const (
 	actionStop   ActionType = "STOP"
 )
 
+// Action is one effect of a handler: a send, a timer, an output. Handlers
+// record actions on their Node, and the simulator carries them out when the
+// handler returns (the commit phase). Algorithms never build actions; an
+// adversary does, to see what a corrupted node would do (Puppet.Honest) and
+// to decide what it does instead (Puppet.Perform).
 type Action struct {
+	// Type is the kind of action.
 	Type ActionType
 
-	SendTo  NodeID
+	// SendTo is the receiver of an ActionSend.
+	SendTo NodeID
+	// Payload is the content of an ActionSend (and of internal actions).
 	Payload any
 
+	// Delay is the delay of an ActionSetTimer.
 	Delay int64
 
 	// timer and timerGen identify a declared timer (see Timer); empty for

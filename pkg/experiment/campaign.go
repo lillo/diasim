@@ -1,17 +1,101 @@
-// Package experiment runs experiment campaigns declared, not programmed:
-// the student says what varies (factors), how a run is built (network,
-// algorithm, faults, simulator settings), what is measured on every run
-// (measures) and what is analysed across runs (analyses); the package builds
-// the design, runs every point with independent replications on all cores,
-// aggregates each measure with the right statistic and writes the results.
+// Package experiment runs experiment campaigns that are declared, not
+// programmed. A campaign says what varies (Factors), how a run is built,
+// what is measured on every run (Measures) and what is analysed across runs
+// (Analyses); the package builds the design, runs every point with
+// independent replications on all cores, aggregates each measure with the
+// statistic that suits it and writes the results.
 //
-// A campaign is built on top of a simulation that already works: the
-// simplest form passes that simulation as Build. The parts (Network,
-// Algorithm, Faults, Sim) are for campaigns that compare variants. Either
-// way the runner builds the simulator of each run — the student never
-// shares a simulator, an algorithm or an adversary between runs — and
-// c.One(point, replica) reopens any run, with its full trace, for
-// debugging.
+// # From a simulation to a campaign
+//
+// A campaign is built on top of a simulation that already works (core.New,
+// Run). The simplest form passes that simulation as Build, a function of
+// the point:
+//
+//	c := experiment.Campaign{
+//		Name:    "my-broadcast",
+//		Seed:    42,
+//		Factors: []experiment.Factor{experiment.Ints("n", 7, 13, 31), experiment.Range("f", 0, 10)},
+//		Skip:    func(p experiment.Point) bool { return p.Int("f") > p.Int("n")/3 },
+//		Build: func(p experiment.Point) core.SimConfig {
+//			cfg := scenario(p.Int("n"), p.Int("f")) // the simulation that already works
+//			cfg.MaxTime = 500                        // every run needs a horizon
+//			return cfg
+//		},
+//		Measures: []experiment.Measure{
+//			metrics.AgreementOf(), // proportion -> Wilson interval
+//			metrics.Latency(0.95), // time, censored -> Kaplan–Meier
+//			experiment.Messages(), // count -> mean with a t interval
+//		},
+//		Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
+//		Analyses: []experiment.Analysis{
+//			experiment.Threshold{Measure: "agreement", Over: "f", Level: 0.5,
+//				Theory: func(p experiment.Point) int { return (p.Int("n") - 1) / 3 }},
+//			experiment.Coverage{Measure: "agreement", Over: "f"},
+//		},
+//	}
+//	res, err := c.Run(experiment.Options{Out: "results/my-broadcast"})
+//	if err != nil {
+//		log.Fatal(err)
+//	}
+//	res.Print(os.Stdout)
+//	sim := c.One(experiment.Point{"n": 31, "f": 10}, 37) // reopen one run, with its trace
+//
+// To compare variants, the run can instead be composed from pieces whose
+// alternatives are factors: Network (nodes and topology), Algorithm (an
+// Algorithms choice or an AlgorithmFunc), Faults (a Faultloads choice or a
+// FaultFunc, see package faults) and Sim (delay model, engine, horizon);
+// Tune then adjusts the configuration of a point.
+//
+// # Runs
+//
+// Runs execute in parallel, so everything with state — algorithm,
+// adversary, delay model — is built anew for each run by a constructor and
+// never shared. Every run must have a horizon (SimConfig.MaxTime): Run
+// refuses a campaign without one, since unattended runs of an algorithm
+// that never stops would never end.
+//
+// Replications vary core.SimConfig.Replication under the campaign's Seed,
+// so the replica r of two points sees the same random choices: comparisons
+// between points can be paired (Paired). Seeds instead runs one replica per
+// explicit seed. With Max and HalfWidth, replicas are added to the points
+// whose proportions are still too uncertain (sequential stopping). The
+// results do not depend on the number of workers.
+//
+// # Measures and statistics
+//
+// A Measure observes one number per run and has a Kind, which decides its
+// statistic across the replicas of a point:
+//   - Proportion (ProportionOf, ProportionWhere): a probability with a
+//     Wilson score interval;
+//   - Value (ValueOf) and Count (CountOf, Steps, Messages): mean with a
+//     Student t interval, median and upper quantiles;
+//   - Time (TimeOf): the time of an event that some runs do not reach,
+//     censored at the end of the run; Kaplan–Meier median and quantiles.
+//
+// A run where a measure does not apply (Obs.Missing) is left out of it;
+// summaries show n/a for a point where it never applies. Package metrics
+// holds the standard measures of broadcast and replication.
+//
+// # Analyses
+//
+//   - Threshold: the operational threshold f* of a factor, with the gap
+//     from a theoretical threshold. At Level 0.5 it is where the property
+//     collapses, comparable with theory; at the default 0.95, up to where
+//     it holds reliably (within the horizon). A campaign may declare both.
+//   - Coverage: the probability that a run with faults still satisfies the
+//     measure, pooling every faulty level.
+//   - Paired: two levels of a factor on the same replicas — McNemar on the
+//     discordant pairs of a proportion, Wilcoxon signed-rank otherwise.
+//
+// # Results
+//
+// With Options.Out, Run writes runs.jsonl (one record per run, with every
+// observation), summary.csv (one row per point, every aggregate),
+// summary.md (a readable table and the findings of the analyses) and
+// campaign.json (the declaration and the code version). Reanalyze
+// recomputes the summaries from runs.jsonl without running anything, with
+// analyses added or changed; One reruns a single replica of a point with
+// its full trace, for debugging.
 package experiment
 
 import (
@@ -71,9 +155,12 @@ func (p Point) format(order []string) string {
 }
 
 // Factor is an independent variable of the campaign. The design is the
-// cartesian product of the factors' levels.
+// cartesian product of the factors' levels, in the order the factors are
+// declared (the last varies fastest).
 type Factor interface {
+	// FactorName is the name of the factor in a Point.
 	FactorName() string
+	// Levels are the values the factor takes.
 	Levels() []any
 }
 
@@ -123,7 +210,9 @@ func Floats(name string, vs ...float64) Factor {
 
 // Opt is a named option of a Choice: a label and what it builds.
 type Opt[T any] struct {
+	// Label is the level of the choice in a Point.
 	Label string
+	// Build is the constructor the level selects.
 	Build T
 }
 
@@ -151,8 +240,10 @@ func NewChoice[T any](name string, opts ...Opt[T]) *Choice[T] {
 	return c
 }
 
+// FactorName is the name of the choice in a Point.
 func (c *Choice[T]) FactorName() string { return c.name }
 
+// Levels are the labels of the options, in declaration order.
 func (c *Choice[T]) Levels() []any {
 	out := make([]any, len(c.labels))
 	for i, l := range c.labels {
@@ -197,6 +288,7 @@ type AlgorithmSource interface{ Algorithm(p Point) core.Algorithm }
 // AlgorithmFunc is a single algorithm constructor.
 type AlgorithmFunc func(p Point) core.Algorithm
 
+// Algorithm calls f.
 func (f AlgorithmFunc) Algorithm(p Point) core.Algorithm { return f(p) }
 
 // FaultSource gives the faultload of a run: a Faultloads choice, or
@@ -208,16 +300,17 @@ type FaultSource interface {
 // FaultFunc is a single faultload constructor.
 type FaultFunc func(p Point, net faults.Net) faults.Faultload
 
+// Faults calls f.
 func (f FaultFunc) Faults(p Point, net faults.Net) faults.Faultload { return f(p, net) }
 
 // ── The pieces of a run ──────────────────────────────────────────────────────
 
 // Network says which nodes a run has and how they are connected.
 type Network struct {
-	// Size is the name of the factor giving the number of nodes; N is used
-	// when there is no such factor.
+	// Size is the name of the factor giving the number of nodes.
 	Size string
-	N    int
+	// N is the number of nodes when there is no Size factor.
+	N int
 	// Prefix of the node IDs (default "N": N0, N1, ...).
 	Prefix string
 	// Topology connects the nodes (default FullMesh).
@@ -247,10 +340,12 @@ type Sim struct {
 	// Delay builds the delay model of a run (default FixedDelay{1,1}). A
 	// constructor, not a value: delay models may hold state.
 	Delay func() core.DelayModel
-	Mode  core.ExecutionMode
+	// Mode is the engine (default sequential).
+	Mode core.ExecutionMode
 	// MaxTime is the horizon of every run; a campaign must have one
 	// (here, or set by Build).
-	MaxTime   int64
+	MaxTime int64
+	// BatchSize is core.SimConfig.BatchSize.
 	BatchSize int
 }
 
@@ -262,10 +357,12 @@ type Replications struct {
 	// Replication r: the same replica of two points sees the same random
 	// choices, which makes paired comparisons valid.
 	Seeds []int64
-	// Min replicas per point; Max, with HalfWidth > 0, keeps adding
-	// replicas to a point (in batches of Min) while some proportion's
-	// Wilson interval is wider than ±HalfWidth.
-	Min, Max  int
+	// Min replicas per point (default 10); Max, with HalfWidth > 0, keeps
+	// adding replicas to a point (in batches of Min) while some
+	// proportion's Wilson interval is wider than ±HalfWidth.
+	Min, Max int
+	// HalfWidth is the half-width of the intervals that stops adding
+	// replicas; 0 runs Min replicas per point.
 	HalfWidth float64
 	// Confidence of every interval (default 0.95).
 	Confidence float64
@@ -283,19 +380,26 @@ func (r Replications) confidence() float64 {
 
 // Campaign is the declaration of an experiment campaign.
 type Campaign struct {
+	// Name of the campaign, in its results.
 	Name string
 	// Seed identifies the scenario; replicas vary Replication.
-	Seed    int64
+	Seed int64
+	// Factors span the design: every combination of their levels is a
+	// point.
 	Factors []Factor
 	// Skip excludes points of the design (e.g. f > n).
 	Skip func(p Point) bool
 
-	// The pieces of a run, which the runner composes...
-	Network   Network
+	// Network gives the nodes and the topology of a run (when Build is not
+	// set).
+	Network Network
+	// Algorithm builds the algorithm of a run (required without Build).
 	Algorithm AlgorithmSource
-	Faults    FaultSource
-	Sim       Sim
-	// ...then lets Tune adjust.
+	// Faults builds the faultload of a run (optional).
+	Faults FaultSource
+	// Sim holds the simulator settings of every run.
+	Sim Sim
+	// Tune adjusts the configuration of a run, composed or built.
 	Tune func(p Point, cfg *core.SimConfig)
 	// Build, if set, replaces the composition: it returns the configuration
 	// of the run (the runner sets the seed, the replication and the trace
@@ -303,9 +407,12 @@ type Campaign struct {
 	// every time.
 	Build func(p Point) core.SimConfig
 
-	Measures     []Measure
+	// Measures are observed on every run.
+	Measures []Measure
+	// Replications say how many runs each point gets.
 	Replications Replications
-	Analyses     []Analysis
+	// Analyses are computed across the points once the runs are done.
+	Analyses []Analysis
 }
 
 // points enumerates the design in factor order (the last factor varies

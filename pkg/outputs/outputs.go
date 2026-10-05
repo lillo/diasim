@@ -1,13 +1,24 @@
 // Package outputs is the shared vocabulary of outputs: the observable facts
-// that the specifications of the classic distributed algorithms talk about.
-// The core knows only how to treat an output (core.Once, core.Sequence,
-// core.Current); this package gives the common ones a name, so that
-// examples, bootcamp projects, oracles and metrics agree on them — a metric
-// of election time works for every algorithm that emits Leader.
+// that the specifications of the classic distributed algorithms talk about
+// — a delivery, a decision, a committed entry, the recognised leader.
 //
-//	outputs.Deliver.Emit(n, v)      // in a broadcast algorithm
-//	outputs.Leader.Emit(n, id)      // in an election algorithm
-//	outputs.Leader.Last(sim)        // in an oracle
+// An output is what a node declares to the outside world, as opposed to its
+// internal state: specifications, tests, oracles and metrics are written on
+// outputs, so they hold for any algorithm that emits them. A metric of
+// election time works for every algorithm that emits Leader.
+//
+// The core knows only how to treat an output, by its semantics: core.Once
+// (at most one value per instance; a second one is recorded as a
+// violation), core.Sequence (the i-th value is position i of a sequence)
+// and core.Current (the value held now, which may change). This package
+// gives the common outputs a name and a semantics; it is kept out of the
+// core so that the core stays free of any problem-specific vocabulary, and
+// the vocabulary can grow without touching the simulator.
+//
+//	outputs.Deliver.Emit(n, v)        // in a broadcast algorithm
+//	outputs.Leader.Emit(n, id)        // in an election algorithm
+//	outputs.Leader.Last(sim)          // in an oracle: each node's last leader
+//	outputs.Commit.Values(sim, "N2")  // in a test: what N2 committed, in order
 //
 // An algorithm whose outputs are not here declares its own with
 // core.NewOutput.

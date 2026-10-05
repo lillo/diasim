@@ -1,5 +1,14 @@
 // Package trace writes, reads and displays the trace of a simulation: the
-// typed records (core.Record) the simulator produces.
+// typed records (core.Record) the simulator produces — every start, send,
+// delivery, drop, timer, output, crash and adversary action, each with the
+// node event that caused it.
+//
+// # Saving a trace
+//
+// A trace goes to sinks (core.Sink, SimConfig.Trace); the simulator also
+// keeps it in memory (Simulator.Logger().Records()) unless
+// SimConfig.DiscardTrace is set. JSONWriter is a sink that writes JSON
+// Lines, one record per line:
 //
 //	f, _ := os.Create("run.jsonl")
 //	w := trace.NewJSONWriter(f)
@@ -7,8 +16,28 @@
 //	sim.Run()
 //	w.Close()
 //
+// Each line holds the record's fields: "t" (time), "kind", "level",
+// "node", "event" (the node event that caused it), "from", "to", "seq"
+// (with "from", the message id sender#seq), "link", "at" (a delivery or
+// firing time), "payload" and "payload_type" (as text), "name", "text",
+// "count"; empty fields are omitted. Payloads are written as text with
+// their Go type: they come back as text, which is what a person or a tool
+// needs, and what a replay compares (core.DecisionsFrom accepts a trace
+// read back from JSON).
+//
+// # Reading a trace
+//
+// ReadJSON and ReadJSONFile read a JSON Lines trace back. Steps groups the
+// records by step — a node event with everything it caused — and
+// WriteSteps prints them for people, selected by a Filter (one node, one
+// message, a time window, a minimum level):
+//
 //	recs, _ := trace.ReadJSONFile("run.jsonl")
 //	trace.WriteSteps(os.Stdout, recs, trace.Filter{Node: "N3"})
+//
+// The command cmd/trace does the same from the command line. Counter is a
+// sink that only counts the records of each kind (campaigns use it to
+// count messages without keeping the trace).
 package trace
 
 import (
