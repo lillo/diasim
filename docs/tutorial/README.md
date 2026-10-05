@@ -1,11 +1,12 @@
 # DIASIM tutorial
 
-This tutorial teaches DIASIM by building broadcast algorithms, each born from
-the failure of the previous one. You start from the simplest one, naive
-flooding; you break it with crashes and make it reliable with
-acknowledgements and timers; you break it again with a Byzantine node and
-meet Bracha's algorithm; finally you measure all three in an experiment
-campaign and learn to read the results.
+This tutorial shows you how to use DIASIM to implement a distributed
+algorithm and to experiment with it under different circumstances. You
+start by implementing a simple broadcast algorithm, flooding, and running it
+on a network without crashes or adversaries; then you add crashes, and make
+the algorithm reliable with acknowledgements and timers; then you add a
+Byzantine node and meet Bracha's algorithm; finally, you measure all three
+in an experiment campaign and learn to read the results.
 
 Every lesson has its text here and its code in `tutorial/lessonNN/`: the
 state of the code at the end of the lesson, which runs (`go run
