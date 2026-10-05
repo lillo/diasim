@@ -282,3 +282,82 @@ func TestCheckQuorumStepsDown(t *testing.T) {
 		}
 	}
 }
+
+// ── Byzantine nodes (Raft does not tolerate them) ────────────────────────────
+
+// byzConfig is a cluster of 7 with the timing of the campaigns: delays up
+// to 10, election timeout ten times as much.
+func byzConfig(seed int64, algo raft.Algorithm) core.SimConfig {
+	algo.ElectionTimeout, algo.HeartbeatInterval, algo.RetryInterval = 100, 20, 100
+	cfg := config(7, &algo)
+	cfg.Seed = seed
+	cfg.Delay = &core.SeededDelay{Min: 1, Max: 10}
+	cfg.MaxTime = 1000
+	cfg.StopWhen = raft.Done(cfg.Nodes, values)
+	return cfg
+}
+
+func correctCommitted(sim *core.Simulator, ids []core.NodeID) bool {
+	for _, id := range ids {
+		if sim.IsCorrect(id) && len(raft.Committed(sim, id)) < len(values) {
+			return false
+		}
+	}
+	return true
+}
+
+// A Byzantine server floods forged heartbeats (term 999, leader "FAKE").
+// Plain Raft recovers: a candidate wins term 1000 and the forged messages,
+// now of an old term, are rejected. With Pre-Vote and CheckQuorum the
+// servers that "heard from the leader recently" refuse to vote (leader
+// stickiness), and the forger answers every message with a new flood: no
+// election succeeds, nothing is committed. Stickiness protects against
+// correct servers that disrupt; it trusts heartbeats, and a forger turns it
+// into a liveness attack (not in every run: it depends on how the messages
+// interleave).
+func TestForgedHeartbeatsFreezePreVote(t *testing.T) {
+	forged := raft.AppendEntries{Term: 999, Leader: "FAKE"}
+	committed := map[bool]int{}
+	for seed := int64(1); seed <= 20; seed++ {
+		for _, sticky := range []bool{false, true} {
+			cfg := byzConfig(seed, raft.Algorithm{PreVote: sticky, CheckQuorum: sticky})
+			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"N6"},
+				Adversary: adversary.ForgeAndFlood{ForgedValue: forged}}
+			if correctCommitted(run(cfg), cfg.Nodes) {
+				committed[sticky]++
+			}
+		}
+	}
+	if committed[false] != 20 || committed[true] > 10 {
+		t.Errorf("committed in 20 runs: plain Raft %d (want 20), with Pre-Vote/CheckQuorum %d (want at most 10)",
+			committed[false], committed[true])
+	}
+	t.Logf("committed in 20 runs: plain Raft %d, with Pre-Vote/CheckQuorum %d", committed[false], committed[true])
+}
+
+// A Byzantine leader that equivocates — half of its messages carry an
+// invented entry — gets it committed by some correct servers and not by
+// others: State Machine Safety holds only with a correct leader.
+func TestByzantineLeaderBreaksSafety(t *testing.T) {
+	forged := raft.AppendEntries{Term: 1, Leader: "N6", Entries: []raft.Entry{{Term: 1, Value: "FAKE"}}}
+	violated := 0
+	for seed := int64(1); seed <= 50; seed++ {
+		cfg := byzConfig(seed, raft.Algorithm{})
+		cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"N6"},
+			Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: forged, CorruptFraction: 0.5})}
+		sim := run(cfg)
+		var correct []core.NodeID
+		for _, id := range cfg.Nodes {
+			if sim.IsCorrect(id) {
+				correct = append(correct, id)
+			}
+		}
+		if _, v := metrics.LogViolation(sim, correct); v {
+			violated++
+		}
+	}
+	if violated == 0 {
+		t.Errorf("no safety violation in 50 runs under a Byzantine leader")
+	}
+	t.Logf("%d of 50 runs violate State Machine Safety", violated)
+}

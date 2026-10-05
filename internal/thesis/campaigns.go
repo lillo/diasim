@@ -209,6 +209,13 @@ func ElectionCampaign(name string, algos []string, m Mode) experiment.Campaign {
 	// Bully elects a leader; Raft elects a leader and replicates Values.
 	// The replication measures apply to Raft only, and success is each
 	// algorithm's goal: the election for Bully, the replication for Raft.
+	//
+	// success is a liveness measure: the goal was reached within the
+	// horizon. It says nothing about safety, which is measured apart (safe:
+	// the committed logs of the correct nodes are consistent). Under a
+	// Byzantine leader plain Raft reaches its goal more often than with
+	// Pre-Vote and CheckQuorum, but with inconsistent logs more often too:
+	// read success together with safe.
 	replicates := func(p experiment.Point) bool { return p.String("algorithm") != "bully" }
 	raftOnly := func(m experiment.Measure) experiment.Measure {
 		eval := m.Eval

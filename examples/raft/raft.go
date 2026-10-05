@@ -19,6 +19,12 @@
 //     what the receiver needs to match them (the term, and the index a
 //     follower matched).
 //   - Election timeouts are random in [ElectionTimeout, 2·ElectionTimeout).
+//   - Faults are crashes (with recovery) and message delays or losses.
+//     Raft does not tolerate Byzantine servers: a Byzantine leader can get
+//     an invented entry committed by some servers and not by others
+//     (TestByzantineLeaderBreaksSafety), and with PreVote or CheckQuorum a
+//     server that forges heartbeats can stop elections altogether
+//     (TestForgedHeartbeatsFreezePreVote).
 //
 // One server, the Initiator, also acts as the client: it submits Values to
 // the leader it knows, and submits again, every RetryInterval, the values
@@ -68,6 +74,13 @@ type Algorithm struct {
 	// CheckQuorum: a leader that has not heard from a majority within an
 	// election timeout steps down; servers also refuse votes while they
 	// hear from a leader, as with PreVote.
+	//
+	// Both add leader stickiness: a server that heard from a leader
+	// recently neither votes nor moves to a higher term. It protects the
+	// cluster from correct servers that disrupt it (cut off, they come back
+	// with a higher term), but it trusts heartbeats: forged ones keep
+	// servers attached to a leader that does not exist, and no election
+	// succeeds. Plain Raft overrides them with a higher term.
 	CheckQuorum bool
 }
 
