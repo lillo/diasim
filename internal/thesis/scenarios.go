@@ -60,8 +60,9 @@ var (
 const (
 	// BrachaF is the resilience Bracha is configured with, (n-1)/3.
 	BrachaF = (N - 1) / 3
-	// MaxStepsForACK cuts flooding with ACK, which may not terminate.
-	MaxStepsForACK = 5000
+	// BroadcastHorizon is the horizon of the broadcast runs: flooding with
+	// ACK may retry forever.
+	BroadcastHorizon int64 = 300
 	// CorrectValue is the value the initiator broadcasts.
 	CorrectValue = "correct_value"
 )
@@ -81,6 +82,7 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	cfg := core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, LogOutput: io.Discard,
+		MaxTime: BroadcastHorizon,
 	}
 	switch algo {
 	case "flooding_naive":
@@ -117,7 +119,7 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 				forged = bracha.Msg{Kind: "ECHO", Value: "FORGED"}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
-				Adversary: adversary.Intercept(adversary.ForgeAndFlood{ForgedValue: forged})}
+				Adversary: adversary.ForgeAndFlood{ForgedValue: forged}}
 		}
 	case "byz_broadcaster": // the broadcaster equivocates, f-1 followers amplify
 		if f >= 1 {
@@ -138,9 +140,6 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	default:
 		panic("thesis: unknown failure " + failure)
 	}
-	if algo == "flooding_ack" {
-		cfg.MaxSteps = MaxStepsForACK * n * n / (N * N)
-	}
 	return cfg
 }
 
@@ -155,8 +154,18 @@ var (
 	Values = []any{"v1", "v2", "v3"}
 )
 
-// ElectionMaxSteps bounds every election run.
-const ElectionMaxSteps = 50000
+// ElectionHorizon is the horizon of the election runs: the leader sends
+// heartbeats forever, a run that reaches its goal ends with StopWhen.
+const ElectionHorizon int64 = 1000
+
+// Raft's timing: the paper requires broadcastTime << electionTimeout
+// (§5.6). Delays go up to 10, a round trip up to 20: the election timeout
+// is ten times the maximum delay. With the defaults (15) elections keep
+// splitting the votes on large clusters.
+const (
+	raftElectionTimeout   int64 = 100
+	raftHeartbeatInterval int64 = 20
+)
 
 // ElectionConfig is the configuration of one run of the election campaigns.
 func ElectionConfig(algo, failure string, f int, seed int64) core.SimConfig {
@@ -172,17 +181,19 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 	cfg := core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, LogOutput: io.Discard,
-		MaxSteps: ElectionMaxSteps * n * n / (N * N),
+		MaxTime: ElectionHorizon,
 	}
 	switch algo {
 	case "bully":
 		cfg.Algorithm = &bully.Algorithm{Cluster: ids, MaxDelay: 10}
 		cfg.StopWhen = bully.Done(ids) // the leader never stops sending heartbeats
 	case "raft":
-		cfg.Algorithm = &raft.Algorithm{Cluster: ids, Initiator: ids[0], Values: Values}
+		cfg.Algorithm = &raft.Algorithm{Cluster: ids, Initiator: ids[0], Values: Values,
+			ElectionTimeout: raftElectionTimeout, HeartbeatInterval: raftHeartbeatInterval, RetryInterval: raftElectionTimeout}
 		cfg.StopWhen = raft.Done(ids, Values) // the leader never stops sending heartbeats
 	case "raft_pvcq":
-		cfg.Algorithm = &raft.Algorithm{Cluster: ids, Initiator: ids[0], Values: Values, PreVote: true, CheckQuorum: true}
+		cfg.Algorithm = &raft.Algorithm{Cluster: ids, Initiator: ids[0], Values: Values, PreVote: true, CheckQuorum: true,
+			ElectionTimeout: raftElectionTimeout, HeartbeatInterval: raftHeartbeatInterval, RetryInterval: raftElectionTimeout}
 		cfg.StopWhen = raft.Done(ids, Values)
 	default:
 		panic("thesis: unknown algorithm " + algo)
@@ -204,7 +215,7 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 				forged = raft.AppendEntries{Term: 999, Leader: "FAKE"}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
-				Adversary: adversary.Intercept(adversary.ForgeAndFlood{ForgedValue: forged})}
+				Adversary: adversary.ForgeAndFlood{ForgedValue: forged}}
 		}
 	case "byz_leader": // the highest-priority node N(n-1) and f-1 followers are Byzantine
 		if f >= 1 {

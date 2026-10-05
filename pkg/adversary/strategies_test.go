@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"diasim/examples/bracha"
+	"diasim/examples/bully"
 	"diasim/examples/flooding_naive"
 	"diasim/examples/raft"
 	"diasim/pkg/adversary"
@@ -193,4 +194,48 @@ func TestReplayBracha(t *testing.T) {
 			t.Errorf("no replay in the threat model: %d replayed, %d refusals", replayed, refusals(sim))
 		}
 	}
+}
+
+// sendsPerInstant counts the messages each node sends at each time.
+type sendsPerInstant map[core.NodeID]map[int64]int
+
+func (c sendsPerInstant) Emit(r core.Record) {
+	if r.Kind == core.KindMsgSend { // (a puppet's send also has a BYZ_SEND record)
+		if c[r.Node] == nil {
+			c[r.Node] = map[int64]int{}
+		}
+		c[r.Node][r.Time]++
+	}
+}
+
+// ForgeAndFlood floods at most once per unit of time: against Bully, whose
+// correct processes answer forged COORDINATORs with elections, an unbounded
+// flood made tens of millions of events in 100 units of time.
+func TestForgeAndFloodBounded(t *testing.T) {
+	nodes := ids(31)
+	byz := nodes[27:30]
+	counts := sendsPerInstant{}
+	sim := core.New(core.SimConfig{
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &bully.Algorithm{Cluster: nodes, MaxDelay: 10},
+		Delay:     &core.SeededDelay{Min: 1, Max: 10}, Seed: 1, LogOutput: io.Discard,
+		DiscardTrace: true, Trace: []core.Sink{counts}, MaxTime: 200,
+		Byzantine: &core.ByzantineConfig{FixedByzantineNodes: byz,
+			Adversary: adversary.ForgeAndFlood{ForgedValue: bully.Coordinator{}}},
+	})
+	steps := sim.Run()
+	for _, b := range byz {
+		if len(counts[b]) == 0 {
+			t.Errorf("%s never flooded", b)
+		}
+		for at, k := range counts[b] {
+			if k > len(nodes)-1 {
+				t.Fatalf("%s sent %d messages at t=%d, more than one flood", b, k, at)
+			}
+		}
+	}
+	if steps > 500000 {
+		t.Errorf("%d events in 200 units of time", steps)
+	}
+	t.Logf("%d events", steps)
 }

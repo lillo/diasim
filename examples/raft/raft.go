@@ -49,6 +49,10 @@ type Algorithm struct {
 
 	// ElectionTimeout is the minimum election timeout (default 15); the
 	// timeout is drawn uniformly in [ElectionTimeout, 2·ElectionTimeout).
+	// It must be well above the time of a round trip (the paper's
+	// broadcastTime << electionTimeout, §5.6): with delays up to d, use
+	// about 10·d, or elections keep splitting the votes and the cluster
+	// may never elect a leader, all the more on large clusters.
 	ElectionTimeout int64
 	// HeartbeatInterval is the period of the leader's AppendEntries
 	// (default 5); it must be well below ElectionTimeout.

@@ -90,14 +90,36 @@ func (e Equivocating) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeI
 	return []core.Action{a}
 }
 
-// ForgeAndFlood replaces every message with a forged one sent to all the
-// neighbours.
-type ForgeAndFlood struct{ ForgedValue any }
+// ForgeAndFlood makes the corrupted nodes send a forged message to all
+// their neighbours in place of their own messages, at most once per unit of
+// time: a flood with a bounded bandwidth. (Without the bound, the corrupted
+// nodes and the reactions of the correct ones feed each other, and the
+// number of messages grows without limit within a few units of time.)
+//
+//	Adversary: adversary.ForgeAndFlood{ForgedValue: Coordinator{}}
+type ForgeAndFlood struct {
+	Base
+	ForgedValue any
+}
 
-func (f ForgeAndFlood) InterceptSend(_ core.NodeID, _ core.Action, neighbors []core.NodeID, _ *rand.Rand) []core.Action {
-	out := make([]core.Action, 0, len(neighbors))
-	for _, nb := range neighbors {
-		out = append(out, core.Action{Type: core.ActionSend, SendTo: nb, Payload: f.ForgedValue})
+// lastFlood is the time of a corrupted node's last flood.
+var lastFlood = core.NewKeyWith("adversary_lastFlood", func() int64 { return -1 })
+
+func (ForgeAndFlood) Local() {}
+
+func (f ForgeAndFlood) OnEvent(p *core.Puppet, _ core.Event) {
+	sends := false
+	for _, act := range p.Honest() {
+		if act.IsSend() {
+			sends = true
+		} else {
+			p.Perform(act)
+		}
 	}
-	return out
+	if sends && lastFlood.Get(p.Node()) != p.Now() {
+		lastFlood.Set(p.Node(), p.Now())
+		for _, nb := range p.Neighbors() {
+			p.Send(nb, f.ForgedValue)
+		}
+	}
 }

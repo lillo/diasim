@@ -174,9 +174,6 @@ func (s *Simulator) runHeader() string {
 	if s.cfg.MaxTime > 0 {
 		h += fmt.Sprintf(" maxTime=%d", s.cfg.MaxTime)
 	}
-	if s.cfg.MaxSteps > 0 {
-		h += fmt.Sprintf(" maxSteps=%d", s.cfg.MaxSteps)
-	}
 	if s.replay != nil {
 		h += " replay"
 	}

@@ -246,9 +246,10 @@ func (nw Network) ids(p Point) []core.NodeID {
 type Sim struct {
 	// Delay builds the delay model of a run (default FixedDelay{1,1}). A
 	// constructor, not a value: delay models may hold state.
-	Delay     func() core.DelayModel
-	Mode      core.ExecutionMode
-	MaxSteps  int
+	Delay func() core.DelayModel
+	Mode  core.ExecutionMode
+	// MaxTime is the horizon of every run; a campaign must have one
+	// (here, or set by Build).
 	MaxTime   int64
 	BatchSize int
 }
@@ -355,7 +356,7 @@ func (c *Campaign) config(p Point, replica int) core.SimConfig {
 		}
 		cfg = core.SimConfig{
 			Nodes: ids, Topology: topo(ids),
-			Mode: c.Sim.Mode, MaxSteps: c.Sim.MaxSteps, MaxTime: c.Sim.MaxTime, BatchSize: c.Sim.BatchSize,
+			Mode: c.Sim.Mode, MaxTime: c.Sim.MaxTime, BatchSize: c.Sim.BatchSize,
 		}
 		if c.Algorithm == nil {
 			panic("experiment: campaign " + c.Name + " has neither Build nor Algorithm")

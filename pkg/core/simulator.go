@@ -76,15 +76,12 @@ type SimConfig struct {
 	Replay    *Decisions
 	BatchSize int
 	Mode      ExecutionMode
-	// MaxSteps limits the total number of events processed. If > 0, the
-	// simulation stops after this many steps even if events remain.
-	// Used to prevent non-terminating simulations (e.g. flooding ACK
-	// retrying forever under Byzantine failures). Only the sequential
-	// engine honours it; use MaxTime to bound a run in both engines.
-	MaxSteps int
 	// MaxTime, if > 0, is the simulation horizon: events scheduled after
-	// this logical time are not processed and the run ends. Both engines
-	// honour it and process exactly the same events.
+	// this logical time are not processed and the run ends ("max time").
+	// It is the one way to bound a run, with the same meaning for any
+	// number of nodes; both engines process exactly the same events.
+	// Without it a run goes on while there are events: algorithms that
+	// never stop their timers (heartbeats) need MaxTime or StopWhen.
 	MaxTime int64
 	// CheckPayloadIsolation enables a debug check of the rule that message
 	// payloads are immutable once sent: a payload changed after the send (by
@@ -238,7 +235,7 @@ func IDs(prefix string, n int) []NodeID {
 func (s *Simulator) Time() int64 { return s.time }
 
 // EndReason says why a finished run ended: "" if it ran out of events,
-// "max steps", "max time", or "stopped: ..." (stop conditions, divergence
+// "max time", or "stopped: ..." (stop conditions, divergence
 // of a replay).
 func (s *Simulator) EndReason() string { return s.ended }
 

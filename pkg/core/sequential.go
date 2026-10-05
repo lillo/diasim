@@ -48,10 +48,6 @@ func (s *Simulator) runSequential() int {
 	open := false // the events of instant s.time were processed, the instant is not closed yet
 	for {
 		if s.queue.Len() > 0 {
-			if s.cfg.MaxSteps > 0 && s.steps >= s.cfg.MaxSteps {
-				s.ended = "max steps"
-				break
-			}
 			if s.beyondHorizon(s.queue.Peek().Time) {
 				s.ended = "max time"
 				break

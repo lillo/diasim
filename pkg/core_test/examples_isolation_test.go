@@ -36,7 +36,7 @@ func TestExamplesRespectPayloadIsolation(t *testing.T) {
 					cfg := core.SimConfig{
 						Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algos[name],
 						Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
-						LogOutput: io.Discard, Mode: mode, MaxSteps: 20000, MaxTime: 600,
+						LogOutput: io.Discard, Mode: mode, MaxTime: 600,
 						CheckPayloadIsolation: true,
 					}
 					if crash {

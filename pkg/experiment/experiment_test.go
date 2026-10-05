@@ -25,6 +25,7 @@ func scenario(n, f int) core.SimConfig {
 		Algorithm:        &flooding_naive.Algorithm{Initiator: "N0", Value: "v"},
 		Delay:            &core.SeededDelay{Min: 1, Max: 6},
 		ScheduledCrashes: faults.Crash(faults.Net{IDs: ids}.Last(f), 1).Crashes,
+		MaxTime:          500,
 	}
 }
 
@@ -220,7 +221,7 @@ func TestComposition(t *testing.T) {
 		Network:      experiment.Network{Size: "n", Topology: experiment.Ring},
 		Algorithm:    algorithm,
 		Faults:       failure,
-		Sim:          experiment.Sim{Delay: func() core.DelayModel { return &core.FixedDelay{Min: 1, Max: 1} }},
+		Sim:          experiment.Sim{Delay: func() core.DelayModel { return &core.FixedDelay{Min: 1, Max: 1} }, MaxTime: 500},
 		Measures:     []experiment.Measure{everyone(), experiment.Messages()},
 		Replications: experiment.Replications{Min: 3},
 	}
@@ -269,5 +270,19 @@ func TestMeasureNotApplicable(t *testing.T) {
 	}
 	if !strings.HasSuffix(strings.TrimSpace(csv.String()), "5,0,3,,,,0") {
 		t.Errorf("csv:\n%s", csv.String())
+	}
+}
+
+// A campaign without a horizon is refused: its runs are unattended, and an
+// algorithm with heartbeats would never end.
+func TestHorizonRequired(t *testing.T) {
+	c := simple()
+	c.Build = func(p experiment.Point) core.SimConfig {
+		cfg := scenario(p.Int("n"), p.Int("f"))
+		cfg.MaxTime = 0
+		return cfg
+	}
+	if _, err := c.Run(experiment.Options{Workers: 1}); err == nil || !strings.Contains(err.Error(), "MaxTime") {
+		t.Errorf("no horizon: %v", err)
 	}
 }

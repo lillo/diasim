@@ -58,7 +58,11 @@ func sizeOf(p experiment.Point) int {
 
 func skipF(p experiment.Point) bool { return p.Int("f") > 2*sizeOf(p)/3 }
 
-// terminated is the thesis criterion: the run was not cut by its step limit.
+// MaxByzantineN is the largest cluster of the Byzantine scenarios of the
+// full election campaign.
+const MaxByzantineN = 31
+
+// terminated: the run was not cut by its horizon (MaxTime).
 // elected: at the end every correct node recognises the same leader, and
 // that leader is correct.
 func elected(r experiment.Run) bool {
@@ -78,7 +82,7 @@ func elected(r experiment.Run) bool {
 }
 
 func terminated(r experiment.Run) bool {
-	return r.Config.MaxSteps == 0 || r.Steps < r.Config.MaxSteps
+	return r.EndReason != "max time"
 }
 
 // ── Broadcast robustness ─────────────────────────────────────────────────────
@@ -172,7 +176,13 @@ func ElectionCampaign(name string, algos []string, m Mode) experiment.Campaign {
 		Name:    name,
 		Seed:    42,
 		Factors: m.factors(experiment.Strings("failure", ElectionFailures...), experiment.Strings("algorithm", algos...)),
-		Skip:    skipF,
+		Skip: func(p experiment.Point) bool {
+			// Neither Bully nor Raft tolerates Byzantine processes: the small
+			// clusters show it, and on the largest one a run under attack
+			// costs seconds (every forged message starts elections).
+			byzantine := p.String("failure") != "crash_permanent"
+			return skipF(p) || (m.Full && byzantine && p.Int("n") > MaxByzantineN)
+		},
 		Build: func(p experiment.Point) core.SimConfig {
 			return Election(sizeOf(p), p.String("algorithm"), p.String("failure"), p.Int("f"))
 		},

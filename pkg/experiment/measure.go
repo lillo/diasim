@@ -116,9 +116,10 @@ func Messages() Measure {
 	return CountOf("messages", func(r Run) float64 { return float64(r.Counts[core.KindMsgSend]) })
 }
 
-// Terminated: the run ended by itself (no events left), not cut by a limit.
+// Terminated: the run was not cut by the horizon (MaxTime): it ended by
+// itself or by a stop condition (StopWhen, StopOnRequest).
 func Terminated() Measure {
-	return ProportionOf("terminated", func(r Run) bool { return r.EndReason == "" })
+	return ProportionOf("terminated", func(r Run) bool { return r.EndReason != "max time" })
 }
 
 func b2f(b bool) float64 {

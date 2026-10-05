@@ -76,6 +76,11 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 		workers = runtime.NumCPU()
 	}
 	pts := c.points()
+	for _, p := range pts {
+		if cfg := c.config(p, 0); cfg.MaxTime <= 0 {
+			return nil, fmt.Errorf("experiment: campaign %s, point %v: every run of a campaign needs a horizon: set SimConfig.MaxTime (in Build or Campaign.Sim)", c.Name, p)
+		}
+	}
 	rep := c.Replications
 	first := rep.Min
 	if len(rep.Seeds) > 0 {
@@ -90,7 +95,9 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 	type task struct{ idx, replica int }
 	for round := 0; ; round++ {
 		var tasks []task
+		from := make([]int, len(pts))
 		for i := range pts {
+			from[i] = done[i]
 			want := first
 			if round > 0 {
 				if len(rep.Seeds) > 0 || rep.HalfWidth <= 0 || done[i] >= rep.Max || !c.needMore(runs, i) {
@@ -101,10 +108,22 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 					want = rep.Max
 				}
 			}
-			for r := done[i]; r < want; r++ {
-				tasks = append(tasks, task{i, r})
-			}
 			done[i] = want
+		}
+		// Replica-major order: the runs of the expensive points are spread
+		// over the round instead of all coming last (the results do not
+		// depend on the order).
+		for r := 0; ; r++ {
+			added := false
+			for i := range pts {
+				if from[i]+r < done[i] {
+					tasks = append(tasks, task{i, from[i] + r})
+					added = true
+				}
+			}
+			if !added {
+				break
+			}
 		}
 		if len(tasks) == 0 {
 			break
