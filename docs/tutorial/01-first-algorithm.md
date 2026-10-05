@@ -70,9 +70,10 @@ var received = core.NewVar[bool]("received")
 This declares a boolean variable `received` that every node can refer to.
 The declaration is shared, the value is not: every node has its own value
 of `received`. A node `n` reads its value with `received.Get(n)` and
-changes it with `received.Set(n, v)`. Picture a table with a row per node
-and a column per variable; `received` names a column, and
-`received.Get(n)` reads the cell in the row of node `n`:
+changes it with `received.Set(n, v)`. To understand how this is possible,
+imagine that DIASIM keeps a table with a row per node and a column per
+variable: `received` names a column, and `received.Get(n)` reads the cell
+in the row of node `n`:
 
 ```
         received
@@ -81,7 +82,7 @@ N1      true
 N2      false
 ```
 
-That is why every `Get` and `Set` takes the node. And that is why state must
+That is why every `Get` and `Set` takes the node. Note that the state must
 never go in a field of `Flood`: a field `received bool` would be one cell
 for the whole run — the first node to receive the value would set it, and
 every other node would think it already had it.
@@ -104,7 +105,8 @@ func (a *Flood) OnStart(n *core.Node) {
 ```
 
 `n.Broadcast` sends the message to every neighbour of `n`. When a message
-arrives at a node, the simulator calls `OnMessage`:
+arrives at a node, the simulator calls `OnMessage`, passing a pointer to the
+node and the message as parameters:
 
 ```go
 func (a *Flood) OnMessage(n *core.Node, m core.Message) {
@@ -117,13 +119,28 @@ func (a *Flood) OnMessage(n *core.Node, m core.Message) {
 }
 ```
 
-`m.From` is the sender; `Broadcast(msg, m.From)` sends to every neighbour
-except the ones listed. Flooding uses no timers, so `OnTick` does nothing.
+The method first extracts the content of the message: `m.Payload` has type
+`any`, so a type assertion, `m.Payload.(Msg)`, gets back the `Msg` that was
+sent (`ok` is false if the message is of another kind). Then it checks
+whether the node has already received the value; if not, it delivers the
+value and broadcasts it to its neighbours except the sender. `m.From` is
+the sender, and `Broadcast(msg, m.From)` sends to every neighbour except the
+ones listed after the message.
+
+Flooding uses no timers, so `OnTick` does nothing and its body is empty:
+
+```go
+func (a *Flood) OnTick(n *core.Node) {}
+```
+
+It must be defined all the same: a type is an algorithm only if it has all
+three handlers.
 
 ## Outputs
 
 What the algorithm *produces* — here, the value each node delivers — is
-declared as an **output**:
+declared as an **output**. Both handlers deliver through a small helper
+method of `Flood`, which marks the value as received and emits it:
 
 ```go
 func (a *Flood) deliver(n *core.Node, v any) {
@@ -132,9 +149,11 @@ func (a *Flood) deliver(n *core.Node, v any) {
 }
 ```
 
-`outputs.Deliver` comes from package `diasim/pkg/outputs`, a small
-vocabulary shared by the algorithms (deliveries, decisions, leaders,
-commits). Outputs are what you check in tests and measure in experiments:
+`outputs.Deliver` comes from package `diasim/pkg/outputs`, which declares
+the common outputs of distributed algorithms (deliveries, decisions,
+leaders, commits); `Emit(n, v)` records that node `n` produced the value
+`v`, at the current time. Outputs are what you check in tests and measure
+in experiments:
 the observable behaviour of the algorithm, whatever variables it uses
 inside. `Deliver` is a *once* output: a node that delivers twice is reported
 as a violation.
@@ -142,31 +161,58 @@ as a violation.
 ## Running a simulation
 
 An algorithm only defines the behaviour of each node. To run it you need
-a network (a topology) and a simulator. A simulation is described by a
-`core.SimConfig` and run by a `core.Simulator`:
+the nodes, a network connecting them (a topology), and a simulator.
+
+First, the nodes. A node is identified by a `core.NodeID`, a string.
+`core.IDs` builds a list of identifiers with a common prefix:
 
 ```go
-ids := core.IDs("N", 6) // N0 ... N5
+ids := core.IDs("N", 6) // [N0 N1 N2 N3 N4 N5]
+```
+
+Then the simulation. It is described by a `core.SimConfig`, whose fields
+say what to simulate and how, and created with `core.New`:
+
+```go
 sim := core.New(core.SimConfig{
 	Nodes:     ids,
 	Topology:  topology.Ring(ids),
 	Algorithm: &Flood{Initiator: "N0", Value: "hello"},
-	Delay:     &core.SeededDelay{Min: 1, Max: 5}, // every message takes 1 to 5 time units
+	Delay:     &core.SeededDelay{Min: 1, Max: 5},
 	Seed:      1,
-	LogOutput: io.Discard, // no trace for now (lesson 2)
+	LogOutput: io.Discard,
 })
+```
+
+- `Nodes` are the nodes of the simulation.
+- `Topology` says who can send to whom. Package `diasim/pkg/topology` builds
+  the common ones: here `topology.Ring(ids)`, a ring where each node is
+  connected to the previous and the next one (and N5 to N0); also
+  `topology.Line` and `topology.FullMesh`.
+- `Algorithm` is the code every node runs, with its configuration: here N0
+  broadcasts the value `"hello"`. It is a pointer, `&Flood{...}`, because
+  the handlers are defined on `*Flood`.
+- `Delay` decides how long each message travels. Time in DIASIM is logical,
+  in integer units; `SeededDelay{Min: 1, Max: 5}` draws a delay between 1
+  and 5 units for each message.
+- `Seed` fixes those random choices: the same seed gives exactly the same
+  run, every time.
+- `LogOutput` is where the trace of the run is written; `io.Discard` turns it
+  off for now (it is the subject of lesson 2).
+
+Every other field of `SimConfig` has a default: no failures, no adversary.
+
+Finally, the run:
+
+```go
 steps := sim.Run()
 ```
 
-- `Topology` says who can send to whom: here a ring, each node connected to
-  the previous and the next one.
-- Time in DIASIM is logical, in integer units. `Delay` decides how long each
-  message travels: `SeededDelay` draws a delay between 1 and 5 for each
-  message.
-- `Seed` fixes those random choices: the same seed gives exactly the same
-  run, every time.
-
-After `Run`, the simulator can be asked what happened:
+`Run` executes the simulation until no event is left, and returns the
+number of events processed (the *steps*). After `Run`, the simulator can be
+asked what happened. `outputs.Deliver.Last(sim)` returns, for each node,
+the last value it delivered; `sim.Emissions(id)` lists every output of node
+`id`, with the time it was produced:
 
 ```go
 fmt.Println("delivered:", outputs.Deliver.Last(sim))
