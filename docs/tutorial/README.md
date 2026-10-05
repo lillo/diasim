@@ -1,0 +1,42 @@
+# DIASIM tutorial
+
+This tutorial teaches DIASIM by building broadcast algorithms, each born from
+the failure of the previous one. You start from the simplest one, naive
+flooding; you break it with crashes and make it reliable with
+acknowledgements and timers; you break it again with a Byzantine node and
+meet Bracha's algorithm; finally you measure all three in an experiment
+campaign and learn to read the results.
+
+Every step has its text here and its code in `tutorial/stepNN/`: the state of
+the code at the end of the step, which runs (`go run ./tutorial/stepNN`) and
+is tested (`go test ./tutorial/stepNN`). Write your own version as you read,
+and compare it with ours when you are stuck.
+
+| Step | You will | You will learn |
+|---|---|---|
+| [1. A first algorithm](01-first-algorithm.md) | write naive flooding and run it on a ring | the three handlers, sending, state variables, outputs, running a simulation |
+| [2. Reading a trace](02-reading-a-trace.md) | follow the value from node to node | the trace, notes, `cmd/trace`, determinism |
+| [3. Testing the specification](03-testing-the-specification.md) | check that every node delivers once | tests on the outputs, oracles, many runs |
+| 4. When a node crashes | lose the value with one crash at the wrong time | crashes and recoveries, losses |
+| 5. Acknowledgements and timers | make flooding reliable | timers, retransmission |
+| 6. Delivering twice | find why a restarted node delivers again | clean restart, stable variables |
+| 7. Never stopping | bound a run that never ends | the horizon, stop conditions |
+| 8. A Byzantine node | watch a node lie | adversaries, the threat model |
+| 9. Bracha | tolerate F liars out of n > 3F | resilience thresholds, coalitions |
+| 10. Replaying a run | reopen a failed run | replay, divergences |
+| 11. A campaign | compare the three algorithms | package experiment |
+| 12. Reading the results | find Bracha's threshold, and a trap | intervals, thresholds, coverage |
+| 13. Comparing variants | compare two algorithms on the same runs | paired comparisons |
+
+You need Go 1.22 or newer and a copy of the repository:
+
+```bash
+git clone https://github.com/lillo/DIASIM.git
+cd DIASIM
+go run ./tutorial/step01
+```
+
+The reference documentation is the package documentation: `go doc
+diasim/pkg/core` explains the execution model, `go doc -all
+diasim/pkg/core` every type and function. The algorithms you build here are
+in [`examples/`](../../examples), with the others DIASIM includes.

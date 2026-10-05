@@ -1,0 +1,85 @@
+// Step 3 of the tutorial (docs/tutorial/03-testing-the-specification.md):
+// the flooding of step 2, with an oracle and the tests of its
+// specification (main_test.go).
+package main
+
+import (
+	"fmt"
+	"io"
+
+	"diasim/pkg/core"
+	"diasim/pkg/outputs"
+	"diasim/pkg/topology"
+)
+
+// Msg is the only message of the algorithm: it carries the value.
+type Msg struct{ Value any }
+
+// String is how the trace shows the message.
+func (m Msg) String() string { return fmt.Sprintf("FLOOD(%v)", m.Value) }
+
+// received is a state variable: every node has its own value of it.
+var received = core.NewVar[bool]("received")
+
+// Flood is the algorithm. Its fields are the configuration, the same for
+// every node; the state of each node lives in variables like received.
+type Flood struct {
+	Initiator core.NodeID // the node that broadcasts
+	Value     any         // what it broadcasts
+}
+
+// OnStart runs when a node starts.
+func (a *Flood) OnStart(n *core.Node) {
+	if n.ID() == a.Initiator {
+		a.deliver(n, a.Value)
+		n.Broadcast(Msg{Value: a.Value})
+	}
+}
+
+// OnMessage runs when a message is delivered to a node.
+func (a *Flood) OnMessage(n *core.Node, m core.Message) {
+	msg, ok := m.Payload.(Msg)
+	if !ok {
+		return // not ours
+	}
+	if received.Get(n) {
+		n.Note("already have it, ignoring the copy from %s", m.From)
+		return
+	}
+	a.deliver(n, msg.Value)
+	n.Broadcast(msg, m.From) // to every neighbour but the sender
+}
+
+// OnTick runs when a timer fires: flooding has no timers.
+func (a *Flood) OnTick(n *core.Node) {}
+
+// deliver records that the node has the value, and outputs it.
+func (a *Flood) deliver(n *core.Node, v any) {
+	received.Set(n, true)
+	outputs.Deliver.Emit(n, v)
+}
+
+// Received is an oracle: after a run, it reads node id's variable.
+func Received(sim *core.Simulator, id core.NodeID) bool {
+	return received.Get(sim.Inspect(id))
+}
+
+// config is the simulation of the previous steps, on any topology.
+func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
+	return core.SimConfig{
+		Nodes:     ids,
+		Topology:  topo,
+		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
+		Delay:     &core.SeededDelay{Min: 1, Max: 5},
+		Seed:      seed,
+		LogOutput: io.Discard,
+	}
+}
+
+func main() {
+	ids := core.IDs("N", 6)
+	sim := core.New(config(ids, topology.Ring(ids), 1))
+	steps := sim.Run()
+	fmt.Println("delivered:", outputs.Deliver.Last(sim))
+	fmt.Println("events:", steps, "- ended at t =", sim.Time())
+}
