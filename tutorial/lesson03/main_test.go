@@ -9,11 +9,18 @@ import (
 	"diasim/pkg/topology"
 )
 
-// networks are the topologies the tests run on: all connected.
-func networks() map[string]func(ids []core.NodeID) *topology.Graph {
-	return map[string]func(ids []core.NodeID) *topology.Graph{
-		"ring": topology.Ring, "line": topology.Line, "mesh": topology.FullMesh,
-	}
+// network is a topology the tests run on, with its name.
+type network struct {
+	name  string
+	build func(ids []core.NodeID) *topology.Graph
+}
+
+// networks are the topologies of the tests: all connected. A slice, not a
+// map, so that the tests always run in the same order.
+var networks = []network{
+	{"ring", topology.Ring},
+	{"line", topology.Line},
+	{"mesh", topology.FullMesh},
 }
 
 // The specification of flooding on a reliable connected network: every node
@@ -21,20 +28,20 @@ func networks() map[string]func(ids []core.NodeID) *topology.Graph {
 // duplication). Checked on the outputs, for many delays (seeds), sizes and
 // topologies.
 func TestEveryNodeDeliversOnce(t *testing.T) {
-	for name, build := range networks() {
+	for _, net := range networks {
 		for _, size := range []int{2, 5, 12} {
 			for seed := int64(1); seed <= 50; seed++ {
 				ids := core.IDs("N", size)
-				sim := core.New(config(ids, build(ids), seed))
+				sim := core.New(config(ids, net.build(ids), seed))
 				sim.Run()
 				for _, id := range ids {
 					got := outputs.Deliver.Values(sim, id)
 					if len(got) != 1 || got[0] != "hello" {
-						t.Fatalf("%s, %d nodes, seed %d: %s delivered %v", name, size, seed, id, got)
+						t.Fatalf("%s, %d nodes, seed %d: %s delivered %v", net.name, size, seed, id, got)
 					}
 				}
 				if v := sim.Violations(); len(v) > 0 {
-					t.Fatalf("%s, %d nodes, seed %d: %v", name, size, seed, v)
+					t.Fatalf("%s, %d nodes, seed %d: %v", net.name, size, seed, v)
 				}
 			}
 		}
@@ -57,9 +64,9 @@ func TestOracleAgreesWithOutputs(t *testing.T) {
 // from: one message per directed link, minus one for each node but the
 // initiator.
 func TestMessagesPerLink(t *testing.T) {
-	for name, build := range networks() {
+	for _, net := range networks {
 		ids := core.IDs("N", 12)
-		topo := build(ids)
+		topo := net.build(ids)
 		links := 0
 		for _, id := range ids {
 			links += len(topo.Neighbors(id))
@@ -73,7 +80,7 @@ func TestMessagesPerLink(t *testing.T) {
 			}
 		}
 		if want := links - (len(ids) - 1); sent != want {
-			t.Errorf("%s: %d messages, want %d (%d directed links)", name, sent, want, links)
+			t.Errorf("%s: %d messages, want %d (%d directed links)", net.name, sent, want, links)
 		}
 	}
 }

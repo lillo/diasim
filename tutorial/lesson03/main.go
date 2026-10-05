@@ -72,7 +72,7 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
-		LogOutput: io.Discard,
+		LogOutput: io.Discard, // no trace: hundreds of runs
 	}
 }
 
