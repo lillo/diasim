@@ -28,6 +28,7 @@ experiments.
 - [Execution modes: sequential and parallel](#execution-modes-sequential-and-parallel)
 - [Failure injection](#failure-injection)
 - [Traces, debugging and replay](#traces-debugging-and-replay)
+- [Experiment campaigns](#experiment-campaigns)
 - [Algorithms included](#algorithms-included)
 - [Benchmarks and reproducing the data](#benchmarks-and-reproducing-the-data)
 - [Tests](#tests)
@@ -88,12 +89,17 @@ pkg/adversary/     ready-made adversaries: Silent, Corrupting, Equivocating, For
 
 pkg/network/       channel models: Bernoulli loss
 
+pkg/experiment/    declarative experiment campaigns: factors, measures, replications, analyses
+pkg/faults/        declarative faultloads (crash, recovery, Byzantine, loss, ...)
+pkg/metrics/       standard measures on the outputs (validity, agreement, latency, first violation, ...)
+pkg/stats/         Wilson, Kaplan–Meier, quantiles, McNemar, Wilcoxon
+
 pkg/trace/         JSON Lines traces, a view grouped by step, filters
 
 examples/          algorithms implemented against the core
   flooding_naive/  flooding, no fault tolerance (baseline)
   flooding/        flooding with ACK + retransmission
-  bully/           Bully leader election + majority-commit replication
+  bully/           Bully leader election (synchronous, crash-recovery)
   raft/            Raft (event-driven formulation)
   raft_robust/     Raft with two Byzantine-hardening modifications
 
@@ -265,7 +271,6 @@ Everything is set through `SimConfig`:
 | `ScheduledCrashes` / `ScheduledRecoveries` | deterministic per-node crash/recovery times |
 | `Mode` | `ModeSequential` (default) or `ModeParallel` |
 | `BatchSize` | events computed together per timestamp (sequential engine) |
-| `MaxSteps` | hard cap on processed events (sequential engine only) |
 | `MaxTime` | horizon: events after this logical time are not processed (both engines) |
 | `StopOnRequest`, `StopWhen` | end the run when every live node called `RequestStop`, or when a predicate holds |
 | `Marks` | phase markers (start of an attack, ...) recorded in the trace |
@@ -311,8 +316,9 @@ trace, same final state — with every delay model and with Byzantine adversarie
 processes are written differs.
 
 With lookahead 1 the barrier synchronizes every time unit, and a correct barrier
-leaves little room for parallelism: on Raft the parallel engine is currently no
-faster than the sequential one. See `cmd/benchmark`.
+leaves little room for parallelism: on flooding and on Raft, from 5 to 1000
+nodes, the parallel engine is currently no faster than the sequential one (0.8
+to 1.05 times its speed). See `cmd/benchmark`.
 
 ## Failure injection
 
@@ -369,7 +375,8 @@ Ready-made adversaries in `pkg/adversary`:
 
 | Adversary | Attack |
 |---|---|
-| `Intercept(Silent{})`, `Corrupting`, `Equivocating`, `ForgeAndFlood` | per-node rewriting of sends (the thesis adversaries) |
+| `Intercept(Silent{})`, `Corrupting`, `Equivocating` | per-node rewriting of sends |
+| `ForgeAndFlood` | the corrupted nodes send a forged message to all, at most once per unit of time |
 | `SplitBrain` | coordinated equivocation: the whole coalition tells one half of the correct nodes one thing, the other half another |
 | `ChaseLeader` | corrupts every node that becomes leader, within the budget |
 | `NetEclipse` | owns the victim's links: it talks only to puppets (needs `Drop`) |
@@ -417,31 +424,82 @@ algorithm no longer sends the recorded messages, the run stops and
 `sim.Divergence()` says where. The Byzantine adversary's choices are not yet
 replayed.
 
+## Experiment campaigns
+
+A student develops an algorithm with a single simulation — `core.New`, `Run`,
+the trace — and, once it works, builds a campaign on top of it with package
+`experiment`. The campaign is *declared*: what varies, what is measured, what is
+analysed. The runner builds the simulator of every run, runs every point of the
+design with independent replications on all cores, aggregates each measure with
+the right statistic and writes the results.
+
+```go
+c := experiment.Campaign{
+    Name:    "my-broadcast",
+    Seed:    42,                                      // the scenario; replications vary
+    Factors: []experiment.Factor{experiment.Ints("n", 7, 13, 31), experiment.Range("f", 0, 10)},
+    Skip:    func(p experiment.Point) bool { return p.Int("f") > p.Int("n")/3 },
+    Build:   func(p experiment.Point) core.SimConfig { return scenario(p.Int("n"), p.Int("f")) },
+    Measures: []experiment.Measure{
+        metrics.AgreementOf(),                       // proportion -> Wilson interval
+        metrics.Latency(0.95),                       // time, censored -> Kaplan–Meier
+        metrics.FirstBroadcastViolation("N0", "v"),  // time to the first safety violation
+        experiment.Messages(),                       // count -> mean with interval
+    },
+    Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
+    Analyses: []experiment.Analysis{
+        experiment.Threshold{Measure: "agreement", Over: "f",
+            Theory: func(p experiment.Point) int { return (p.Int("n") - 1) / 3 }}, // f* and the gap
+        experiment.Coverage{Measure: "agreement", Over: "f"},
+    },
+}
+res, _ := c.Run(experiment.Options{Out: "results/my-broadcast"})
+res.Print(os.Stdout)
+
+sim := c.One(experiment.Point{"n": 31, "f": 10}, 37) // reopen one run, with its trace
+```
+
+- **Build** is the simulation the student already wrote, now a function of the
+  point. To compare variants, the pieces can instead be factors whose levels are
+  named constructors: `experiment.Algorithms(...)`, `experiment.Faultloads(...)`
+  with `Network`, `Sim` and the helpers of package `faults`.
+- **Everything with state is a constructor** — algorithm, adversary, delay
+  model — never shared between runs, because runs execute in parallel. The
+  results do not depend on the number of workers.
+- **Replications** vary `Replication` with the same `Seed`, so the same replica
+  of two variants sees the same random choices: `Paired` analyses (McNemar,
+  Wilcoxon) are valid. `experiment.Seeds(...)` reproduces campaigns run with
+  explicit seeds.
+- **Results**: `runs.jsonl` (one record per run), `summary.csv`, `summary.md`,
+  `campaign.json` (the declaration and the code version).
+
+The campaigns of the thesis are declared this way (`internal/thesis`). Their
+commands reproduce the thesis by default and run the full campaign with `-full`.
+
 ## Algorithms included
 
 | Package | Algorithm | Tolerates |
 |---|---|---|
 | `examples/flooding_naive` | Flooding, forward-once, no ACK | nothing (baseline) |
 | `examples/flooding` | Flooding with ACK + retransmission | message loss, transient link/crash faults |
-| `examples/bully` | Bully leader election + majority-commit replication | crash faults (no proof across leader changes) |
-| `examples/raft` | Raft (event-driven `LogRequest`/`LogResponse` formulation) | crash faults, with a safety proof |
-| `examples/raft_robust` | Raft + term bound + leader lease | as Raft, plus one class of Byzantine follower |
-
-`raft_robust` carries two independent, thesis-specific modifications: a **term
-bound** (reject messages whose term exceeds `n×5`, which neutralizes a forged-term
-attack at no cost in fault-free runs) and a **leader lease** (documented, with its
-measured limitation, in the thesis).
+| `examples/bully` | Bully leader election (Garcia-Molina) | crash-recovery, synchronous (delays within `MaxDelay`) |
+| `examples/raft` | Raft, after the extended paper (raft.github.io): elections, log replication, no-op entries, stable storage; Pre-Vote and CheckQuorum as options | crash-recovery faults, partitions; safety under any delays |
+| `examples/bracha` | Bracha's reliable broadcast | up to F Byzantine processes, n > 3F |
 
 ## Benchmarks and reproducing the data
 
-Each command runs a fixed experiment matrix and writes a CSV. All use `n`, seeds,
-and failure schedules fixed in the source, so results are reproducible.
+The robustness and election commands are the campaigns of the thesis
+(`internal/thesis`). Without flags they reproduce the thesis — n = 31, its ten
+seeds, its CSV files, byte for byte; with `-full` they run the full campaign
+(100 to 1,000 replications per point, n ∈ {7, 13, 31, 61}, the standard
+measures, thresholds, coverage and paired comparisons) into `results/`.
 
 ```bash
 go run ./cmd/benchmark      # scalability: sequential vs parallel, flooding & Raft
 go run ./cmd/robustness     # broadcast robustness: naive/ACK flooding, Bracha
-go run ./cmd/comparison     # election: Bully vs Raft vs Raft_Robust under faults
+go run ./cmd/comparison     # election: Bully vs Raft vs Raft with Pre-Vote and CheckQuorum under faults
 go run ./cmd/election_robustness  # election: Bully vs Raft baseline
+go run ./cmd/robustness -full     # the full campaign (see -h for its flags)
 ```
 
 Outputs: `benchmark_results.csv`, `robustness_results.csv`,
@@ -491,6 +549,10 @@ go test ./...
   adversary API, the threat model, the budget, and the strategies on real
   algorithms (e.g. `SplitBrain` breaks Bracha's agreement exactly when the
   coalition reaches a third of the nodes).
+- `pkg/stats`, `pkg/experiment`, `pkg/metrics` — statistics against published
+  reference values; the campaign runner (design, determinism across workers,
+  sequential stopping, analyses, reopening a run); the measures, which equal
+  the thesis measures on every regression scenario.
 - `internal/thesis` — **regression on the thesis scenarios**: 252 runs of the
   three campaigns, compared by trace fingerprint (`go test ./internal/thesis`;
   regenerate with `-update` only for intended changes).
