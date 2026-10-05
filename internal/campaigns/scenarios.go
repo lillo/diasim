@@ -1,11 +1,12 @@
-// Package thesis holds the scenarios of the evaluation campaigns of the
-// thesis that introduced DIASIM (I. Scarpanti): the broadcast robustness
-// campaign (cmd/robustness) and the election campaigns
-// (cmd/election_robustness, cmd/comparison). The commands run them in full;
-// the regression test runs a subset and compares complete traces, so that
-// every change to the simulator is checked on exactly the configurations the
-// thesis measured.
-package thesis
+// Package campaigns holds the reference campaigns of DIASIM: the broadcast
+// campaign (naive flooding, flooding with ACK, Bracha; cmd/broadcast) and
+// the election campaign (Bully, Raft, Raft with Pre-Vote and CheckQuorum;
+// cmd/election), under crashes and Byzantine faults.
+//
+// The scenarios are also a regression test: TestReferenceScenarios runs a
+// subset and compares complete traces, so that every change to the
+// simulator is checked on the same configurations.
+package campaigns
 
 import (
 	"io"
@@ -20,13 +21,11 @@ import (
 	"diasim/pkg/topology"
 )
 
-// N is the number of nodes in every campaign; the nodes form a full mesh.
+// N is the number of nodes of the quick campaigns and of the regression
+// scenarios; the nodes always form a full mesh.
 const N = 31
 
-// MaxF is the largest number of faulty nodes tested (2n/3).
-const MaxF = 2 * N / 3
-
-// Seeds are the ten seeds of the campaigns.
+// Seeds are the ten seeds of the quick campaigns.
 var Seeds = func() []int64 {
 	s := make([]int64, 10)
 	for i := range s {
@@ -34,9 +33,6 @@ var Seeds = func() []int64 {
 	}
 	return s
 }()
-
-// IDs returns the node IDs N0..N30.
-func IDs() []core.NodeID { return core.IDs("N", N) }
 
 // faultyFollowers are the last f nodes (never N0, the initiator).
 func faultyFollowers(ids []core.NodeID, f int) []core.NodeID {
@@ -50,7 +46,7 @@ func faultyFollowers(ids []core.NodeID, f int) []core.NodeID {
 	return ids[start:]
 }
 
-// ── Broadcast robustness (cmd/robustness) ────────────────────────────────────
+// ── Broadcast (cmd/broadcast) ─────────────────────────────────────────────────
 
 var (
 	BroadcastAlgorithms = []string{"flooding_naive", "flooding_ack", "bracha"}
@@ -67,16 +63,8 @@ const (
 	CorrectValue = "correct_value"
 )
 
-// BroadcastConfig is the configuration of one run of the broadcast campaign.
-func BroadcastConfig(algo, failure string, f int, seed int64) core.SimConfig {
-	cfg := Broadcast(N, algo, failure, f)
-	cfg.Seed = seed
-	return cfg
-}
-
-// Broadcast is a run of the broadcast campaign on n nodes (without seed).
-// For n other than 31, Bracha is configured for f = (n-1)/3 and the step
-// limit of flooding with ACK grows with n².
+// Broadcast is a run of the broadcast campaign on n nodes, f of them
+// faulty (without seed). Bracha is configured for F = (n-1)/3.
 func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	ids := core.IDs("N", n)
 	cfg := core.SimConfig{
@@ -92,7 +80,7 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	case "bracha":
 		cfg.Algorithm = &bracha.Algorithm{Broadcaster: ids[0], Value: CorrectValue, F: (n - 1) / 3}
 	default:
-		panic("thesis: unknown algorithm " + algo)
+		panic("campaigns: unknown algorithm " + algo)
 	}
 	faulty := faultyFollowers(ids, f)
 	switch failure {
@@ -138,16 +126,15 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 				Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: corrupt, CorruptFraction: 0.5})}
 		}
 	default:
-		panic("thesis: unknown failure " + failure)
+		panic("campaigns: unknown failure " + failure)
 	}
 	return cfg
 }
 
-// ── Election (cmd/election_robustness, cmd/comparison) ───────────────────────
+// ── Election (cmd/election) ───────────────────────────────────────────────────
 
 var (
-	// ElectionAlgorithms: the election campaign runs the first two, the
-	// comparison campaign all three.
+	// ElectionAlgorithms: raft_pvcq is Raft with Pre-Vote and CheckQuorum.
 	ElectionAlgorithms = []string{"bully", "raft", "raft_pvcq"}
 	ElectionFailures   = []string{"crash_permanent", "byz_active", "byz_leader"}
 	// Values are the values the initiator asks to replicate.
@@ -167,15 +154,8 @@ const (
 	raftHeartbeatInterval int64 = 20
 )
 
-// ElectionConfig is the configuration of one run of the election campaigns.
-func ElectionConfig(algo, failure string, f int, seed int64) core.SimConfig {
-	cfg := Election(N, algo, failure, f)
-	cfg.Seed = seed
-	return cfg
-}
-
-// Election is a run of the election campaigns on n nodes (without seed).
-// For n other than 31 the step limit grows with n².
+// Election is a run of the election campaign on n nodes, f of them faulty
+// (without seed).
 func Election(n int, algo, failure string, f int) core.SimConfig {
 	ids := core.IDs("N", n)
 	cfg := core.SimConfig{
@@ -196,7 +176,7 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 			ElectionTimeout: raftElectionTimeout, HeartbeatInterval: raftHeartbeatInterval, RetryInterval: raftElectionTimeout}
 		cfg.StopWhen = raft.Done(ids, Values)
 	default:
-		panic("thesis: unknown algorithm " + algo)
+		panic("campaigns: unknown algorithm " + algo)
 	}
 	faulty := faultyFollowers(ids, f)
 	switch failure {
@@ -234,7 +214,7 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 				Adversary: adversary.Intercept(adversary.Equivocating{CorruptedValue: corrupt, CorruptFraction: 0.5})}
 		}
 	default:
-		panic("thesis: unknown failure " + failure)
+		panic("campaigns: unknown failure " + failure)
 	}
 	return cfg
 }

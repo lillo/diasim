@@ -93,7 +93,12 @@ func main() {
 		seeds[i] = int64(i*17 + 42)
 	}
 
-	outFile, err := os.Create("cmd/benchmark/benchmark_results.csv")
+	const path = "results/benchmark.csv"
+	if err := os.MkdirAll("results", 0o755); err != nil {
+		fmt.Fprintf(os.Stderr, "cannot create results/: %v\n", err)
+		os.Exit(1)
+	}
+	outFile, err := os.Create(path)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "cannot create output file: %v\n", err)
 		os.Exit(1)
@@ -195,5 +200,5 @@ func main() {
 		}
 	}
 
-	fmt.Printf("\nResults written to benchmark_results.csv\n")
+	fmt.Printf("\nResults written to %s\n", path)
 }

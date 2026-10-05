@@ -1,4 +1,4 @@
-package thesis
+package campaigns
 
 import (
 	"crypto/sha256"
@@ -13,15 +13,16 @@ import (
 	"diasim/pkg/core"
 )
 
-// TestThesisScenarios is the regression test on the scenarios of the thesis
-// campaigns: every algorithm and failure of the three campaigns, for
-// f in {0, 1, 5, 10, 15, 20} and the first two seeds. For each run it
+// TestReferenceScenarios is the regression test on the scenarios of the
+// reference campaigns: every algorithm and failure of both campaigns, on N
+// nodes, for f in {0, 1, 5, 10, 15, 20} and the first two seeds. For each
+// run it
 // records the number of steps, the number of trace records and a SHA-256 of
 // the complete trace (every field of every record), in
 // testdata/scenarios.txt. A change that must not alter the executions
 // leaves the file unchanged; an intended change regenerates it with
 //
-//	go test ./internal/thesis -update
+//	go test ./internal/campaigns -update
 //
 // and the campaigns are then run again.
 
@@ -41,7 +42,7 @@ func scenarioRuns() []run {
 				for _, seed := range Seeds[:2] {
 					algo, failure, f, seed := algo, failure, f, seed
 					runs = append(runs, run{fmt.Sprintf("broadcast %s %s f=%d seed=%d", algo, failure, f, seed),
-						func() core.SimConfig { return BroadcastConfig(algo, failure, f, seed) }})
+						func() core.SimConfig { cfg := Broadcast(N, algo, failure, f); cfg.Seed = seed; return cfg }})
 				}
 			}
 		}
@@ -52,7 +53,7 @@ func scenarioRuns() []run {
 				for _, seed := range Seeds[:2] {
 					algo, failure, f, seed := algo, failure, f, seed
 					runs = append(runs, run{fmt.Sprintf("election %s %s f=%d seed=%d", algo, failure, f, seed),
-						func() core.SimConfig { return ElectionConfig(algo, failure, f, seed) }})
+						func() core.SimConfig { cfg := Election(N, algo, failure, f); cfg.Seed = seed; return cfg }})
 				}
 			}
 		}
@@ -72,9 +73,9 @@ func fingerprint(r run) string {
 	return fmt.Sprintf("%s steps=%d records=%d sha=%x", r.name, steps, len(recs), h.Sum(nil)[:12])
 }
 
-func TestThesisScenarios(t *testing.T) {
+func TestReferenceScenarios(t *testing.T) {
 	if testing.Short() {
-		t.Skip("runs 252 simulations of the thesis campaigns")
+		t.Skip("runs 252 simulations of the reference campaigns")
 	}
 	runs := scenarioRuns()
 	lines := make([]string, len(runs))
@@ -118,6 +119,6 @@ func TestThesisScenarios(t *testing.T) {
 		}
 	}
 	if changed > 0 {
-		t.Fatalf("%d of %d thesis scenarios changed", changed, len(lines))
+		t.Fatalf("%d of %d reference scenarios changed", changed, len(lines))
 	}
 }

@@ -13,9 +13,6 @@ same result. Determinism is the property everything else rests on: it is what
 makes debugging tractable and what turns one-off measurements into reproducible
 experiments.
 
-> This repository accompanies a master's thesis. The `cmd/` benchmarks and the
-> CSV files they produce are the data behind the thesis's evaluation chapters.
-
 ---
 
 ## Table of contents
@@ -99,21 +96,18 @@ pkg/trace/         JSON Lines traces, a view grouped by step, filters
 examples/          algorithms implemented against the core
   flooding_naive/  flooding, no fault tolerance (baseline)
   flooding/        flooding with ACK + retransmission
+  bracha/          Bracha's reliable broadcast (Byzantine faults)
   bully/           Bully leader election (synchronous, crash-recovery)
-  raft/            Raft (event-driven formulation)
-  raft_robust/     Raft with two Byzantine-hardening modifications
+  raft/            Raft, with Pre-Vote and CheckQuorum as options
 
-internal/thesis/   the scenarios of the thesis campaigns, with their regression test
+internal/campaigns/ the reference campaigns, with their regression test
 
 cmd/               runnable programs
   example/         guided demos of flooding under various failures
-  benchmark/       scalability benchmark  -> benchmark_results.csv
-  robustness/      broadcast robustness   -> robustness_results.csv
-  comparison/      election comparison incl. raft_robust -> comparison_results.csv
-  election_robustness/ Bully vs Raft election -> election_results.csv
+  benchmark/       scalability benchmark: sequential vs parallel engine
+  broadcast/       reference campaign: naive flooding, flooding with ACK, Bracha
+  election/        reference campaign: Bully, Raft, Raft with Pre-Vote/CheckQuorum
   trace/           shows a saved trace grouped by step, with filters
-
-thesis_figures.py  regenerates the thesis figure coordinates from the CSVs
 ```
 
 ## Requirements & quick start
@@ -122,7 +116,7 @@ thesis_figures.py  regenerates the thesis figure coordinates from the CSVs
 
 ```bash
 # clone
-git clone https://github.com/IreneScarpanti/DIASIM.git
+git clone https://github.com/lillo/DIASIM.git
 cd DIASIM
 
 # run the guided demos (flooding, with and without failures)
@@ -473,8 +467,9 @@ sim := c.One(experiment.Point{"n": 31, "f": 10}, 37) // reopen one run, with its
 - **Results**: `runs.jsonl` (one record per run), `summary.csv`, `summary.md`,
   `campaign.json` (the declaration and the code version).
 
-The campaigns of the thesis are declared this way (`internal/thesis`). Their
-commands reproduce the thesis by default and run the full campaign with `-full`.
+The reference campaigns of DIASIM are declared this way (`internal/campaigns`,
+see below). A finished campaign can be analysed again from its `runs.jsonl`,
+without running it: `Campaign.Reanalyze` (`-reanalyze DIR` in the commands).
 
 ## Algorithms included
 
@@ -486,42 +481,43 @@ commands reproduce the thesis by default and run the full campaign with `-full`.
 | `examples/raft` | Raft, after the extended paper (raft.github.io): elections, log replication, no-op entries, stable storage; Pre-Vote and CheckQuorum as options | crash-recovery faults, partitions; safety under any delays |
 | `examples/bracha` | Bracha's reliable broadcast | up to F Byzantine processes, n > 3F |
 
-## Benchmarks and reproducing the data
+## Reference campaigns and benchmarks
 
-The robustness and election commands are the campaigns of the thesis
-(`internal/thesis`). Without flags they reproduce the thesis — n = 31, its ten
-seeds, its CSV files, byte for byte; with `-full` they run the full campaign
-(100 to 1,000 replications per point, n ∈ {7, 13, 31, 61}, the standard
-measures, thresholds, coverage and paired comparisons) into `results/`.
-
-```bash
-go run ./cmd/benchmark      # scalability: sequential vs parallel, flooding & Raft
-go run ./cmd/robustness     # broadcast robustness: naive/ACK flooding, Bracha
-go run ./cmd/comparison     # election: Bully vs Raft vs Raft with Pre-Vote and CheckQuorum under faults
-go run ./cmd/election_robustness  # election: Bully vs Raft baseline
-go run ./cmd/robustness -full     # the full campaign (see -h for its flags)
-```
-
-Outputs: `benchmark_results.csv`, `robustness_results.csv`,
-`comparison_results.csv`, `election_results.csv`.
-
-### Reproducing the thesis figures
-
-The evaluation figures in the thesis are TikZ/pgfplots sources whose coordinates
-come directly from these CSVs. `thesis_figures.py` regenerates those exact
-coordinates, so every figure is reproducible from the repository:
+Two reference campaigns measure the included algorithms under crashes and
+Byzantine faults (`internal/campaigns`): **broadcast** (naive flooding,
+flooding with ACK, Bracha) and **election** (Bully, Raft, Raft with Pre-Vote
+and CheckQuorum). Each has one declaration at two scales: quick by default (n
+= 31, ten fixed seeds) and full with `-full` (n ∈ {7, 13, 31, 61}, 100 to
+1,000 independent replications per point with sequential stopping, about an
+hour each on 8 cores). Both write `runs.jsonl`, `summary.csv`, `summary.md`
+and `campaign.json` into `results/`.
 
 ```bash
-python3 thesis_figures.py            # reads the CSVs and prints the coordinates
+go run ./cmd/broadcast             # quick campaign -> results/broadcast-quick/
+go run ./cmd/election -full        # full campaign  -> results/election/
+go run ./cmd/election -full -reanalyze results/election   # recompute the summary
+go run ./cmd/benchmark             # sequential vs parallel engine -> results/benchmark.csv
 ```
 
-For the election experiments a run is scored as a success when it **terminates
-within its step budget and every correct node commits exactly the correct
-values** (`terminated` AND `values_correct == 1`); the headline metric is the
-number of successful runs out of ten seeds at each `f`. Broadcast panels report
-the mean delivery and agreement rates over the ten seeds. Scalability figures
-report the median wall time over the repetitions and the speedup
-`median(sequential) / median(parallel)`.
+What the measures mean:
+
+- every run has a horizon in simulated time (1000 for the elections, 300 for
+  the broadcasts); a run that reaches its goal ends earlier (`StopWhen`);
+- **broadcast**: validity (every correct node delivered the broadcaster's
+  value, when the broadcaster is correct), agreement, totality, latency, time
+  to the first violation, messages;
+- **election**: `success` is each algorithm's goal within the horizon — the
+  election for Bully, the replication of the client's values for Raft. It is
+  a liveness measure: safety is `safe` (the committed logs of the correct
+  nodes are consistent), to be read with it;
+- **thresholds**: f* at 0.5 is where a property collapses, comparable with
+  the theoretical threshold ((n−1)/2 for Raft under crashes, (n−1)/3 for
+  Bracha); f* at 0.95 is up to where it holds reliably within the horizon.
+  Coverage pools the runs with faults; the paired comparison sets Raft with
+  Pre-Vote and CheckQuorum against plain Raft on the same replicas.
+
+The benchmark reports the median wall time over the repetitions and the
+speedup `median(sequential) / median(parallel)`.
 
 ## Tests
 
@@ -551,11 +547,10 @@ go test ./...
   coalition reaches a third of the nodes).
 - `pkg/stats`, `pkg/experiment`, `pkg/metrics` — statistics against published
   reference values; the campaign runner (design, determinism across workers,
-  sequential stopping, analyses, reopening a run); the measures, which equal
-  the thesis measures on every regression scenario.
-- `internal/thesis` — **regression on the thesis scenarios**: 252 runs of the
-  three campaigns, compared by trace fingerprint (`go test ./internal/thesis`;
-  regenerate with `-update` only for intended changes).
+  sequential stopping, analyses, reanalysis, reopening a run); the measures.
+- `internal/campaigns` — **regression on the reference scenarios**: 252 runs
+  of the two campaigns, compared by trace fingerprint (`go test
+  ./internal/campaigns`; regenerate with `-update` only for intended changes).
 - `examples/flooding/flooding_test.go`, `pkg/core_test/parallel_test.go`,
   `pkg/core_test/byzantine_test.go` — examples under failures.
 

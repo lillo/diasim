@@ -22,7 +22,8 @@ func AgreementOf() experiment.Measure {
 	return experiment.ProportionOf("agreement", func(r experiment.Run) bool { return Agreement(r.Sim, r.Nodes) })
 }
 
-// AgreementRateOf: the agreement rate of the thesis.
+// AgreementRateOf: the fraction of the correct nodes that delivered
+// something which agree on the most delivered value (AgreementRate).
 func AgreementRateOf() experiment.Measure {
 	return experiment.ValueOf("agreement_rate", func(r experiment.Run) float64 { return AgreementRate(r.Sim, r.Nodes) })
 }
@@ -72,11 +73,12 @@ func BroadcastSafe(broadcaster core.NodeID, v any) experiment.Measure {
 	})
 }
 
-// Success: the criterion of the thesis for replication — the run ended by
-// itself and every correct node committed the values (in order if ordered).
+// Success: replication reached its goal — the run was not cut by the
+// horizon and every correct node committed the values (in order if
+// ordered). A liveness measure: read it with LogSafe.
 func Success(values []any, ordered bool) experiment.Measure {
 	return experiment.ProportionOf("success", func(r experiment.Run) bool {
-		return r.EndReason == "" && ValuesCorrectRate(r.Sim, r.Nodes, values, ordered) == 1
+		return r.EndReason != "max time" && ValuesCorrectRate(r.Sim, r.Nodes, values, ordered) == 1
 	})
 }
 

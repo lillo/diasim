@@ -45,7 +45,7 @@ func Deliveries(sim *core.Simulator, nodes []core.NodeID) map[core.NodeID]any {
 }
 
 // ValidityRate is the fraction of correct nodes that delivered v (the
-// delivery rate of the thesis).
+// delivery rate).
 func ValidityRate(sim *core.Simulator, nodes []core.NodeID, v any) float64 {
 	correct := Correct(sim, nodes)
 	if len(correct) == 0 {
@@ -61,8 +61,8 @@ func ValidityRate(sim *core.Simulator, nodes []core.NodeID, v any) float64 {
 }
 
 // AgreementRate is the fraction of the correct nodes that delivered
-// something which agree on the most delivered value (1 if none delivered:
-// the agreement rate of the thesis).
+// something which agree on the most delivered value (1 if none
+// delivered).
 func AgreementRate(sim *core.Simulator, nodes []core.NodeID) float64 {
 	d := Deliveries(sim, nodes)
 	if len(d) == 0 {
