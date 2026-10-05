@@ -375,19 +375,41 @@ func (t Threshold) analyze(res *Results) []Finding {
 	for _, k := range keys {
 		cells := groups[k]
 		sort.SliceStable(cells, func(i, j int) bool { return cells[i].Point.Int(t.Over) < cells[j].Point.Int(t.Over) })
+		// Levels where the measure does not apply (validity when the
+		// broadcaster is the faulty one) say nothing either way: skipped.
+		// Without any observation under faults there is no threshold.
+		faulty := false
+		for _, c := range cells {
+			if c.Point.Int(t.Over) > 0 && c.Stats[t.Measure].N > 0 {
+				faulty = true
+			}
+		}
+		if !faulty {
+			continue
+		}
 		fstar, found := 0, false
 		for _, c := range cells {
-			if c.Stats[t.Measure].Prop.Lo < t.level() {
+			st := c.Stats[t.Measure]
+			if st.N == 0 {
+				continue
+			}
+			if st.Prop.Lo < t.level() {
 				break
 			}
 			fstar, found = c.Point.Int(t.Over), true
 		}
 		f := Finding{Analysis: fmt.Sprintf("threshold %s at %.2f", t.Measure, t.level()), Group: k, Values: map[string]float64{}}
-		if st := cells[0].Stats[t.Measure]; st.N == 0 {
-			continue // the measure does not apply to the group
-		} else if !found {
+		if !found {
+			first := cells[0]
+			for _, c := range cells {
+				if c.Stats[t.Measure].N > 0 {
+					first = c
+					break
+				}
+			}
+			st := first.Stats[t.Measure]
 			f.Text = fmt.Sprintf("%s* undefined: at %s=%d the lower bound of %s is %.3f < %.2f (%d/%d runs)",
-				t.Over, t.Over, cells[0].Point.Int(t.Over), t.Measure, st.Prop.Lo, t.level(), st.Prop.Successes, st.N)
+				t.Over, t.Over, first.Point.Int(t.Over), t.Measure, st.Prop.Lo, t.level(), st.Prop.Successes, st.N)
 			f.Values["fstar"] = -1
 		} else {
 			f.Text = fmt.Sprintf("%s* = %d", t.Over, fstar)

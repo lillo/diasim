@@ -324,3 +324,28 @@ func TestReanalyze(t *testing.T) {
 		t.Errorf("runs without the measure steps accepted")
 	}
 }
+
+// A threshold skips the levels where its measure does not apply, and is not
+// reported when the measure applies only without faults.
+func TestThresholdSkipsInapplicable(t *testing.T) {
+	c := simple()
+	c.Factors = []experiment.Factor{experiment.Ints("n", 9), experiment.Range("f", 0, 4)}
+	c.Replications = experiment.Replications{Min: 20}
+	c.Measures = []experiment.Measure{
+		// holds everywhere it applies, does not apply at f = 2
+		experiment.ProportionWhere("gappy", func(r experiment.Run) (bool, bool) { return true, r.Point.Int("f") != 2 }),
+		// applies only without faults
+		experiment.ProportionWhere("faultless", func(r experiment.Run) (bool, bool) { return true, r.Point.Int("f") == 0 }),
+	}
+	c.Analyses = []experiment.Analysis{
+		experiment.Threshold{Measure: "gappy", Over: "f", Level: 0.5},
+		experiment.Threshold{Measure: "faultless", Over: "f", Level: 0.5},
+	}
+	res, err := c.Run(experiment.Options{Workers: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Findings) != 1 || res.Findings[0].Text != "f* = 4" {
+		t.Errorf("findings %+v", res.Findings)
+	}
+}
