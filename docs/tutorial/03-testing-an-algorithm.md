@@ -400,4 +400,4 @@ crashes?
    every link from the initiator slow except one. Through which node does
    the value reach the others, and when?
 
-Next: 4. When a node crashes.
+Next: [4. When a node crashes](04-when-a-node-crashes.md).
