@@ -190,4 +190,5 @@ delivered.
    node has a pending acknowledgement. Use an oracle (lesson 3) to read
    `pending`. When does the fourth run end now?
 
-Next: 8. A Byzantine node — a node that does not crash, but lies.
+Next: [8. A Byzantine node](08-a-byzantine-node.md) — a node that does not
+crash, but lies.
