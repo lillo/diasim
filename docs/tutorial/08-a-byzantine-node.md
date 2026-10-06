@@ -225,4 +225,4 @@ node delivers it.
    it from two different neighbours. Does it stop one liar in the full mesh?
    And on a ring? What does it cost?
 
-Next: 9. Bracha — tolerating F liars out of n > 3F.
+Next: [9. Bracha](09-bracha.md) — tolerating F liars out of n > 3F.

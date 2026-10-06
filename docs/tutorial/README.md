@@ -23,7 +23,7 @@ and compare it with ours when you are stuck.
 | [6. Delivering twice](06-delivering-twice.md) | find why a restarted node delivers again | clean restart, stable variables, what to keep |
 | [7. Never stopping](07-never-stopping.md) | bound a run that never ends | the horizon, stop conditions, and one that stops too early |
 | [8. A Byzantine node](08-a-byzantine-node.md) | watch a node lie | Byzantine nodes, interceptors, integrity and consistency, the threat model |
-| 9. Bracha | tolerate F liars out of n > 3F | resilience thresholds, coalitions |
+| [9. Bracha](09-bracha.md) | tolerate F liars out of n > 3F | quorums and their thresholds, coalitions |
 | 10. Replaying a run | reopen a failed run | replay, divergences |
 | 11. A campaign | compare the three algorithms | package experiment |
 | 12. Reading the results | find Bracha's threshold, and a trap | intervals, thresholds, coverage |
