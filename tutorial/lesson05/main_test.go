@@ -2,6 +2,7 @@ package main
 
 import (
 	"io"
+	"slices"
 	"testing"
 
 	"diasim/pkg/core"
@@ -74,5 +75,26 @@ func TestCostWithoutFailures(t *testing.T) {
 				t.Errorf("%s, seed %d: %d messages, want %d", net.name, seed, got, want)
 			}
 		}
+	}
+}
+
+// A limit, for lesson 6: N2 crashes after forwarding the value to N3, which
+// is down. When N2 restarts it has forgotten the value and that N3 never
+// acknowledged it, and N1 has N2's ACK: nobody sends the value again, and
+// N3, N4 and N5 never get it, although every node is up at the end.
+func TestCrashErasesWhatANodeWaitsFor(t *testing.T) {
+	ids := core.IDs("N", 6)
+	cfg := config(ids, topology.Line(ids), 1)
+	cfg.LogOutput = io.Discard
+	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
+	cfg.Failures = core.Schedule{
+		{Node: "N3", At: 2, Until: 20}, // down when the value arrives, at t=3
+		{Node: "N2", At: 5, Until: 6},  // crashes before retransmitting, at t=13
+	}
+	sim := core.New(cfg)
+	sim.Run()
+	want := []core.NodeID{"N3", "N4", "N5"}
+	if got := missing(sim, ids); !slices.Equal(got, want) {
+		t.Errorf("missing %v, want %v", got, want)
 	}
 }

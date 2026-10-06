@@ -3,11 +3,13 @@
 Lesson 4 found where naive flooding fails: every node sends the value once
 on each link, and if that message is lost — dropped because the receiver is
 down, or lost by the network — nobody sends it again. In this lesson you make
-flooding **reliable**: every node delivers the value even if nodes crash and
-recover and messages are lost, as long as the nodes that are up at the end
-form a connected network.
+flooding **reliable** against these failures: every node delivers the value
+even if messages are lost, and even if nodes are down when the value goes
+by, as long as the nodes that are up at the end form a connected network.
+(What a crash erases inside a node is another problem, left for the next
+lesson: see "What is still wrong" at the end.)
 
-The strategy is the one of every reliable protocol, from TCP up: **send,
+The strategy is the one of every reliable protocol, TCP included: **send,
 wait for an acknowledgement, and send again if it does not come**.
 
 - When a node forwards the value to a neighbour, it waits for that
@@ -22,8 +24,10 @@ first retransmission after it recovers. Without failures, the cost doubles:
 every message of naive flooding is matched by an `ACK`, 2(2m − (n − 1))
 messages in all. Every failure adds retransmissions.
 
-The code is in [`tutorial/lesson05/`](../../tutorial/lesson05). This
-algorithm is, in a simpler form, [`examples/broadcast/ackflood`](../../examples/broadcast/ackflood).
+The code is in [`tutorial/lesson05/`](../../tutorial/lesson05). The
+algorithm is a simpler version of
+[`examples/broadcast/ackflood`](../../examples/broadcast/ackflood), which
+also solves the problems this lesson leaves open.
 
 ## Two kinds of message
 
@@ -70,7 +74,8 @@ var (
   takes, besides the name, a function that builds the initial value. A map
   must be created before it can be written, and each node needs its own:
   the function is called once for each node, the first time the node reads
-  the variable.
+  the variable (and again after a restart, since a crash erases the
+  variables).
 
 `pending.Get(n)` returns the node's own map, and the map can be changed in
 place: `pending.Get(n)[nb] = true` adds `nb` to the set, `delete(pending.Get(n),
@@ -219,7 +224,10 @@ and passes it on. Every node delivers. The run ends at t=26 and not at t=17
 because the timers stopped earlier still had a deadline: when it comes, the
 simulator discards it (a `TIMER_DISCARD` record, at level `DEBUG`).
 
-The losses of lesson 4, on the same 100 seeds:
+The second part of `main` repeats the losses of lesson 4, on the same 100
+seeds, and also counts the messages sent, with a helper `sends` that counts
+the `MSG_SEND` records of the trace, as `TestMessagesPerLink` did in
+lesson 3:
 
 ```
 line:   0 runs out of 100 leave some node without the value,   25 messages per run
@@ -238,16 +246,27 @@ their `ACK`s.
 `TestLosses` checks validity and no duplication on 300 runs with losses, and
 `TestCostWithoutFailures` checks that without failures the cost is exactly
 2(2m − (n − 1)): no retransmission, which also checks that `RetryInterval`
-is long enough.
+is long enough. `TestCrashErasesWhatANodeWaitsFor` documents a limit, the
+third problem below.
 
 ## What is still wrong
 
-Two problems are left, and the next two lessons are about them.
+Three problems are left. The first two have the same cause, a crash
+erases the node's variables, and lesson 6 is about them; lesson 7 is about
+the third.
 
 - **A restarted initiator delivers twice.** Crash N0 at t=1 and recover it
   at t=3: `OnStart` runs again, finds `received` false — the crash erased
   it — and delivers the value a second time. `sim.Violations()` reports
-  `deliver output more than once`. Lesson 6.
+  `deliver output more than once`.
+- **A node that crashes forgets whom it was waiting for.** On the line, N3
+  is down from t=2 to t=20, so the value N2 sends it at t=2 is dropped; N2
+  would retransmit at t=13, but it crashes at t=5 and restarts at t=6 with
+  empty variables: no value, no `pending`. N1 has N2's `ACK` and sends
+  nothing more. Nobody sends the value to N3 again, and N3, N4 and N5 never
+  get it, although every node is up at the end
+  (`TestCrashErasesWhatANodeWaitsFor`). Acknowledgements make flooding
+  survive the failures of the network, not the losses of memory.
 - **A node that never comes back is waited for forever.** Crash N2 at t=1
   with no recovery: N1 retransmits every 11 time units, and the run never
   ends. Do not try it without a bound: lesson 7 shows how to set one.
