@@ -29,7 +29,7 @@ of the nodes that eventually stay up is connected:
 ## Limits
 
 - A node retransmits forever to a neighbour that never acknowledges (crashed
-  for good, or Byzantine and silent): runs under such faults need a horizon
+  permanently, or Byzantine and silent): runs under such faults need a horizon
   (`SimConfig.MaxTime`).
 - No Byzantine tolerance: a node can inject a value of its own, and under
   attack the nodes disagree (see the broadcast campaign, `cmd/broadcast`).

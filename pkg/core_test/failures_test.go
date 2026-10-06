@@ -34,11 +34,11 @@ func TestScheduleOutages(t *testing.T) {
 	}{
 		{"twice", core.Schedule{{Node: "A", At: 3, Until: 6}, {Node: "A", At: 10, Until: 12}},
 			[]string{"3 NODE_CRASH A", "6 NODE_RECOVER A", "10 NODE_CRASH A", "12 NODE_RECOVER A"}, 2},
-		{"for good", core.Schedule{{Node: "A", At: 3}},
+		{"permanently", core.Schedule{{Node: "A", At: 3}},
 			[]string{"3 NODE_CRASH A"}, 0},
 		{"overlapping and touching merge", core.Schedule{{Node: "A", At: 5, Until: 12}, {Node: "A", At: 3, Until: 8}, {Node: "A", At: 12, Until: 15}},
 			[]string{"3 NODE_CRASH A", "15 NODE_RECOVER A"}, 1},
-		{"for good absorbs what follows", core.Schedule{{Node: "A", At: 3}, {Node: "A", At: 5, Until: 9}},
+		{"permanent absorbs what follows", core.Schedule{{Node: "A", At: 3}, {Node: "A", At: 5, Until: 9}},
 			[]string{"3 NODE_CRASH A"}, 0},
 		{"a link", core.Schedule{{From: "A", To: "B", At: 2, Until: 5}},
 			[]string{"2 LINK_FAIL A→B", "5 LINK_RECOVER A→B"}, 0},

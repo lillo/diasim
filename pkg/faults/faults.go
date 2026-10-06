@@ -14,7 +14,7 @@
 //
 // The constructors:
 //
-//   - Crash, CrashRecover: scheduled crashes, for good or with a clean
+//   - Crash, CrashRecover: scheduled crashes, permanent or with a clean
 //     restart (a core.Schedule);
 //   - Failures: any failure model, e.g. random crashes and link failures
 //     (core.FailureConfig);
@@ -57,7 +57,7 @@ type Faultload struct {
 // None is the empty faultload.
 func None() Faultload { return Faultload{} }
 
-// Crash makes the nodes crash, for good, at time at.
+// Crash makes the nodes crash permanently at time at.
 func Crash(nodes []core.NodeID, at int64) Faultload {
 	return CrashRecover(nodes, at, 0)
 }

@@ -10,7 +10,7 @@
 //
 // Limits — it is the baseline the other broadcasts improve on:
 //   - a lost message, or a node that is down when the value goes by, may
-//     leave nodes without the value for good: nothing is retransmitted;
+//     leave nodes without the value permanently: nothing is retransmitted;
 //   - a Byzantine node can forward a value of its own, and the nodes it
 //     reaches first deliver it (no integrity).
 //

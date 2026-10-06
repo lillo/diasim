@@ -49,7 +49,7 @@ node is down for a while:
 - `Node` is the node that crashes: here N2;
 - `At` is when it crashes: here t=1;
 - `Until` is when it recovers: here t=10. Without `Until` the node stays
-  down for good.
+  down permanently (the *crash-stop* model).
 
 A node can appear in several outages, to crash and recover several times:
 
@@ -57,7 +57,7 @@ A node can appear in several outages, to crash and recover several times:
 cfg.Failures = core.Schedule{
 	{Node: "N2", At: 1, Until: 10},  // N2 crashes at 1 and recovers at 10,
 	{Node: "N2", At: 30, Until: 40}, // and again from 30 to 40
-	{Node: "N5", At: 5},             // N5 crashes at 5, for good
+	{Node: "N5", At: 5},             // N5 crashes at 5, permanently
 }
 ```
 

@@ -23,7 +23,7 @@
 // not deliver again, and it answers HELLO from its neighbours.
 //
 // Limits: a node retransmits forever to a neighbour that never acknowledges
-// (crashed for good, or Byzantine and silent), so a run under such faults
+// (crashed permanently, or Byzantine and silent), so a run under such faults
 // needs a horizon (SimConfig.MaxTime). Messages are O(edges) plus the
 // retransmissions.
 //

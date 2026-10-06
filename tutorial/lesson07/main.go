@@ -1,5 +1,5 @@
 // Lesson 7 of the tutorial (docs/tutorial/07-never-stopping.md): the
-// flooding of lesson 6 with a node that crashes for good, and the two ways
+// flooding of lesson 6 with a node that crashes permanently, and the two ways
 // to bound a run: the horizon and a stop condition.
 package main
 
@@ -177,7 +177,7 @@ func main() {
 		return cfg
 	}
 
-	// N2 crashes for good: its neighbours retransmit to it forever. The
+	// N2 crashes permanently: its neighbours retransmit to it forever. The
 	// horizon ends the run.
 	cfg := ring()
 	cfg.Failures = core.Schedule{{Node: "N2", At: 1}}

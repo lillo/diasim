@@ -64,7 +64,7 @@ type Control interface {
 	// Release gives a puppet back: it restarts clean, as a correct node
 	// (mobile adversary).
 	Release(id NodeID) error
-	// Crash crashes a node for good.
+	// Crash crashes a node permanently.
 	Crash(id NodeID) error
 	// Slow multiplies the delay of the messages a node sends by factor until
 	// the given time (a slow node; the effect of a denial of service).

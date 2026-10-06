@@ -24,7 +24,7 @@ On a **reliable, connected** network (no losses, no crashes):
 ## Limits
 
 - A lost message, or a node down when the value goes by, can leave nodes
-  without the value for good (`TestNoRecoveryOfMissedValue`).
+  without the value permanently (`TestNoRecoveryOfMissedValue`).
 - A Byzantine node can forward a value of its own, and the nodes it reaches
   first deliver it (`TestByzantineForwarderBreaksIntegrity`).
 - What a node delivered is on stable storage, so a restart does not deliver

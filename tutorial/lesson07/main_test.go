@@ -28,7 +28,7 @@ func ringRun(outages core.Schedule, stop func([]core.NodeID) func(*core.Simulato
 
 var forGood = core.Schedule{{Node: "N2", At: 1}}
 
-// With a node down for good, only the horizon ends the run.
+// With a node down permanently, only the horizon ends the run.
 func TestHorizon(t *testing.T) {
 	sim, ids := ringRun(forGood, nil)
 	if sim.EndReason() != "max time" || sim.Time() > 200 {

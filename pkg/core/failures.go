@@ -9,10 +9,10 @@ import (
 // Outage is a period in which a node is crashed, or a directed link has
 // failed: Node for a node, From and To for the link From→To. It starts at
 // At and ends at Until, when the node recovers (a clean restart) or the
-// link works again; Until 0 means for good.
+// link works again; Until 0 means never (a permanent crash or failure).
 //
 //	core.Outage{Node: "N2", At: 1, Until: 10}           // N2 down from 1 to 10
-//	core.Outage{Node: "N5", At: 5}                      // N5 down for good
+//	core.Outage{Node: "N5", At: 5}                      // N5 down permanently
 //	core.Outage{From: "N0", To: "N1", At: 3, Until: 8}  // the link N0→N1
 type Outage struct {
 	// Node is the node that crashes.
@@ -169,7 +169,7 @@ func mergeOutages(outages []Outage) []Outage {
 		cur := os[0]
 		for _, o := range os[1:] {
 			switch {
-			case cur.Until == 0: // down for good: nothing after matters
+			case cur.Until == 0: // down permanently: nothing after matters
 			case o.At <= cur.Until: // overlaps or touches: extend
 				if o.Until == 0 || o.Until > cur.Until {
 					cur.Until = o.Until
@@ -196,7 +196,7 @@ func (o Outage) check() error {
 	case o.At < 0:
 		return fmt.Errorf("outage %+v: At is negative", o)
 	case o.Until != 0 && o.Until <= o.At:
-		return fmt.Errorf("outage %+v: Until must be after At (or 0, for good)", o)
+		return fmt.Errorf("outage %+v: Until must be after At (or 0, permanently)", o)
 	}
 	return nil
 }

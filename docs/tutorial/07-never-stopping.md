@@ -2,12 +2,12 @@
 
 So far every run has ended by itself: when no event is left — no message in
 flight, no timer armed — the simulator stops. Reliable flooding breaks this.
-If a node crashes **for good**, its neighbours never receive its `ACK`, and
-they retransmit to it every 11 time units, forever: the run never ends.
+If a node crashes **permanently**, its neighbours never receive its `ACK`,
+and they retransmit to it every 11 time units, forever: the run never ends.
 
 This is not a bug of the algorithm. In an asynchronous system a node cannot
-tell a neighbour that crashed for good from one that is slow, or down for a
-while and about to recover: giving up could leave a node that comes back
+tell a neighbour that crashed permanently from one that is slow, or down
+for a while and about to recover: giving up could leave a node that comes back
 without the value. So the algorithm keeps trying, and it is up to whoever
 runs the simulation to decide when to stop looking. In this lesson you learn
 the two ways DIASIM bounds a run — the **horizon** and the **stop
@@ -22,7 +22,7 @@ six nodes, with unit delays, in four ways.
 The horizon is the simplest bound: a time after which nothing happens.
 
 ```go
-cfg.Failures = core.Schedule{{Node: "N2", At: 1}} // N2 crashes for good
+cfg.Failures = core.Schedule{{Node: "N2", At: 1}} // N2 crashes permanently
 cfg.MaxTime = 200
 ```
 
@@ -132,8 +132,8 @@ every node    : ended at t=35 (stopped: StopWhen), 17 messages, missing [], down
 ```
 
 N2 recovers at t=30, N1 retransmits to it at t=34, and at t=35 every node
-has the value. With a node down for good, `everyNodeDelivered` never holds,
-and the horizon ends the run: which is right, since the simulator cannot
+has the value. With a node down permanently, `everyNodeDelivered` never
+holds, and the horizon ends the run: which is right, since the simulator cannot
 know that the node will never come back — just as the algorithm cannot.
 
 ## Asking the nodes
