@@ -7,8 +7,8 @@ and they retransmit to it every 11 time units, forever: the run never ends.
 
 This is not a bug of the algorithm. In an asynchronous system a node cannot
 tell a neighbour that crashed permanently from one that is slow, or down
-for a while and about to recover: giving up could leave a node that comes back
-without the value. So the algorithm keeps trying, and it is up to whoever
+for a while and about to recover: giving up could leave a node that comes
+back without the value. So the algorithm keeps trying, and it is up to whoever
 runs the simulation to decide when to stop looking. In this lesson you learn
 the two ways DIASIM bounds a run — the **horizon** and the **stop
 condition** — and how to choose them so that the run still tells the truth.
@@ -103,25 +103,46 @@ or because some live node can never get the value, the horizon would still
 end the run. **The stop condition makes runs short; the horizon makes them
 finite.** Use both.
 
-## A stop condition that lies
+## A stop condition that stops too early
 
-A stop condition ends the run, and with it, the observation: what would
-have happened after it, nobody sees. The third run of `main` shows the
-danger. N2 is down only from t=1 to t=30, and the stop condition is the same:
+A stop condition is checked on the state of the run *now*: it cannot know
+what will happen later. `everyLiveNodeDelivered` skips the nodes that are
+down now, and that is right only if they stay down. The third run of `main`
+shows what happens when they do not: N2 is down only from t=1 to t=30, and
+the stop condition is the same.
 
 ```
 trap          : ended at t=3 (stopped: StopWhen), 10 messages, missing [N2], down [N2]
 ```
 
-At t=3 every live node has delivered, and the run stops — with N2 down, and
-without the value. Had the run continued, N2 would have recovered at t=30
-and received the value at the next retransmission. Now look at the check of
-lesson 6: validity is required of the nodes that are up *at the end*, and at
-the end N2 is down. The run passes the check. It proves nothing: it stopped
-before the property could be violated, or satisfied.
+Step by step:
 
-The condition must hold only when nothing that matters can change any more.
-With crashes that end, that is when *every* node has delivered:
+1. At t=3 every node but N2 has the value. N2 is down, so
+   `everyLiveNodeDelivered` skips it, returns true, and the run stops.
+2. Had the run gone on, N2 would have recovered at t=30 and received the
+   value at the next retransmission. Nobody sees it: after the stop, nothing
+   happens.
+3. Now check validity under crashes as in lesson 6: every node that is up
+   *at the end* must have delivered. At the end — t=3 — N2 is down, so the
+   check skips it, and the run passes.
+
+The run passes the check, but it has not checked what matters: that N2,
+once it recovers, gets the value. It stopped before that could happen, or
+fail to happen. A run that stops too early can make any algorithm look
+correct — even one that would never send the value to N2.
+
+The rule: a stop condition must hold only when nothing that matters can
+change any more. A node that is down may recover, so it still matters; the
+condition must wait for it too. With crashes that end, that is when *every*
+node has delivered:
+
+```go
+func everyNodeDelivered(ids []core.NodeID) func(*core.Simulator) bool {
+	return func(sim *core.Simulator) bool {
+		return len(missing(sim, ids)) == 0
+	}
+}
+```
 
 ```go
 cfg.StopWhen = everyNodeDelivered(ids)
@@ -132,9 +153,10 @@ every node    : ended at t=35 (stopped: StopWhen), 17 messages, missing [], down
 ```
 
 N2 recovers at t=30, N1 retransmits to it at t=34, and at t=35 every node
-has the value. With a node down permanently, `everyNodeDelivered` never
-holds, and the horizon ends the run: which is right, since the simulator cannot
-know that the node will never come back — just as the algorithm cannot.
+has the value: now the run has seen everything. With a node down
+permanently, `everyNodeDelivered` never holds, and the horizon ends the run.
+This is right too: the simulator cannot know that the node will never come
+back — just as the algorithm cannot.
 
 ## Asking the nodes
 
@@ -148,8 +170,8 @@ neighbour that does not answer will ever need it.
 
 ## Tests
 
-`main_test.go` checks the four runs: `TestHorizon`, that with N2 down for
-good the run ends at the horizon, with only N2 missing the value;
+`main_test.go` checks the four runs: `TestHorizon`, that with N2 down
+permanently the run ends at the horizon, with only N2 missing the value;
 `TestStopCondition`, that the stop condition ends it before t=10 with the
 same outcome; `TestStopTooEarly`, that `everyLiveNodeDelivered` stops while
 N2 is down, and `everyNodeDelivered` only after N2 has recovered and
