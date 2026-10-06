@@ -204,9 +204,17 @@ deterministic by construction: it does not depend on the seed.
 
 ## Oracles
 
-Sometimes a test needs to look inside a node, at state that is not an
-output. An **oracle** is a function that reads a node's variables after the
-run. `main.go` defines one:
+The tests so far check the outputs, and for a good reason: the
+specification is stated on the outputs, so the same checks work for any
+algorithm that solves the same problem. The flooding of this tutorial, the
+reliable flooding of lesson 5 and Bracha's algorithm of lesson 9 all emit
+`outputs.Deliver`, and the same test applies to all three. Such tests are
+*black-box*: they ignore how the algorithm works inside.
+
+Sometimes, though, a test needs to look inside a node, at state that is not
+an output: to check an internal invariant, or to find out why a black-box
+test fails. Such a test is *white-box*. An **oracle** is a function that
+reads a node's variables after the run. `main.go` defines one:
 
 ```go
 func Received(sim *core.Simulator, id core.NodeID) bool {
@@ -225,8 +233,10 @@ A view of a node that does not exist is empty, and `Get` on it returns the
 zero value: `Received(sim, "N9")` on six nodes is `false`, not an error.
 `view.Exists()` tells the two cases apart.
 
-An oracle is an ordinary Go function: DIASIM imposes no interface. It is
-defined next to the algorithm, in the same package, because it reads the
+An oracle is an ordinary Go function: DIASIM imposes no interface. Each
+algorithm has its own state — a boolean here, a log of entries in Raft — so
+there is no common shape to impose, and an oracle is by design tied to one
+implementation. It is defined next to the algorithm, in the same package, because it reads the
 algorithm's state variables, and those are private to the package: in Go a
 name that starts with a lowercase letter, like `received`, is visible only
 inside its package. The oracle, `Received`, starts with a capital letter and
@@ -255,8 +265,11 @@ func TestOracleAgreesWithOutputs(t *testing.T) {
 }
 ```
 
-Oracles are handy for internal state; for what the algorithm promises,
-prefer the outputs.
+The rule, then: state what the algorithm promises — its specification —
+on the outputs, and use oracles only for internal invariants and for
+debugging. A test written on an oracle breaks as soon as the
+implementation changes, even if the algorithm still does what it
+promises.
 
 ## Checking the cost
 
