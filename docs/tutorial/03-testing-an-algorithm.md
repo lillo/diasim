@@ -1,11 +1,10 @@
 # 3. Testing an algorithm
 
-When you change an algorithm — to add a feature, to fix a bug, to make it
-faster — you want to know at once whether you broke something. Looking at a
-trace, as in lesson 2, does not scale: it shows one run, and it relies on
-you noticing what is wrong. This lesson shows how to **test** an algorithm
-in DIASIM: write down what it is expected to do, and let the computer check
-it automatically on many runs, every time the code changes.
+To test an algorithm you implemented, looking at a trace, as in lesson 2,
+does not suffice: a trace shows a single run, while you need to check the
+algorithm systematically. This lesson shows how to **test** an algorithm in
+DIASIM: write down what it is expected to do, and let the computer check it
+automatically on many runs, every time the code changes.
 
 The code is in [`tutorial/lesson03/`](../../tutorial/lesson03): `main.go` is
 the flooding of lesson 2 with two additions (a `config` function and an
@@ -15,9 +14,9 @@ oracle), and `main_test.go` contains the tests.
 
 A test needs to know what the right outcome is. For a distributed
 algorithm, the expected outcome is stated as **properties** of its
-observable behaviour — its outputs — under some **assumptions** about the
-network. Together they are its specification, and here they serve as the
-*test oracle*: what the test checks on each run.
+observable behaviour (its outputs) under some **assumptions** about the
+network. Together they are its specification, and they tell the tests what
+to check on each run.
 
 For flooding:
 
@@ -28,14 +27,9 @@ For flooding:
 - **cost**: with n nodes and m links, exactly 2m − (n − 1) messages
   (lesson 1).
 
-The properties speak of deliveries, and deliveries are an output: the tests
-read `outputs.Deliver`, not the algorithm's variables. Whatever the
-algorithm keeps inside, what it promises is what it outputs.
-
-Why many runs? The execution is asynchronous: with other delays, the
-messages arrive in another order and the algorithm takes other paths. A bug
-may show up only in some orders. Each seed draws different delays, so a
-test that runs many seeds exercises many orders.
+The properties concern the outputs of the algorithm, which the tests read
+through `outputs.Deliver`: to check them, the tests do not need to inspect
+the local state of the nodes (when they do, see "Oracles" below).
 
 ## Tests in Go
 
@@ -59,9 +53,11 @@ they can use its types, variables and functions.
 
 ## Preparing the runs
 
-To run many simulations, the tests need to build them easily. `main.go`
-gathers the configuration of lessons 1 and 2 in a function, with the
-topology and the seed as parameters:
+The tests run many simulations, which differ only in the topology and the
+seed. To avoid repeating the whole `SimConfig` in every test, we write a
+small helper in `main.go`: a function that returns the configuration of
+lessons 1 and 2, with the topology and the seed as parameters. DIASIM does
+not require it; it is just a convenience for these tests:
 
 ```go
 func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
@@ -79,8 +75,8 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 The initiator is the first node, `ids[0]`. The trace is off: a test runs
 hundreds of simulations, and their traces are not needed unless one fails.
 
-The test file lists the topologies to try, each with a name to print in
-error messages:
+For the same reason, the test file lists the topologies to try, each with
+a name to print in error messages:
 
 ```go
 var networks = []network{
@@ -94,6 +90,13 @@ Each entry holds a function that builds the topology from the list of
 nodes, so the same entry serves any number of nodes.
 
 ## Many random runs
+
+Why many runs? Because the execution is asynchronous, the same algorithm on
+the same network can behave differently from one run to another: with other
+delays the messages arrive in another order, and the nodes react to them in
+another order. A bug may show up only in some of these orders. In DIASIM the
+delays are drawn from the seed, so each seed gives a different order, and a
+test that runs many seeds tries many orders.
 
 The first test checks validity and no duplication on 450 runs: 3
 topologies, 3 sizes, 50 seeds.
