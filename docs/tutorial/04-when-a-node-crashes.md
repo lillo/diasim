@@ -206,8 +206,8 @@ see. But you do not always know in advance which crash is the dangerous
 one. To explore many cases, as the random delays of lesson 3 explore many
 orders, DIASIM can also *draw* the crashes at random. This is done by
 giving `SimConfig.Failures` a random **failure model** instead of a
-schedule: `core.FailureConfig`. The third part of
-`main` uses it on a ring of 12 nodes:
+schedule: `core.FailureConfig`. The third part of `main` uses it on a ring
+of 12 nodes:
 
 ```go
 cfg.Failures = &core.FailureConfig{
@@ -301,9 +301,11 @@ expects four missing nodes becomes a test that expects none.
    about this.)
 3. Run the loss experiment with `P: 0.01` and `P: 0.3`. Compute the
    expected failure rate on the line, and compare.
-4. Use `Failures` instead of the scheduled crash, with 100 seeds on a ring
-   of 12 nodes. In how many runs does some node that is up at the end miss
+4. Make N2 crash twice on the line: from t=1 to t=10, and from t=20 to
+   t=30. Does the second crash change anything? Why?
+5. Replace the schedule with a `core.FailureConfig`, and run 100 seeds on
+   a ring of 12 nodes. In how many runs does some node that is up at the end miss
    the value? Use `sim.IsCorrect` to skip the nodes that are down.
 
-Next: [5. Acknowledgements and timers](05-acknowledgements-and-timers.md) — making flooding survive crashes and
-losses.
+Next: [5. Acknowledgements and timers](05-acknowledgements-and-timers.md) —
+making flooding survive crashes and losses.
