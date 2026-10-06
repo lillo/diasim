@@ -56,8 +56,8 @@ they can use its types, variables and functions.
 The tests run many simulations, which differ only in the topology and the
 seed. To avoid repeating the whole `SimConfig` in every test, we write a
 small helper in `main.go`: a function that returns the configuration of
-lessons 1 and 2, with the topology and the seed as parameters. DIASIM does
-not require it; it is just a convenience for these tests:
+lessons 1 and 2, with the topology and the seed as parameters. This is just
+a convenience for these tests:
 
 ```go
 func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
@@ -72,8 +72,8 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 }
 ```
 
-The initiator is the first node, `ids[0]`. The trace is off: a test runs
-hundreds of simulations, and their traces are not needed unless one fails.
+The initiator is the first node, `ids[0]`. The trace is discarded: a test
+runs hundreds of simulations, and their traces are not needed unless one fails.
 
 For the same reason, the test file lists the topologies to try, each with
 a name to print in error messages:
@@ -91,9 +91,9 @@ nodes, so the same entry serves any number of nodes.
 
 ## Many random runs
 
-Why many runs? Because the execution is asynchronous, the same algorithm on
-the same network can behave differently from one run to another: with other
-delays the messages arrive in another order, and the nodes react to them in
+We test the algorithm on many runs because the same algorithm on the same
+network can behave differently from one run to another: with other delays
+the messages arrive in another order, and the nodes react to them in
 another order. A bug may show up only in some of these orders. In DIASIM the
 delays are drawn from the seed, so each seed gives a different order, and a
 test that runs many seeds tries many orders.
@@ -156,7 +156,7 @@ N2, needs at least 5 hops: with these delays N1 never gets the value the
 long way first.
 
 So, next to the random runs, a good test suite has **targeted runs**:
-scenarios built on purpose for the cases at the edge — the smallest
+scenarios built on purpose for the cases at the edge: the smallest
 network, the longest path, one very slow link. Here is the last one. A
 delay model is any type with a `Delay` method, which says how long a
 message from `from` to `to` travels:
@@ -214,10 +214,21 @@ func Received(sim *core.Simulator, id core.NodeID) bool {
 }
 ```
 
-`sim.Inspect(id)` gives a read-only view of node `id`, and
-`received.Get(...)` reads the variable on that view, exactly as the
-algorithm reads it on the node. Since the oracle uses the same variable as
-the algorithm, `received`, it cannot read the wrong one.
+`sim.Inspect(id)` returns a `core.NodeView`, a read-only view of node `id`.
+Variables are read on it with `Get`, as on a node: `Get` accepts both a
+`*core.Node`, in a handler, and a `NodeView`, in an oracle. Since the oracle
+uses the same variable as the algorithm, `received`, it cannot read the
+wrong one. `Set` accepts only a `*core.Node`, so an oracle cannot change the
+state of a node.
+
+A view of a node that does not exist is empty, and `Get` on it returns the
+zero value: `Received(sim, "N9")` on six nodes is `false`, not an error.
+`view.Exists()` tells the two cases apart.
+
+An oracle is an ordinary Go function: DIASIM imposes no interface. By
+convention, the examples in [`examples/`](../../examples) take the simulator
+and a node, or the list of nodes, return a plain value, and are defined in
+the algorithm's package, at the end of the file.
 
 The second test checks that the oracle and the outputs tell the same story:
 a node has received the value exactly when it delivered it once.
