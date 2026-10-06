@@ -228,5 +228,5 @@ expects four missing nodes becomes a test that expects none.
    of 12 nodes. In how many runs does some node that is up at the end miss
    the value? Use `sim.IsCorrect` to skip the nodes that are down.
 
-Next: 5. Acknowledgements and timers — making flooding survive crashes and
+Next: [5. Acknowledgements and timers](05-acknowledgements-and-timers.md) — making flooding survive crashes and
 losses.
