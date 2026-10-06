@@ -1,13 +1,14 @@
 # 6. Delivering twice
 
-Lesson 5 left two problems with a single cause: a crash erases the node's
-variables. A restarted initiator no longer knows it has delivered, and
-delivers again; a node that crashes while waiting for an acknowledgement
-forgets the value and whom it was waiting for, and its neighbour may never
-get the value. With crashes drawn at random, the problem is not rare. Run
-the algorithm of lesson 5 on 100 seeds, with a quarter of the nodes crashing
-once and 10% of the messages lost, and count the runs with a node that
-delivers twice:
+In lesson 5 you discovered that a crash erases the internal state of a
+node, namely its variables: a restarted initiator no longer knows it has
+delivered, and delivers again; a node that crashes while waiting for an
+acknowledgement forgets the value and whom it was waiting for, and its
+neighbour may never get the value.
+
+These problems are quite common. Run the algorithm of lesson 5 on 100 seeds,
+with a quarter of the nodes crashing once and 10% of the messages lost, and
+count the runs with a node that delivers twice:
 
 ```
 line:   30 runs out of 100
@@ -31,23 +32,23 @@ The code is in [`tutorial/lesson06/`](../../tutorial/lesson06).
 
 DIASIM has two kinds of variables:
 
-- **volatile**, declared with `core.NewVar` or `core.NewVarWith`: kept in
-  the node's memory, and erased by a crash. When the node restarts, they are
-  back to their initial value. All the variables so far were volatile.
+- **volatile**, declared with `core.NewVar` or `core.NewVarWith`: they are
+  kept in the node's memory, and erased by a crash. When the node restarts,
+  they are back to their initial value. All the variables so far were
+  volatile.
 - **stable**, declared with `core.NewStableVar` (or `core.NewStableVarWith`,
-  with an initial value): kept on the node's stable storage, and unchanged
-  by a crash. When the node restarts, they hold what they held before.
+  with an initial value): they are kept on the node's stable storage, and
+  unchanged by a crash. When the node restarts, they hold what they held
+  before.
 
 They are used in the same way, with `Get` and `Set`; only the declaration
-changes. A write to a stable variable is durable as soon as `Set` returns:
-if the handler sends messages after the `Set`, the write happens before
-them, as a real process writes to disk before answering.
+changes. A value written to a stable variable stays there, across any
+number of crashes, until the next `Set` changes it.
 
 ## What to keep
 
-Stable storage is expensive in a real system — a write to disk takes much
-longer than a write to memory — so an algorithm keeps on it only what it
-needs. The question to ask is: *what must a node remember, to keep the
+Stable storage is expensive in a real system, so an algorithm keeps on it
+only what it needs. The question to ask is: *what must a node remember, to keep the
 promises it made before the crash?*
 
 - `received`: the node has delivered. Delivering is a promise to the
@@ -214,9 +215,18 @@ message for this: a node that restarts without the value broadcasts
 
 ## What is still wrong
 
-A node that crashes **for good** is still waited for forever: its
-neighbours retransmit every 11 time units, and the run never ends. Lesson 7
-shows how to bound a run.
+Every crash so far ended with a recovery. Suppose instead that N2 crashes at
+t=1 and never recovers. N1 sends it the value and adds it to `pending`; N2,
+being down, never acknowledges, so N2 stays in `pending` forever, and N1's
+timer `retry` keeps firing every 11 time units, each time sending the value
+to N2 again. The same happens to N2's other neighbour. A run ends only when
+no event is left, and here there is always a timer armed: the run never
+ends.
+
+The algorithm cannot do better: N1 cannot tell a neighbour that crashed for
+good from one that is down for a while and will come back, and if it gave
+up, a neighbour that comes back would never get the value. The run must be
+stopped from outside. Lesson 7 shows how.
 
 ## Exercises
 
