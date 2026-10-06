@@ -231,5 +231,5 @@ shows how to bound a run.
    its neighbours, and a neighbour that has the value sends it. When does N3
    deliver now, in the second run?
 
-Next: 7. Never stopping — a node that never comes back, and how to bound a
-run.
+Next: [7. Never stopping](07-never-stopping.md) — a node that never comes
+back, and how to bound a run.
