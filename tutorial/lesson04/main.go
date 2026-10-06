@@ -90,6 +90,17 @@ func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
 	return out
 }
 
+// down returns the nodes that are crashed at the end of the run.
+func down(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
+	var out []core.NodeID
+	for _, id := range ids {
+		if sim.IsCrashed(id) {
+			out = append(out, id)
+		}
+	}
+	return out
+}
+
 func main() {
 	// One crash at the wrong time: N2 is down from t=1 to t=10, while the
 	// value goes by.
@@ -101,6 +112,7 @@ func main() {
 	sim := core.New(cfg)
 	sim.Run()
 	fmt.Println("missing:", missing(sim, ids))
+	fmt.Println("down at the end:", down(sim, ids))
 
 	// Losses: how many runs out of 100 leave some node without the value?
 	fmt.Println()
@@ -122,4 +134,25 @@ func main() {
 		}
 		fmt.Printf("%-4s: %3d runs out of 100 leave some node without the value\n", net.name, failed)
 	}
+
+	// Failures at random: a quarter of the nodes of a ring crash, and
+	// recover, at times drawn from the seed.
+	fmt.Println()
+	cfg = config(ids, topology.Ring(ids), 1)
+	cfg.LogOutput = io.Discard
+	cfg.Failures = &core.FailureConfig{
+		NodeFailureRate:    0.25, // a quarter of the nodes crash, once
+		FirstFailureAfter:  1,    // at a time between 1+1 and 1+10
+		FailureDurationMin: 5,    // and stay down between 5
+		FailureDurationMax: 20,   // and 20 time units
+	}
+	sim = core.New(cfg)
+	sim.Run()
+	for _, r := range sim.Logger().Records() {
+		if r.Kind == core.KindNodeCrash || r.Kind == core.KindNodeRecover {
+			fmt.Printf("t=%-3d %-12v %s\n", r.Time, r.Kind, r.Node)
+		}
+	}
+	fmt.Println("missing:", missing(sim, ids))
+	fmt.Println("down at the end:", down(sim, ids))
 }

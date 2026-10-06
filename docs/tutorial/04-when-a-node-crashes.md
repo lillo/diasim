@@ -1,14 +1,15 @@
 # 4. When a node crashes
 
 So far flooding has run under strong assumptions: no node crashes, no
-message is lost. Real networks break both. In this lesson you learn how
-DIASIM simulates crashes and message losses, and you use them to find where
-flooding fails. The problem is not to fix the algorithm yet (that is
-lesson 5), but to understand *which* failures break it, and why.
+message is lost. Neither holds in a real network. In this lesson you learn
+how DIASIM simulates crashes and message losses, and you use them to find
+where flooding fails: here you understand *how* each failure breaks the
+algorithm, and in the next lesson you fix it.
 
 The code is in [`tutorial/lesson04/`](../../tutorial/lesson04): `main.go`
-is the flooding of lesson 3, run on a line with one crash and then on
-networks that lose messages; `main_test.go` turns what we find into tests.
+is the flooding of lesson 3, run on a line with one crash, then on
+networks that lose messages, and finally on a ring with crashes drawn at
+random; `main_test.go` turns what we find into tests.
 
 ## How a node fails
 
@@ -30,7 +31,8 @@ to some neighbours and not to the others.
 
 ## Crashing a node
 
-Two fields of `SimConfig` schedule crashes and recoveries at given times:
+Two fields of `SimConfig` schedule crashes and recoveries at given times of
+the simulation:
 
 ```go
 cfg := config(ids, topology.Line(ids), 1)
@@ -39,13 +41,22 @@ cfg.ScheduledCrashes = map[core.NodeID]int64{"N2": 1}
 cfg.ScheduledRecoveries = map[core.NodeID]int64{"N2": 10}
 ```
 
-- `ScheduledCrashes` maps a node to the time it crashes: here N2 at t=1.
-- `ScheduledRecoveries` maps a node to the time it recovers: here N2 at
-  t=10. A node with a crash and no recovery stays down for good.
-- `FixedDelay{Min: 1, Max: 1}` replaces the random delays: every message
-  takes exactly 1 time unit. With fixed delays the run is easy to follow,
-  and the time at which the value reaches each node is known in advance:
-  on the line N0–N1–N2–N3–N4–N5, node Ni gets it at t=i.
+- `ScheduledCrashes` is a map from a node to the time it crashes: here N2
+  at t=1.
+- `ScheduledRecoveries` is a map from a node to the time it recovers: here
+  N2 at t=10. A node with a crash and no recovery stays down for good.
+
+Since they are maps, each node has at most one entry in each: with these
+fields a node crashes at most once, and recovers at most once. That is
+enough for this tutorial; a node that crashes and recovers several times
+cannot be described this way.
+
+The other change has nothing to do with crashes, and is only for
+convenience: `FixedDelay{Min: 1, Max: 1}` replaces the random delays, and
+every message takes exactly 1 time unit. With fixed delays the run is easy
+to follow, and the time at which the value reaches each node is known in
+advance: on the line N0–N1–N2–N3–N4–N5, node Ni gets it at t=i. Crashes
+work in the same way with random delays.
 
 `config` is the helper of lesson 3, and here it prints the trace at level
 `INFO`, as in lesson 2.
@@ -70,6 +81,7 @@ t=10   INFO  NODE_RECOVER   N2         node recovered
 t=10   INFO  NODE_START     N2         node initialised
 t=10   INFO  SIM_END        SIMULATOR  steps=10
 missing: [N2 N3 N4 N5]
+down at the end: []
 ```
 
 Three new kinds of record appear, two of them at level `WARN`, the level of
@@ -88,8 +100,8 @@ that nobody will send again: N1 forwarded it once, and naive flooding never
 sends twice on the same link. N3, N4 and N5 depend on N2, and they never
 get it either. The run ends at t=10, when no event is left.
 
-The last line comes from a small helper in `main.go`, which lists the nodes
-that delivered nothing:
+The last two lines come from two small helpers in `main.go`. The first,
+`missing`, lists the nodes that delivered nothing:
 
 ```go
 func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
@@ -103,22 +115,32 @@ func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
 }
 ```
 
+The second, `down`, lists the nodes that are crashed at the end of the run.
+It is the same loop, with `sim.IsCrashed(id)`, which reports whether node
+`id` is crashed now, in place of the outputs. Here it prints an empty list:
+N2 recovered at t=10, and no node is down at the end.
+
 ## What should the algorithm guarantee?
 
-With crashes, the specification of lesson 3 has to be restated: a node that
-crashes for good cannot deliver anything, and no algorithm can be blamed for
-it. The usual statement asks the guarantee of the nodes that are up at the
-end:
+The validity of lesson 3 asks *every* node to deliver the value. With
+crashes, no algorithm can guarantee that: a node that crashes before the
+value reaches it, and never recovers, cannot deliver anything, whatever the
+other nodes do. Likewise, if the crashed nodes cut the network in two, the
+value cannot reach the other side. The property must therefore be weakened,
+and it asks only for what an algorithm can achieve — the guarantee is given
+to the nodes that are up at the end of the run:
 
-- **validity**: if the nodes that are up at the end form a connected
-  network, each of them delivers the initiator's value.
+- **validity under crashes**: if the nodes that are up at the end form a
+  connected network, each of them delivers the initiator's value.
 
-In our run every node is up at the end, the line is connected, and four
-nodes out of six have no value: naive flooding does not satisfy this
-property. The simulator says which nodes are up: `sim.IsCrashed(id)`
-reports whether a node is crashed now, and `sim.IsCorrect(id)` whether it
-is up and not Byzantine (lesson 8) — the nodes the specification speaks
-of.
+Our run satisfies the hypothesis: `down at the end: []` says that every node
+is up at the end, and a line of six nodes all up is connected. Yet
+`missing: [N2 N3 N4 N5]` says that four of them have no value. The run is a
+counterexample: naive flooding does not satisfy validity under crashes.
+
+In tests, `sim.IsCorrect(id)` is the usual way to select the nodes the
+specification speaks of: it reports whether a node is up and is not
+Byzantine (lesson 8).
 
 Note *when* N2 crashed. The same crash at t=3, after N2 has received and
 forwarded the value, harms nobody: N2 restarts without the value in
@@ -165,22 +187,61 @@ losses, with which confidence, you need an experiment campaign (lesson 11).
 
 ## Failures at random
 
-Scheduled crashes are for targeted runs. To draw crashes at random — in
-tests over many seeds, and in campaigns — `SimConfig.Failures` takes a
-`core.FailureConfig`:
+With `ScheduledCrashes` you choose which node crashes and when: it is the
+tool for targeted runs, where you build on purpose the case you want to
+see. But you do not always know in advance which crash is the dangerous
+one. To explore many cases, as the random delays of lesson 3 explore many
+orders, DIASIM can also *draw* the crashes at random. This is done by
+`SimConfig.Failures`, which takes a `core.FailureConfig`. The third part of
+`main` uses it on a ring of 12 nodes:
 
 ```go
 cfg.Failures = &core.FailureConfig{
-	NodeFailureRate:    0.2, // 20% of the nodes crash, once
-	FailureDurationMin: 5,   // and stay down between 5
-	FailureDurationMax: 20,  // and 20 time units
-	FirstFailureAfter:  1,
+	NodeFailureRate:    0.25, // a quarter of the nodes crash, once
+	FirstFailureAfter:  1,    // at a time between 1+1 and 1+10
+	FailureDurationMin: 5,    // and stay down between 5
+	FailureDurationMax: 20,   // and 20 time units
 }
 ```
 
-The crashed nodes, the times and the durations are drawn from the seed.
-`LinkFailureRate` does the same for links: a failed link loses every message
-until it recovers.
+At the start of the run, the simulator draws:
+
+- **which nodes crash**: a fraction `NodeFailureRate` of the nodes, rounded
+  down — here 3 nodes out of 12, chosen at random;
+- **when each crashes**: at `FirstFailureAfter` plus a random number
+  between 1 and 10 — here between t=2 and t=11;
+- **for how long**: a random duration between `FailureDurationMin` and
+  `FailureDurationMax` — here between 5 and 20 time units, after which the
+  node recovers with a clean restart.
+
+Each of these nodes crashes once, and always recovers. Every draw comes from
+the seed: the same seed gives the same crashes, and another seed other
+crashes. With seed 1 the run prints the crashes and the recoveries (the
+`NODE_CRASH` and `NODE_RECOVER` records of the trace) and the two helpers:
+
+```
+t=6   NODE_CRASH   N9
+t=8   NODE_CRASH   N10
+t=10  NODE_CRASH   N5
+t=13  NODE_RECOVER N9
+t=17  NODE_RECOVER N5
+t=22  NODE_RECOVER N10
+missing: [N5 N6 N7 N8 N9]
+down at the end: []
+```
+
+On the ring, the value leaves N0 in both directions. Going down, N11 and
+N10 get it, but N10 forwards it to N9 while N9 is down (from t=6 to t=13).
+Going up, N1 to N4 get it, but N4 forwards it to N5 while N5 is down (from
+t=10 to t=17). The two crashes stop the value in both directions, and the
+five nodes between them never get it, although every node is up at the end.
+One crash would not have been enough on a ring: the value would have gone
+round the other way.
+
+`LinkFailureRate` works in the same way for the links: a fraction of the
+links fail, each once, at a random time and for a random duration, and a
+message sent on a failed link is lost (`MSG_DROP` with `reason=link
+failed`).
 
 ## Tests of a limit
 
