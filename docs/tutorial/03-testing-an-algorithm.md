@@ -225,10 +225,19 @@ A view of a node that does not exist is empty, and `Get` on it returns the
 zero value: `Received(sim, "N9")` on six nodes is `false`, not an error.
 `view.Exists()` tells the two cases apart.
 
-An oracle is an ordinary Go function: DIASIM imposes no interface. By
-convention, the examples in [`examples/`](../../examples) take the simulator
-and a node, or the list of nodes, return a plain value, and are defined in
-the algorithm's package, at the end of the file.
+An oracle is an ordinary Go function: DIASIM imposes no interface. It is
+defined next to the algorithm, in the same package, because it reads the
+algorithm's state variables, and those are private to the package: in Go a
+name that starts with a lowercase letter, like `received`, is visible only
+inside its package. The oracle, `Received`, starts with a capital letter and
+is exported: code in other packages, such as an experiment, cannot read
+`received`, but can call `Received`. The variables stay private, and the
+package decides what of its state can be observed from outside.
+
+By convention, the oracles of the examples in
+[`examples/`](../../examples) take the simulator and a node, or the list of
+nodes, return a plain value, and are at the end of the file, after the
+handlers.
 
 The second test checks that the oracle and the outputs tell the same story:
 a node has received the value exactly when it delivered it once.
