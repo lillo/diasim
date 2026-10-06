@@ -130,8 +130,7 @@ func TestEvenClusterSplit(t *testing.T) {
 func TestRestartKeepsStableState(t *testing.T) {
 	cfg := config(3, &raft.Algorithm{})
 	cfg.Delay = linkDelays{slow: map[core.NodeID]bool{"N2": true}, delay: 10000}
-	cfg.ScheduledCrashes = map[core.NodeID]int64{"N0": 60, "N1": 61}
-	cfg.ScheduledRecoveries = map[core.NodeID]int64{"N1": 62}
+	cfg.Failures = core.Schedule{{Node: "N0", At: 60}, {Node: "N1", At: 61, Until: 62}}
 	sim := run(cfg)
 	checkSafety(t, sim, cfg.Nodes)
 	if len(raft.Committed(sim, "N1")) == 0 {
@@ -147,8 +146,7 @@ func TestNoOpCommitsEarlierTerms(t *testing.T) {
 	for crash := int64(20); crash < 80; crash += 3 {
 		c := cfg
 		c.Algorithm = &raft.Algorithm{Cluster: cfg.Nodes, Initiator: "N2", Values: values}
-		c.ScheduledCrashes = map[core.NodeID]int64{"N0": crash}
-		c.ScheduledRecoveries = map[core.NodeID]int64{"N0": crash + 80}
+		c.Failures = core.Schedule{{Node: "N0", At: crash, Until: crash + 80}}
 		c.StopWhen = raft.Done(c.Nodes, values)
 		sim := run(c)
 		checkSafety(t, sim, c.Nodes)
@@ -162,8 +160,7 @@ func TestNoOpCommitsEarlierTerms(t *testing.T) {
 // recovers: servers never stop their timers.
 func TestLateRecoveryCatchesUp(t *testing.T) {
 	cfg := config(3, &raft.Algorithm{})
-	cfg.ScheduledCrashes = map[core.NodeID]int64{"N2": 5}
-	cfg.ScheduledRecoveries = map[core.NodeID]int64{"N2": 400}
+	cfg.Failures = core.Schedule{{Node: "N2", At: 5, Until: 400}}
 	sim := run(cfg)
 	checkSafety(t, sim, cfg.Nodes)
 	if fmt.Sprint(raft.Committed(sim, "N2")) != fmt.Sprint(raft.Committed(sim, "N0")) || len(raft.Committed(sim, "N2")) != 3 {
@@ -202,11 +199,11 @@ func TestLivenessWithMinorityCrashed(t *testing.T) {
 			cfg := config(n, &raft.Algorithm{Initiator: "N0"})
 			cfg.Seed = seed
 			cfg.Delay = &core.SeededDelay{Min: 1, Max: 10}
-			crashes := map[core.NodeID]int64{}
+			crashes := core.Schedule{}
 			for _, id := range cfg.Nodes[n-(n-1)/2:] { // a minority, never the client
-				crashes[id] = 1 + seed%30
+				crashes = append(crashes, core.Outage{Node: id, At: 1 + seed%30})
 			}
-			cfg.ScheduledCrashes = crashes
+			cfg.Failures = crashes
 			cfg.StopWhen = raft.Done(cfg.Nodes, values)
 			sim := run(cfg)
 			checkSafety(t, sim, cfg.Nodes)

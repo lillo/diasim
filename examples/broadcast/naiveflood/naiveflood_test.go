@@ -71,8 +71,7 @@ func TestNoRecoveryOfMissedValue(t *testing.T) {
 	ids := core.IDs("N", 6)
 	cfg := config(ids, topology.Line(ids))
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
-	cfg.ScheduledCrashes = map[core.NodeID]int64{"N2": 1}
-	cfg.ScheduledRecoveries = map[core.NodeID]int64{"N2": 10}
+	cfg.Failures = core.Schedule{{Node: "N2", At: 1, Until: 10}}
 	sim := run(cfg)
 	for _, id := range ids[2:] {
 		if naiveflood.Received(sim, id) {
@@ -86,8 +85,7 @@ func TestNoDuplicateAfterRestart(t *testing.T) {
 	ids := core.IDs("N", 6)
 	cfg := config(ids, topology.Ring(ids))
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
-	cfg.ScheduledCrashes = map[core.NodeID]int64{"N0": 5, "N1": 5}
-	cfg.ScheduledRecoveries = map[core.NodeID]int64{"N0": 8, "N1": 8}
+	cfg.Failures = core.Schedule{{Node: "N0", At: 5, Until: 8}, {Node: "N1", At: 5, Until: 8}}
 	sim := run(cfg)
 	for _, id := range ids {
 		if vs := outputs.Deliver.Values(sim, id); len(vs) != 1 {

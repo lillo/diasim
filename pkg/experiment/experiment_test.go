@@ -22,10 +22,10 @@ func scenario(n, f int) core.SimConfig {
 	ids := core.IDs("N", n)
 	return core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm:        &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
-		Delay:            &core.SeededDelay{Min: 1, Max: 6},
-		ScheduledCrashes: faults.Crash(faults.Net{IDs: ids}.Last(f), 1).Crashes,
-		MaxTime:          500,
+		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
+		Delay:     &core.SeededDelay{Min: 1, Max: 6},
+		Failures:  faults.Crash(faults.Net{IDs: ids}.Last(f), 1).Failures,
+		MaxTime:   500,
 	}
 }
 

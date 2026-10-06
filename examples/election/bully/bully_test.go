@@ -57,11 +57,11 @@ func TestCrashedHighestReplaced(t *testing.T) {
 		for seed := int64(1); seed <= 20; seed++ {
 			cfg := config(6)
 			cfg.Seed = seed
-			crashes := map[core.NodeID]int64{}
+			crashes := core.Schedule{}
 			for _, id := range cfg.Nodes[6-k:] {
-				crashes[id] = 1
+				crashes = append(crashes, core.Outage{Node: id, At: 1})
 			}
-			cfg.ScheduledCrashes = crashes
+			cfg.Failures = crashes
 			checkElected(t, run(cfg), cfg.Nodes, "top crashed at start")
 		}
 	}
@@ -73,7 +73,7 @@ func TestLeaderCrashDetected(t *testing.T) {
 	for seed := int64(1); seed <= 20; seed++ {
 		cfg := config(5)
 		cfg.Seed = seed
-		cfg.ScheduledCrashes = map[core.NodeID]int64{"N4": 300}
+		cfg.Failures = core.Schedule{{Node: "N4", At: 300}}
 		sim := run(cfg)
 		checkElected(t, sim, cfg.Nodes, "leader crashed at 300")
 		if bully.Leader(sim, "N0") != "N3" {
@@ -87,14 +87,12 @@ func TestRecoveries(t *testing.T) {
 		// The highest process recovers and takes over.
 		cfg := config(5)
 		cfg.Seed = seed
-		cfg.ScheduledCrashes = map[core.NodeID]int64{"N4": 1}
-		cfg.ScheduledRecoveries = map[core.NodeID]int64{"N4": 300}
+		cfg.Failures = core.Schedule{{Node: "N4", At: 1, Until: 300}}
 		checkElected(t, run(cfg), cfg.Nodes, "highest recovers")
 		// A middle process recovers and learns the leader.
 		cfg = config(5)
 		cfg.Seed = seed
-		cfg.ScheduledCrashes = map[core.NodeID]int64{"N2": 200}
-		cfg.ScheduledRecoveries = map[core.NodeID]int64{"N2": 300}
+		cfg.Failures = core.Schedule{{Node: "N2", At: 200, Until: 300}}
 		checkElected(t, run(cfg), cfg.Nodes, "middle recovers")
 	}
 }

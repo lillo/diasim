@@ -21,24 +21,6 @@ const (
 	ModeParallel ExecutionMode = "parallel"
 )
 
-// FailureConfig draws crashes and link failures at random, from the run's
-// failure stream. Each failure starts at FirstFailureAfter plus a random
-// 1..10 and lasts a random duration in [FailureDurationMin,
-// FailureDurationMax], after which the node recovers (a clean restart) or
-// the link works again.
-type FailureConfig struct {
-	// NodeFailureRate is the fraction of the nodes that crash (once).
-	NodeFailureRate float64
-	// LinkFailureRate is the fraction of the directed links that fail
-	// (once).
-	LinkFailureRate float64
-	// FailureDurationMin and FailureDurationMax bound how long a failure
-	// lasts (at least 1).
-	FailureDurationMin, FailureDurationMax int64
-	// FirstFailureAfter is the earliest time of a failure (at least 1).
-	FirstFailureAfter int64
-}
-
 // SimConfig is the configuration of a run. Only Nodes, Topology and
 // Algorithm are required; the zero value of every other field is a sensible
 // default (unit delays, no failures, no adversary, no horizon).
@@ -59,17 +41,13 @@ type SimConfig struct {
 	Seed int64
 	// Replication is the independent repetition of the scenario.
 	Replication int
-	// Failures, if set, draws crashes and link failures at random.
-	Failures *FailureConfig
+	// Failures, if set, is the failure model: which nodes crash and which
+	// links fail, when, and for how long — a Schedule of outages, or a
+	// random model such as FailureConfig.
+	Failures FailureModel
 	// Byzantine, if set, chooses the Byzantine nodes and the adversary that
 	// runs them.
 	Byzantine *ByzantineConfig
-	// ScheduledCrashes maps node IDs to the logical time at which they
-	// permanently crash. Used for deterministic failure injection in benchmarks.
-	ScheduledCrashes map[NodeID]int64
-	// ScheduledRecoveries maps node IDs to the logical time at which they
-	// recover from a crash. Used with ScheduledCrashes for temporary failures.
-	ScheduledRecoveries map[NodeID]int64
 	// LogLevel and LogOutput: the trace records at or above LogLevel are
 	// printed as text to LogOutput (os.Stdout if nil; io.Discard for none).
 	LogLevel Level
@@ -99,8 +77,8 @@ type SimConfig struct {
 	Loss LossModel
 	// Replay, if set, takes the simulator's decisions from a recorded run
 	// (DecisionsFrom): the delay of every message, the failure schedule and
-	// the Byzantine nodes. Failures, ScheduledCrashes, ScheduledRecoveries
-	// and the choice of Byzantine nodes in the configuration are ignored.
+	// the Byzantine nodes. Failures and the choice of Byzantine nodes in the
+	// configuration are ignored.
 	Replay *Decisions
 	// BatchSize is the number of simultaneous events of the sequential
 	// engine computed together before their effects are committed (default
@@ -211,12 +189,11 @@ func New(cfg SimConfig) *Simulator {
 		s.replaySchedule(cfg.Replay)
 	} else {
 		if cfg.Failures != nil {
-			s.scheduleProbabilisticFailures(cfg.Failures)
+			s.scheduleOutages(cfg.Failures)
 		}
 		if cfg.Byzantine != nil {
 			s.markByzantineNodes(cfg.Byzantine)
 		}
-		s.scheduleFailures(cfg)
 	}
 
 	for _, m := range cfg.Marks {
@@ -224,18 +201,6 @@ func New(cfg SimConfig) *Simulator {
 	}
 
 	return s
-}
-
-// scheduleFailures queues the crashes and recoveries of the configuration,
-// in node-ID order: iterating the maps directly would make the sequence
-// numbers of simultaneous events depend on Go's randomized map iteration.
-func (s *Simulator) scheduleFailures(cfg SimConfig) {
-	for _, id := range sortedNodeIDs(cfg.ScheduledCrashes) {
-		s.scheduleFailure(&event{Time: cfg.ScheduledCrashes[id], Type: evCrash, NodeID: id})
-	}
-	for _, id := range sortedNodeIDs(cfg.ScheduledRecoveries) {
-		s.scheduleFailure(&event{Time: cfg.ScheduledRecoveries[id], Type: evNodeRecover, NodeID: id})
-	}
 }
 
 // scheduleFailure queues a failure or recovery and records it in the trace,
@@ -309,83 +274,9 @@ func (s *Simulator) shouldStop() string {
 	return ""
 }
 
-func sortedNodeIDs(m map[NodeID]int64) []NodeID {
-	ids := make([]NodeID, 0, len(m))
-	for id := range m {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-	return ids
-}
-
 // Logger returns the run's trace: Records (typed) and Entries (text), unless
 // SimConfig.DiscardTrace.
 func (s *Simulator) Logger() *Logger { return s.log }
-
-func (s *Simulator) scheduleProbabilisticFailures(fc *FailureConfig) {
-	rng := s.rs.rand(streamFailures, "")
-	firstAt := fc.FirstFailureAfter
-	if firstAt < 1 {
-		firstAt = 1
-	}
-	durMin := fc.FailureDurationMin
-	if durMin < 1 {
-		durMin = 1
-	}
-	durMax := fc.FailureDurationMax
-	if durMax < durMin {
-		durMax = durMin
-	}
-
-	randDuration := func() int64 {
-		if durMax == durMin {
-			return durMin
-		}
-		return durMin + rng.Int63n(durMax-durMin+1)
-	}
-
-	if fc.NodeFailureRate > 0 {
-		ids := make([]NodeID, len(s.cfg.Nodes))
-		copy(ids, s.cfg.Nodes)
-		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
-		rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
-
-		count := int(float64(len(ids)) * fc.NodeFailureRate)
-		for i := 0; i < count; i++ {
-			id := ids[i]
-			crashAt := firstAt + rng.Int63n(10) + 1
-			recoverAt := crashAt + randDuration()
-			s.scheduleFailure(&event{Time: crashAt, Type: evCrash, NodeID: id})
-			s.scheduleFailure(&event{Time: recoverAt, Type: evNodeRecover, NodeID: id})
-		}
-	}
-
-	if fc.LinkFailureRate > 0 {
-		type edge struct{ from, to NodeID }
-		var edges []edge
-		for _, from := range s.cfg.Nodes {
-			for _, to := range s.cfg.Topology.Neighbors(from) {
-				edges = append(edges, edge{from, to})
-			}
-		}
-		sort.Slice(edges, func(i, j int) bool {
-			if edges[i].from != edges[j].from {
-				return edges[i].from < edges[j].from
-			}
-			return edges[i].to < edges[j].to
-		})
-		rng.Shuffle(len(edges), func(i, j int) { edges[i], edges[j] = edges[j], edges[i] })
-
-		count := int(float64(len(edges)) * fc.LinkFailureRate)
-		for i := 0; i < count; i++ {
-			e := edges[i]
-			failAt := firstAt + rng.Int63n(10) + 1
-			recoverAt := failAt + randDuration()
-			s.scheduleFailure(&event{Time: failAt, Type: evLinkFail, LinkFrom: e.from, LinkTo: e.to})
-			s.scheduleFailure(&event{Time: recoverAt, Type: evLinkRecover, LinkFrom: e.from, LinkTo: e.to})
-		}
-	}
-}
 
 func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 	rng := s.rs.rand(streamByzantine, "")

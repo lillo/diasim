@@ -46,7 +46,7 @@ func TestBroadcastMeasures(t *testing.T) {
 	}
 	// N2 crashes at 3: N3 never gets the value.
 	sim = run(core.SimConfig{Nodes: ids, Topology: line, Delay: &core.FixedDelay{Min: 2, Max: 2},
-		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"}, ScheduledCrashes: map[core.NodeID]int64{"N2": 3}})
+		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"}, Failures: core.Schedule{{Node: "N2", At: 3}}})
 	if got := metrics.ValidityRate(sim, ids, "v"); got != 2.0/3 {
 		t.Errorf("validity rate with a crash %v, want 2/3", got)
 	}

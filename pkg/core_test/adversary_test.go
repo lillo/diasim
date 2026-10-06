@@ -107,8 +107,7 @@ func TestPuppets(t *testing.T) {
 		}
 	}}
 	sim := advRun(t, adv, nodeIDs("B"), core.ThreatModel{}, core.Budget{}, greeter(j), func(c *core.SimConfig) {
-		c.ScheduledCrashes = map[core.NodeID]int64{"B": 5}
-		c.ScheduledRecoveries = map[core.NodeID]int64{"B": 9}
+		c.Failures = core.Schedule{{Node: "B", At: 5, Until: 9}}
 	})
 	expect(t, "C hears", j.get("C"), []string{"2:A:hi from A", "2:B:lie", "2:D:hi from D", "11:B:lie"})
 	expect(t, "A hears", j.get("A")[0], "2:B:hi from B")

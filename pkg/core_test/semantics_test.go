@@ -53,22 +53,19 @@ func TestScheduledEventsDeterministicOrder(t *testing.T) {
 		names[i] = fmt.Sprintf("N%02d", i)
 	}
 	ids := nodeIDs(names...)
-	crashes := map[core.NodeID]int64{}
-	recoveries := map[core.NodeID]int64{}
+	outages := core.Schedule{}
 	for _, id := range ids {
-		crashes[id] = 5
-		recoveries[id] = 10
+		outages = append(outages, core.Outage{Node: id, At: 5, Until: 10})
 	}
 
 	run := func() []string {
 		sim := core.New(core.SimConfig{
-			Nodes:               ids,
-			Topology:            topology.FullMesh(ids),
-			Algorithm:           idleAlgo{},
-			Seed:                1,
-			LogOutput:           io.Discard,
-			ScheduledCrashes:    crashes,
-			ScheduledRecoveries: recoveries,
+			Nodes:     ids,
+			Topology:  topology.FullMesh(ids),
+			Algorithm: idleAlgo{},
+			Seed:      1,
+			LogOutput: io.Discard,
+			Failures:  outages,
 		})
 		sim.Run()
 		return logSignature(sim.Logger().Entries())
@@ -156,14 +153,14 @@ func TestCrashedNodeRunsNoHandlers(t *testing.T) {
 			ids := nodeIDs("A", "B")
 			rec := newHandlerRecorder()
 			sim := core.New(core.SimConfig{
-				Nodes:            ids,
-				Topology:         topology.FullMesh(ids),
-				Algorithm:        &lateSender{sender: "A", rec: rec},
-				Delay:            &core.FixedDelay{Min: 5, Max: 5},
-				Seed:             1,
-				LogOutput:        io.Discard,
-				ScheduledCrashes: map[core.NodeID]int64{"B": 2},
-				Mode:             mode,
+				Nodes:     ids,
+				Topology:  topology.FullMesh(ids),
+				Algorithm: &lateSender{sender: "A", rec: rec},
+				Delay:     &core.FixedDelay{Min: 5, Max: 5},
+				Seed:      1,
+				LogOutput: io.Discard,
+				Failures:  core.Schedule{{Node: "B", At: 2}},
+				Mode:      mode,
 			})
 			sim.Run()
 
@@ -212,14 +209,13 @@ func TestStaleTimersDiscardedAfterRecovery(t *testing.T) {
 			ids := nodeIDs("X", "Y")
 			rec := newHandlerRecorder()
 			sim := core.New(core.SimConfig{
-				Nodes:               ids,
-				Topology:            topology.FullMesh(ids),
-				Algorithm:           &limitedTicker{period: 10, limit: 3, rec: rec},
-				Seed:                1,
-				LogOutput:           io.Discard,
-				ScheduledCrashes:    map[core.NodeID]int64{"X": 3},
-				ScheduledRecoveries: map[core.NodeID]int64{"X": 5},
-				Mode:                mode,
+				Nodes:     ids,
+				Topology:  topology.FullMesh(ids),
+				Algorithm: &limitedTicker{period: 10, limit: 3, rec: rec},
+				Seed:      1,
+				LogOutput: io.Discard,
+				Failures:  core.Schedule{{Node: "X", At: 3, Until: 5}},
+				Mode:      mode,
 			})
 			sim.Run()
 
@@ -596,7 +592,7 @@ func TestCanonicalOrder(t *testing.T) {
 				Algorithm: &lateSender{sender: "A", rec: rec},
 				Delay:     &core.FixedDelay{Min: 3, Max: 3},
 				LogOutput: io.Discard, Mode: mode,
-				ScheduledCrashes: map[core.NodeID]int64{"B": 3},
+				Failures: core.Schedule{{Node: "B", At: 3}},
 			})
 			sim.Run()
 			if got := rec.get("B"); len(got) != 1 || got[0] != "start" {

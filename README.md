@@ -260,9 +260,8 @@ Everything is set through `SimConfig`:
 | `Delay` | message-delay model (see below); defaults to `FixedDelay{1,1}` |
 | `Seed` | identifies the scenario; every random choice of the run derives from it |
 | `Replication` | the independent repetition of the scenario: keep `Seed`, vary this |
-| `Failures` | probabilistic crash/link-failure schedule (optional) |
+| `Failures` | the failure model: a `core.Schedule` of outages, or a random model such as `core.FailureConfig` (optional) |
 | `Byzantine` | Byzantine node set + adversary (optional) |
-| `ScheduledCrashes` / `ScheduledRecoveries` | deterministic per-node crash/recovery times |
 | `Mode` | `ModeSequential` (default) or `ModeParallel` |
 | `BatchSize` | events computed together per timestamp (sequential engine) |
 | `MaxTime` | horizon: events after this logical time are not processed (both engines) |
@@ -328,10 +327,11 @@ algorithm runs unchanged with or without them. Three classes:
   with a shared memory, so a coalition coordinates; see below.
 - **Lossy links.** `SimConfig.Loss` (e.g. `network.Bernoulli{P: 0.1}`).
 
-Failures can be scheduled deterministically (`ScheduledCrashes` /
-`ScheduledRecoveries`, `Byzantine.FixedByzantineNodes`) or probabilistically
-(`FailureConfig`, `Byzantine.ByzantineNodeRate`); the seeded RNG keeps even the
-probabilistic schedules reproducible.
+Failures can be scheduled deterministically (a `core.Schedule` of outages,
+each a node or a link down from `At` to `Until`, as many per node as needed;
+`Byzantine.FixedByzantineNodes`) or probabilistically (`FailureConfig`,
+`Byzantine.ByzantineNodeRate`); the seeded RNG keeps even the probabilistic
+schedules reproducible.
 
 ## Adversaries
 

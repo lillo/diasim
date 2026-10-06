@@ -510,8 +510,7 @@ func TestNoDuplicateAfterRestart(t *testing.T) {
 		Nodes: ids, Topology: topology.Ring(ids),
 		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "v"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, LogOutput: io.Discard, MaxTime: 200,
-		ScheduledCrashes:    map[core.NodeID]int64{"N0": 10, "N2": 10},
-		ScheduledRecoveries: map[core.NodeID]int64{"N0": 20, "N2": 20},
+		Failures: core.Schedule{{Node: "N0", At: 10, Until: 20}, {Node: "N2", At: 10, Until: 20}},
 	})
 	sim.Run()
 	for _, id := range ids {

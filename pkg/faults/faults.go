@@ -15,8 +15,9 @@
 // The constructors:
 //
 //   - Crash, CrashRecover: scheduled crashes, for good or with a clean
-//     restart;
-//   - Random: random crashes and link failures (core.FailureConfig);
+//     restart (a core.Schedule);
+//   - Failures: any failure model, e.g. random crashes and link failures
+//     (core.FailureConfig);
 //   - Byzantine: the initial coalition and its adversary, WithBudget for an
 //     adaptive one;
 //   - Threat: what the adversary may do to the messages of correct nodes
@@ -37,18 +38,20 @@
 //		}))
 package faults
 
-import "diasim/pkg/core"
+import (
+	"math/rand"
+
+	"diasim/pkg/core"
+)
 
 // Faultload is a set of faults to inject into a run. The zero value is no
 // faults; nil fields leave the configuration as it is when applied.
 type Faultload struct {
-	Crashes    map[core.NodeID]int64 // node → crash time
-	Recoveries map[core.NodeID]int64 // node → recovery time
-	Byzantine  *core.ByzantineConfig // the initial coalition and its adversary
-	Threat     *core.ThreatModel     // what the adversary may do to correct nodes' messages
-	Loss       core.LossModel        // message losses
-	Random     *core.FailureConfig   // random crashes and link failures
-	Marks      []core.Mark           // phase markers recorded in the trace
+	Failures  core.FailureModel     // crashes and link failures
+	Byzantine *core.ByzantineConfig // the initial coalition and its adversary
+	Threat    *core.ThreatModel     // what the adversary may do to correct nodes' messages
+	Loss      core.LossModel        // message losses
+	Marks     []core.Mark           // phase markers recorded in the trace
 }
 
 // None is the empty faultload.
@@ -56,22 +59,17 @@ func None() Faultload { return Faultload{} }
 
 // Crash makes the nodes crash, for good, at time at.
 func Crash(nodes []core.NodeID, at int64) Faultload {
-	fl := Faultload{Crashes: map[core.NodeID]int64{}}
-	for _, id := range nodes {
-		fl.Crashes[id] = at
-	}
-	return fl
+	return CrashRecover(nodes, at, 0)
 }
 
 // CrashRecover makes the nodes crash at time at and recover (clean restart)
-// at time back.
+// at time back (0: never).
 func CrashRecover(nodes []core.NodeID, at, back int64) Faultload {
-	fl := Crash(nodes, at)
-	fl.Recoveries = map[core.NodeID]int64{}
+	s := core.Schedule{}
 	for _, id := range nodes {
-		fl.Recoveries[id] = back
+		s = append(s, core.Outage{Node: id, At: at, Until: back})
 	}
-	return fl
+	return Faultload{Failures: s}
 }
 
 // Byzantine makes the nodes the initial coalition of the adversary. With no
@@ -99,30 +97,22 @@ func Threat(t core.ThreatModel) Faultload { return Faultload{Threat: &t} }
 // Lossy loses messages with the given model.
 func Lossy(m core.LossModel) Faultload { return Faultload{Loss: m} }
 
-// Random injects random crashes and link failures.
-func Random(fc core.FailureConfig) Faultload { return Faultload{Random: &fc} }
+// Failures injects the crashes and link failures of a failure model, e.g.
+// a core.FailureConfig.
+func Failures(m core.FailureModel) Faultload { return Faultload{Failures: m} }
 
 // Mark adds a phase marker.
 func Mark(at int64, label string) Faultload {
 	return Faultload{Marks: []core.Mark{{Time: at, Label: label}}}
 }
 
-// Combine merges faultloads; later ones win on conflicts.
+// Combine merges faultloads: the failures of all of them happen (a node or
+// link is down whenever one of them says so), the marks of all of them are
+// recorded; for the other fields, later ones win.
 func Combine(fls ...Faultload) Faultload {
 	var out Faultload
 	for _, fl := range fls {
-		for id, t := range fl.Crashes {
-			if out.Crashes == nil {
-				out.Crashes = map[core.NodeID]int64{}
-			}
-			out.Crashes[id] = t
-		}
-		for id, t := range fl.Recoveries {
-			if out.Recoveries == nil {
-				out.Recoveries = map[core.NodeID]int64{}
-			}
-			out.Recoveries[id] = t
-		}
+		out.Failures = both(out.Failures, fl.Failures)
 		if fl.Byzantine != nil {
 			out.Byzantine = fl.Byzantine
 		}
@@ -132,23 +122,16 @@ func Combine(fls ...Faultload) Faultload {
 		if fl.Loss != nil {
 			out.Loss = fl.Loss
 		}
-		if fl.Random != nil {
-			out.Random = fl.Random
-		}
 		out.Marks = append(out.Marks, fl.Marks...)
 	}
 	return out
 }
 
 // Apply writes the faultload into a configuration: the fields it sets
-// replace those of cfg (crashes and recoveries as a whole), its marks are
-// appended.
+// replace those of cfg, its marks are appended.
 func (fl Faultload) Apply(cfg *core.SimConfig) {
-	if fl.Crashes != nil {
-		cfg.ScheduledCrashes = fl.Crashes
-	}
-	if fl.Recoveries != nil {
-		cfg.ScheduledRecoveries = fl.Recoveries
+	if fl.Failures != nil {
+		cfg.Failures = fl.Failures
 	}
 	if fl.Byzantine != nil {
 		cfg.Byzantine = fl.Byzantine
@@ -158,9 +141,6 @@ func (fl Faultload) Apply(cfg *core.SimConfig) {
 	}
 	if fl.Loss != nil {
 		cfg.Loss = fl.Loss
-	}
-	if fl.Random != nil {
-		cfg.Failures = fl.Random
 	}
 	cfg.Marks = append(cfg.Marks, fl.Marks...)
 }
@@ -205,4 +185,32 @@ func clamp(k, n int) int {
 		return n
 	}
 	return k
+}
+
+// both is the failure model with the outages of a and of b (either may be
+// nil). Two schedules make one schedule.
+func both(a, b core.FailureModel) core.FailureModel {
+	switch {
+	case a == nil:
+		return b
+	case b == nil:
+		return a
+	}
+	sa, okA := a.(core.Schedule)
+	sb, okB := b.(core.Schedule)
+	if okA && okB {
+		return append(append(core.Schedule{}, sa...), sb...)
+	}
+	return combined{a, b}
+}
+
+// combined draws the outages of each model in turn, from the same stream.
+type combined []core.FailureModel
+
+func (c combined) Outages(nodes []core.NodeID, topo core.TopologyReader, rng *rand.Rand) []core.Outage {
+	var out []core.Outage
+	for _, m := range c {
+		out = append(out, m.Outages(nodes, topo, rng)...)
+	}
+	return out
 }

@@ -17,8 +17,7 @@ func crashRun(crash, recover int64) (*core.Simulator, []core.NodeID) {
 	cfg := config(ids, topology.Line(ids), 1)
 	cfg.LogOutput = io.Discard
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
-	cfg.ScheduledCrashes = map[core.NodeID]int64{"N2": crash}
-	cfg.ScheduledRecoveries = map[core.NodeID]int64{"N2": recover}
+	cfg.Failures = core.Schedule{{Node: "N2", At: crash, Until: recover}}
 	sim := core.New(cfg)
 	sim.Run()
 	return sim, ids

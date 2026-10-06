@@ -27,8 +27,7 @@ func TestCrashAtTheWrongTime(t *testing.T) {
 	cfg := config(ids, topology.Line(ids), 1)
 	cfg.LogOutput = io.Discard
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
-	cfg.ScheduledCrashes = map[core.NodeID]int64{"N2": 1}
-	cfg.ScheduledRecoveries = map[core.NodeID]int64{"N2": 10}
+	cfg.Failures = core.Schedule{{Node: "N2", At: 1, Until: 10}}
 	sim := core.New(cfg)
 	sim.Run()
 	if got := missing(sim, ids); len(got) > 0 {

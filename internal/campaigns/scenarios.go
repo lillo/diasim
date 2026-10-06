@@ -18,6 +18,7 @@ import (
 	"diasim/examples/election/bully"
 	"diasim/pkg/adversary"
 	"diasim/pkg/core"
+	"diasim/pkg/faults"
 	"diasim/pkg/topology"
 )
 
@@ -85,16 +86,10 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	faulty := faultyFollowers(ids, f)
 	switch failure {
 	case "crash_temporary": // f nodes crash at t=1 and recover at t=15
-		cfg.ScheduledCrashes, cfg.ScheduledRecoveries = map[core.NodeID]int64{}, map[core.NodeID]int64{}
-		for _, id := range faulty {
-			cfg.ScheduledCrashes[id], cfg.ScheduledRecoveries[id] = 1, 15
-		}
+		faults.CrashRecover(faulty, 1, 15).Apply(&cfg)
 		return cfg // runs to completion
 	case "crash_permanent": // f nodes crash at t=1
-		cfg.ScheduledCrashes = map[core.NodeID]int64{}
-		for _, id := range faulty {
-			cfg.ScheduledCrashes[id] = 1
-		}
+		faults.Crash(faulty, 1).Apply(&cfg)
 	case "byz_active": // f Byzantine followers forge and flood a fake value
 		if f > 0 {
 			var forged any
@@ -181,10 +176,7 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 	faulty := faultyFollowers(ids, f)
 	switch failure {
 	case "crash_permanent": // f nodes crash at t=1
-		cfg.ScheduledCrashes = map[core.NodeID]int64{}
-		for _, id := range faulty {
-			cfg.ScheduledCrashes[id] = 1
-		}
+		faults.Crash(faulty, 1).Apply(&cfg)
 	case "byz_active": // f Byzantine followers forge and flood a message
 		if f > 0 {
 			var forged any

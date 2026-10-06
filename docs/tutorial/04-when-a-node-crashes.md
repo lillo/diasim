@@ -31,25 +31,38 @@ to some neighbours and not to the others.
 
 ## Crashing a node
 
-Two fields of `SimConfig` schedule crashes and recoveries at given times of
-the simulation:
+The failures of a run are set in the field `Failures` of `SimConfig`. To
+crash a given node at a given time, you give it a **schedule**: the list of
+the periods in which nodes are down.
 
 ```go
 cfg := config(ids, topology.Line(ids), 1)
 cfg.Delay = &core.FixedDelay{Min: 1, Max: 1} // every message takes 1
-cfg.ScheduledCrashes = map[core.NodeID]int64{"N2": 1}
-cfg.ScheduledRecoveries = map[core.NodeID]int64{"N2": 10}
+cfg.Failures = core.Schedule{
+	{Node: "N2", At: 1, Until: 10},
+}
 ```
 
-- `ScheduledCrashes` is a map from a node to the time it crashes: here N2
-  at t=1.
-- `ScheduledRecoveries` is a map from a node to the time it recovers: here
-  N2 at t=10. A node with a crash and no recovery stays down for good.
+`core.Schedule` is a list of `core.Outage`s, and each outage says that a
+node is down for a while:
 
-Since they are maps, each node has at most one entry in each: with these
-fields a node crashes at most once, and recovers at most once. That is
-enough for this tutorial; a node that crashes and recovers several times
-cannot be described this way.
+- `Node` is the node that crashes: here N2;
+- `At` is when it crashes: here t=1;
+- `Until` is when it recovers: here t=10. Without `Until` the node stays
+  down for good.
+
+A node can appear in several outages, to crash and recover several times:
+
+```go
+cfg.Failures = core.Schedule{
+	{Node: "N2", At: 1, Until: 10},  // N2 crashes at 1 and recovers at 10,
+	{Node: "N2", At: 30, Until: 40}, // and again from 30 to 40
+	{Node: "N5", At: 5},             // N5 crashes at 5, for good
+}
+```
+
+If two outages of the same node overlap, the node is down for both: from
+the start of the first to the end of the last.
 
 The other change has nothing to do with crashes, and is only for
 convenience: `FixedDelay{Min: 1, Max: 1}` replaces the random delays, and
@@ -187,12 +200,13 @@ losses, with which confidence, you need an experiment campaign (lesson 11).
 
 ## Failures at random
 
-With `ScheduledCrashes` you choose which node crashes and when: it is the
-tool for targeted runs, where you build on purpose the case you want to
+With a `Schedule` you choose which node crashes and when: it is the tool
+for targeted runs, where you build on purpose the case you want to
 see. But you do not always know in advance which crash is the dangerous
 one. To explore many cases, as the random delays of lesson 3 explore many
 orders, DIASIM can also *draw* the crashes at random. This is done by
-`SimConfig.Failures`, which takes a `core.FailureConfig`. The third part of
+giving `SimConfig.Failures` a random **failure model** instead of a
+schedule: `core.FailureConfig`. The third part of
 `main` uses it on a ring of 12 nodes:
 
 ```go
@@ -238,10 +252,12 @@ five nodes between them never get it, although every node is up at the end.
 One crash would not have been enough on a ring: the value would have gone
 round the other way.
 
-`LinkFailureRate` works in the same way for the links: a fraction of the
-links fail, each once, at a random time and for a random duration, and a
-message sent on a failed link is lost (`MSG_DROP` with `reason=link
-failed`).
+A schedule can name links too: `core.Outage{From: "N0", To: "N1", At: 3,
+Until: 8}` makes the link from N0 to N1 fail between t=3 and t=8. And
+`LinkFailureRate` draws link failures at random, as `NodeFailureRate` does
+for nodes: a fraction of the links fail, each once, at a random time and for
+a random duration. A message sent on a failed link is lost (`MSG_DROP` with
+`reason=link failed`).
 
 ## Tests of a limit
 

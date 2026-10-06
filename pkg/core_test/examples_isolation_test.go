@@ -40,8 +40,7 @@ func TestExamplesRespectPayloadIsolation(t *testing.T) {
 						CheckPayloadIsolation: true,
 					}
 					if crash {
-						cfg.ScheduledCrashes = map[core.NodeID]int64{ids[6]: 4}
-						cfg.ScheduledRecoveries = map[core.NodeID]int64{ids[6]: 30}
+						cfg.Failures = core.Schedule{{Node: ids[6], At: 4, Until: 30}}
 					}
 					sim := core.New(cfg)
 					sim.Run()

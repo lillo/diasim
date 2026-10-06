@@ -127,8 +127,7 @@ func TestRecoveryCannotEquivocate(t *testing.T) {
 		cfg := config(4, 1, "N0", "x")
 		cfg.Seed = seed
 		cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
-		cfg.ScheduledCrashes = map[core.NodeID]int64{"N3": 4}
-		cfg.ScheduledRecoveries = map[core.NodeID]int64{"N3": 5}
+		cfg.Failures = core.Schedule{{Node: "N3", At: 4, Until: 5}}
 		cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"N0"}, Adversary: twoFaced{}}
 		sim := run(cfg)
 		got := map[any]bool{}
@@ -148,8 +147,7 @@ func TestNoDeliveryAfterRestart(t *testing.T) {
 	for seed := int64(1); seed <= 30; seed++ {
 		cfg := config(10, 1, "N0", "v")
 		cfg.Seed = seed
-		cfg.ScheduledCrashes = map[core.NodeID]int64{"N5": 25}
-		cfg.ScheduledRecoveries = map[core.NodeID]int64{"N5": 26}
+		cfg.Failures = core.Schedule{{Node: "N5", At: 25, Until: 26}}
 		sim := run(cfg)
 		if vs := outputs.Deliver.Values(sim, "N5"); len(vs) > 1 || len(sim.Violations()) > 0 {
 			t.Fatalf("seed %d: N5 delivered %v, violations %v", seed, vs, sim.Violations())

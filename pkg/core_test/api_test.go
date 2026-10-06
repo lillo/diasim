@@ -118,8 +118,7 @@ func TestNow(t *testing.T) {
 			}
 			runScripted(mode, ids, algo, func(c *core.SimConfig) {
 				c.Delay = &core.FixedDelay{Min: 4, Max: 4}
-				c.ScheduledCrashes = map[core.NodeID]int64{"B": 10}
-				c.ScheduledRecoveries = map[core.NodeID]int64{"B": 12}
+				c.Failures = core.Schedule{{Node: "B", At: 10, Until: 12}}
 			})
 			expect(t, "A", j.get("A"), []string{"0:start", "7:tick"})
 			expect(t, "B", j.get("B"), []string{"0:start", "4:msg", "12:start"})
@@ -151,8 +150,7 @@ func TestVars(t *testing.T) {
 				},
 			}
 			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
-				c.ScheduledCrashes = map[core.NodeID]int64{"C": 5}
-				c.ScheduledRecoveries = map[core.NodeID]int64{"C": 6}
+				c.Failures = core.Schedule{{Node: "C", At: 5, Until: 6}}
 			})
 			expect(t, "A at start", j.get("A"), []string{`0:counter=0 has=false label=""`})
 			a := sim.Inspect("A")
@@ -348,8 +346,7 @@ func TestTimers(t *testing.T) {
 				tA.Start(n, 2)
 			},
 			tweak: func(c *core.SimConfig) {
-				c.ScheduledCrashes = map[core.NodeID]int64{"A": 3}
-				c.ScheduledRecoveries = map[core.NodeID]int64{"A": 20}
+				c.Failures = core.Schedule{{Node: "A", At: 3, Until: 20}}
 			},
 			want: []string{"22:a pendingA=false"},
 			wantLog: []string{
@@ -387,8 +384,7 @@ func TestSimulatorView(t *testing.T) {
 		t.Run(string(mode), func(t *testing.T) {
 			ids := nodeIDs("A", "B", "C", "D")
 			sim := runScripted(mode, ids, idleAlgo{}, func(c *core.SimConfig) {
-				c.ScheduledCrashes = map[core.NodeID]int64{"A": 2, "B": 2}
-				c.ScheduledRecoveries = map[core.NodeID]int64{"B": 4}
+				c.Failures = core.Schedule{{Node: "A", At: 2}, {Node: "B", At: 2, Until: 4}}
 				c.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"C"},
 					Adversary: adversary.Intercept(adversary.Silent{})}
 			})
@@ -507,8 +503,7 @@ func TestStopOnRequest(t *testing.T) {
 			}
 			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
 				c.StopOnRequest = true
-				c.ScheduledCrashes = map[core.NodeID]int64{"C": 5}
-				c.ScheduledRecoveries = map[core.NodeID]int64{"C": 7}
+				c.Failures = core.Schedule{{Node: "C", At: 5, Until: 7}}
 			})
 			recs := sim.Logger().Records()
 			end := recs[len(recs)-1]
@@ -666,8 +661,7 @@ func TestStableVars(t *testing.T) {
 				journalS.Set(n, append(journalS.Get(n), fmt.Sprint("start@", n.Now())))
 			}}
 			sim := runScripted(mode, nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
-				c.ScheduledCrashes = map[core.NodeID]int64{"A": 5, "B": 5}
-				c.ScheduledRecoveries = map[core.NodeID]int64{"A": 10}
+				c.Failures = core.Schedule{{Node: "A", At: 5, Until: 10}, {Node: "B", At: 5}}
 			})
 			expect(t, "A", j.get("A"), []string{
 				"0:durable=0 counter=0 journal=[]",

@@ -1,0 +1,202 @@
+package core
+
+import (
+	"fmt"
+	"math/rand"
+	"sort"
+)
+
+// Outage is a period in which a node is crashed, or a directed link has
+// failed: Node for a node, From and To for the link From→To. It starts at
+// At and ends at Until, when the node recovers (a clean restart) or the
+// link works again; Until 0 means for good.
+//
+//	core.Outage{Node: "N2", At: 1, Until: 10}           // N2 down from 1 to 10
+//	core.Outage{Node: "N5", At: 5}                      // N5 down for good
+//	core.Outage{From: "N0", To: "N1", At: 3, Until: 8}  // the link N0→N1
+type Outage struct {
+	// Node is the node that crashes.
+	Node NodeID
+	// From and To are the ends of the link that fails.
+	From, To NodeID
+	// At is when the node or the link goes down.
+	At int64
+	// Until is when it comes back (0: never).
+	Until int64
+}
+
+// FailureModel decides the outages of a run (SimConfig.Failures). The
+// simulator calls Outages once, before the run, with the nodes, the
+// topology and the run's failure stream, from which a random model draws
+// its choices. A node or link with overlapping outages is down for their
+// union.
+type FailureModel interface {
+	Outages(nodes []NodeID, topo TopologyReader, rng *rand.Rand) []Outage
+}
+
+// Schedule is the failure model of the given outages, for targeted runs. A
+// node can appear in several outages, to crash and recover several times:
+//
+//	cfg.Failures = core.Schedule{
+//		{Node: "N2", At: 1, Until: 10},
+//		{Node: "N2", At: 30, Until: 40},
+//	}
+type Schedule []Outage
+
+// Outages returns the schedule itself.
+func (s Schedule) Outages([]NodeID, TopologyReader, *rand.Rand) []Outage { return s }
+
+// FailureConfig is the failure model that draws crashes and link failures
+// at random: a fraction of the nodes and of the directed links fail once.
+// Each failure starts at FirstFailureAfter plus a random 1..10 and lasts a
+// random duration in [FailureDurationMin, FailureDurationMax], after which
+// the node recovers (a clean restart) or the link works again.
+type FailureConfig struct {
+	// NodeFailureRate is the fraction of the nodes that crash (once).
+	NodeFailureRate float64
+	// LinkFailureRate is the fraction of the directed links that fail
+	// (once).
+	LinkFailureRate float64
+	// FailureDurationMin and FailureDurationMax bound how long a failure
+	// lasts (at least 1).
+	FailureDurationMin, FailureDurationMax int64
+	// FirstFailureAfter is the earliest time of a failure (at least 1).
+	FirstFailureAfter int64
+}
+
+// Outages draws the failures.
+func (fc *FailureConfig) Outages(nodes []NodeID, topo TopologyReader, rng *rand.Rand) []Outage {
+	firstAt := fc.FirstFailureAfter
+	if firstAt < 1 {
+		firstAt = 1
+	}
+	durMin := fc.FailureDurationMin
+	if durMin < 1 {
+		durMin = 1
+	}
+	durMax := fc.FailureDurationMax
+	if durMax < durMin {
+		durMax = durMin
+	}
+	randDuration := func() int64 {
+		if durMax == durMin {
+			return durMin
+		}
+		return durMin + rng.Int63n(durMax-durMin+1)
+	}
+
+	var out []Outage
+	if fc.NodeFailureRate > 0 {
+		ids := make([]NodeID, len(nodes))
+		copy(ids, nodes)
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+		rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
+
+		count := int(float64(len(ids)) * fc.NodeFailureRate)
+		for _, id := range ids[:count] {
+			at := firstAt + rng.Int63n(10) + 1
+			out = append(out, Outage{Node: id, At: at, Until: at + randDuration()})
+		}
+	}
+
+	if fc.LinkFailureRate > 0 {
+		type edge struct{ from, to NodeID }
+		var edges []edge
+		for _, from := range nodes {
+			for _, to := range topo.Neighbors(from) {
+				edges = append(edges, edge{from, to})
+			}
+		}
+		sort.Slice(edges, func(i, j int) bool {
+			if edges[i].from != edges[j].from {
+				return edges[i].from < edges[j].from
+			}
+			return edges[i].to < edges[j].to
+		})
+		rng.Shuffle(len(edges), func(i, j int) { edges[i], edges[j] = edges[j], edges[i] })
+
+		count := int(float64(len(edges)) * fc.LinkFailureRate)
+		for _, e := range edges[:count] {
+			at := firstAt + rng.Int63n(10) + 1
+			out = append(out, Outage{From: e.from, To: e.to, At: at, Until: at + randDuration()})
+		}
+	}
+	return out
+}
+
+// scheduleOutages queues the crashes and recoveries of the failure model,
+// in the order of its outages; the outages of the same node or link are
+// merged first, so that it goes down and comes back once per period.
+func (s *Simulator) scheduleOutages(m FailureModel) {
+	outages := m.Outages(s.cfg.Nodes, s.cfg.Topology, s.rs.rand(streamFailures, ""))
+	for _, o := range mergeOutages(outages) {
+		down, up := evCrash, evNodeRecover
+		if o.Node == "" {
+			down, up = evLinkFail, evLinkRecover
+		}
+		s.scheduleFailure(&event{Time: o.At, Type: down, NodeID: o.Node, LinkFrom: o.From, LinkTo: o.To})
+		if o.Until != 0 {
+			s.scheduleFailure(&event{Time: o.Until, Type: up, NodeID: o.Node, LinkFrom: o.From, LinkTo: o.To})
+		}
+	}
+}
+
+// mergeOutages checks the outages and merges those of the same node or
+// link that overlap or touch. The result lists the nodes and links in the
+// order of their first outage, and the outages of each in time order.
+func mergeOutages(outages []Outage) []Outage {
+	type unit struct{ node, from, to NodeID }
+	var order []unit
+	byUnit := map[unit][]Outage{}
+	for _, o := range outages {
+		if err := o.check(); err != nil {
+			panic("core: " + err.Error())
+		}
+		u := unit{o.Node, o.From, o.To}
+		if _, seen := byUnit[u]; !seen {
+			order = append(order, u)
+		}
+		byUnit[u] = append(byUnit[u], o)
+	}
+	var out []Outage
+	for _, u := range order {
+		os := byUnit[u]
+		if len(os) == 1 {
+			out = append(out, os[0])
+			continue
+		}
+		sort.SliceStable(os, func(i, j int) bool { return os[i].At < os[j].At })
+		cur := os[0]
+		for _, o := range os[1:] {
+			switch {
+			case cur.Until == 0: // down for good: nothing after matters
+			case o.At <= cur.Until: // overlaps or touches: extend
+				if o.Until == 0 || o.Until > cur.Until {
+					cur.Until = o.Until
+				}
+			default:
+				out = append(out, cur)
+				cur = o
+			}
+		}
+		out = append(out, cur)
+	}
+	return out
+}
+
+// check reports an outage that names neither a node nor a link, both, or
+// ends before it starts.
+func (o Outage) check() error {
+	isNode, isLink := o.Node != "", o.From != "" || o.To != ""
+	switch {
+	case isNode == isLink:
+		return fmt.Errorf("outage %+v: give either Node or From and To", o)
+	case isLink && (o.From == "" || o.To == ""):
+		return fmt.Errorf("outage %+v: a link needs both From and To", o)
+	case o.At < 0:
+		return fmt.Errorf("outage %+v: At is negative", o)
+	case o.Until != 0 && o.Until <= o.At:
+		return fmt.Errorf("outage %+v: Until must be after At (or 0, for good)", o)
+	}
+	return nil
+}

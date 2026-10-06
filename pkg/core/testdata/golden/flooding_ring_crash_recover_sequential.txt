@@ -29,8 +29,8 @@ node N6 status=ALIVE byzantine=false restarts=1
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 mode=sequential nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=25
-t=0    DEBUG SCHEDULE       N6         NODE_CRASH node=N6 at=4
 t=0    DEBUG SCHEDULE       N0         NODE_RECOVER node=N0 at=90
+t=0    DEBUG SCHEDULE       N6         NODE_CRASH node=N6 at=4
 t=0    DEBUG SCHEDULE       N6         NODE_RECOVER node=N6 at=30
 t=0    INFO  SIM_START      SIMULATOR  nodes=7
 t=0    INFO  NODE_START     N0         node initialised

@@ -56,11 +56,10 @@ type goldenScenario struct {
 var goldenScenarios = []goldenScenario{
 	{"clean", func(*core.SimConfig, []core.NodeID) {}},
 	{"crash_recover", func(cfg *core.SimConfig, ids []core.NodeID) {
-		cfg.ScheduledCrashes = map[core.NodeID]int64{ids[0]: 25, ids[6]: 4}
-		cfg.ScheduledRecoveries = map[core.NodeID]int64{ids[0]: 90, ids[6]: 30}
+		cfg.Failures = core.Schedule{{Node: ids[0], At: 25, Until: 90}, {Node: ids[6], At: 4, Until: 30}}
 	}},
 	{"crash_permanent", func(cfg *core.SimConfig, ids []core.NodeID) {
-		cfg.ScheduledCrashes = map[core.NodeID]int64{ids[1]: 3, ids[2]: 3}
+		cfg.Failures = core.Schedule{{Node: ids[1], At: 3}, {Node: ids[2], At: 3}}
 	}},
 	{"random_failures", func(cfg *core.SimConfig, ids []core.NodeID) {
 		cfg.Failures = &core.FailureConfig{NodeFailureRate: 0.3, LinkFailureRate: 0.1,

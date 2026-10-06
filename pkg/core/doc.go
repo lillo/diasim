@@ -130,8 +130,9 @@
 //
 // # Failures, Byzantine nodes and adversaries
 //
-// Crashes and recoveries can be scheduled (ScheduledCrashes,
-// ScheduledRecoveries) or drawn at random ([FailureConfig]). Byzantine
+// Crashes and link failures come from the failure model
+// (SimConfig.Failures): a [Schedule] of [Outage]s for targeted runs, or a
+// model that draws them at random ([FailureConfig]). Byzantine
 // nodes ([ByzantineConfig]) are run by an [Adversary]: it sees their events
 // and decides what they do ([Puppet]), and it can intercept every message
 // in flight and act on the network at every instant ([Control]), within

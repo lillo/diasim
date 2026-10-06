@@ -33,7 +33,7 @@ func ringRun(mode core.ExecutionMode, sinks ...core.Sink) *core.Simulator {
 		Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
 		Delay:     ringDelays, Seed: 7,
 		LogOutput: io.Discard, Mode: mode, Trace: sinks,
-		ScheduledCrashes: map[core.NodeID]int64{"C": 2},
+		Failures: core.Schedule{{Node: "C", At: 2}},
 	})
 	sim.Run()
 	return sim
@@ -146,7 +146,7 @@ func TestDiscardTraceAndCounter(t *testing.T) {
 				Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
 				Delay:     ringDelays, Seed: 7,
 				LogOutput: io.Discard, Mode: mode, Trace: []core.Sink{counter},
-				ScheduledCrashes: map[core.NodeID]int64{"C": 2}, DiscardTrace: true,
+				Failures: core.Schedule{{Node: "C", At: 2}}, DiscardTrace: true,
 			})
 			sim.Run()
 			if n := len(sim.Logger().Records()); n != 0 {
