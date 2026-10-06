@@ -284,4 +284,5 @@ the third.
    the run end, and why? What does it tell you about a timer armed with
    `Every`?
 
-Next: 6. Delivering twice — what a crash erases, and how to keep it.
+Next: [6. Delivering twice](06-delivering-twice.md) — what a crash erases, and
+how to keep it.
