@@ -27,7 +27,7 @@ and compare it with ours when you are stuck.
 | [10. Replaying a run](10-replaying-a-run.md) | reopen a run that went wrong | why the seed is not enough, replay, divergences |
 | [11. A campaign](11-a-campaign.md) | measure the three algorithms under crashes and liars | factors, points, replications, measures, package experiment |
 | [12. Reading the results](12-reading-the-results.md) | find Bracha's threshold, and a trap | confidence intervals, sequential stopping, thresholds, coverage, vacuous properties |
-| 13. Comparing variants | compare two algorithms on the same runs | paired comparisons |
+| [13. Comparing variants](13-comparing-variants.md) | compare two retransmission intervals on the same runs | common random numbers, paired comparisons, p-values |
 
 You need Go 1.22 or newer and a copy of the repository:
 

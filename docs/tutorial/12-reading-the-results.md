@@ -230,4 +230,5 @@ safe coverage is less than 1.
 4. Add n = 13 (`experiment.Ints("n", 10, 13)`) and f up to 6. Does the gap
    of Bracha stay 0? At which f does it agree on the lie?
 
-Next: 13. Comparing variants — two algorithms on the same runs.
+Next: [13. Comparing variants](13-comparing-variants.md) — two variants on
+the same runs.
