@@ -266,5 +266,5 @@ liars.
 4. Look at `runs.jsonl` for the point (reliable, crash, f=1). What is
    `end_reason` for each run?
 
-Next: 12. Reading the results — confidence intervals, thresholds, and a
-trap.
+Next: [12. Reading the results](12-reading-the-results.md) — confidence
+intervals, thresholds, and a trap.
