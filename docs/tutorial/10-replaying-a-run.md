@@ -200,4 +200,5 @@ every correct node delivers, on 50 seeds.
 4. Run the second fix on 200 seeds, checking validity under crashes as well
    as no duplication. Do you find a failing seed?
 
-Next: 11. A campaign — measuring the three algorithms under failures.
+Next: [11. A campaign](11-a-campaign.md) — measuring the three algorithms
+under failures.
