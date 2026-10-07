@@ -260,4 +260,5 @@ watches the whole run. It runs only in the sequential engine (the default).
 4. Add losses (`network.Bernoulli{P: 0.05}`) and count, on 100 seeds, the
    runs where a correct node does not deliver.
 
-Next: 10. Replaying a run — reopening a run that went wrong.
+Next: [10. Replaying a run](10-replaying-a-run.md) — reopening a run that
+went wrong.

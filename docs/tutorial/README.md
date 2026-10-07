@@ -24,7 +24,7 @@ and compare it with ours when you are stuck.
 | [7. Never stopping](07-never-stopping.md) | bound a run that never ends | the horizon, stop conditions, and one that stops too early |
 | [8. A Byzantine node](08-a-byzantine-node.md) | watch a node lie | Byzantine nodes, interceptors, integrity and consistency, the threat model |
 | [9. Bracha](09-bracha.md) | tolerate F liars out of n > 3F | quorums and their thresholds, coalitions |
-| 10. Replaying a run | reopen a failed run | replay, divergences |
+| [10. Replaying a run](10-replaying-a-run.md) | reopen a run that went wrong | why the seed is not enough, replay, divergences |
 | 11. A campaign | compare the three algorithms | package experiment |
 | 12. Reading the results | find Bracha's threshold, and a trap | intervals, thresholds, coverage |
 | 13. Comparing variants | compare two algorithms on the same runs | paired comparisons |
