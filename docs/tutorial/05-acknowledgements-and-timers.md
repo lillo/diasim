@@ -24,7 +24,8 @@ first retransmission after it recovers. Without failures, the cost doubles:
 every message of naive flooding is matched by an `ACK`, 2(2m − (n − 1))
 messages in all. Every failure adds retransmissions.
 
-The code is in [`tutorial/lesson05/`](../../tutorial/lesson05). The
+The code is in
+[`examples/tutorial/lesson05/`](../../examples/tutorial/lesson05). The
 algorithm is a simpler version of
 [`examples/broadcast/ackflood`](../../examples/broadcast/ackflood), which
 also solves the problems this lesson leaves open.
@@ -78,8 +79,8 @@ var (
   variables).
 
 `pending.Get(n)` returns the node's own map, and the map can be changed in
-place: `pending.Get(n)[nb] = true` adds `nb` to the set, `delete(pending.Get(n),
-nb)` removes it. There is no need to `Set` it again.
+place: `pending.Get(n)[nb] = true` adds `nb` to the set,
+`delete(pending.Get(n), nb)` removes it. There is no need to `Set` it again.
 
 ## Timers
 
@@ -195,7 +196,7 @@ and it needs a bound on the delays.
 `main` runs the crash of lesson 4, on the same line, with the new algorithm:
 
 ```bash
-go run ./tutorial/lesson05
+go run ./examples/tutorial/lesson05
 ```
 
 ```

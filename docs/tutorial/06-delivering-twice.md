@@ -26,7 +26,8 @@ In this lesson you fix both problems with **stable storage**: variables
 that survive a crash, as data written to disk survives the reboot of a
 computer.
 
-The code is in [`tutorial/lesson06/`](../../tutorial/lesson06).
+The code is in
+[`examples/tutorial/lesson06/`](../../examples/tutorial/lesson06).
 
 ## Stable variables
 
@@ -48,8 +49,8 @@ number of crashes, until the next `Set` changes it.
 ## What to keep
 
 Stable storage is expensive in a real system, so an algorithm keeps on it
-only what it needs. The question to ask is: *what must a node remember, to keep the
-promises it made before the crash?*
+only what it needs. The question to ask is: *what must a node remember, to
+keep the promises it made before the crash?*
 
 - `received`: the node has delivered. Delivering is a promise to the
   application, which has already seen the value; forgetting it means
@@ -102,7 +103,7 @@ The rest of the algorithm does not change.
 `main` runs the two counterexamples of lesson 5, then the random failures:
 
 ```bash
-go run ./tutorial/lesson06
+go run ./examples/tutorial/lesson06
 ```
 
 The first run crashes the initiator at t=1 and recovers it at t=3:

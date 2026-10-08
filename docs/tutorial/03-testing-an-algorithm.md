@@ -6,8 +6,9 @@ algorithm systematically. This lesson shows how to **test** an algorithm in
 DIASIM: write down what it is expected to do, and let the computer check it
 automatically on many runs, every time the code changes.
 
-The code is in [`tutorial/lesson03/`](../../tutorial/lesson03): `main.go` is
-the flooding of lesson 2 with two additions (a `config` function and an
+The code is in
+[`examples/tutorial/lesson03/`](../../examples/tutorial/lesson03): `main.go`
+is the flooding of lesson 2 with two additions (a `config` function and an
 oracle), and `main_test.go` contains the tests.
 
 ## What to check
@@ -48,8 +49,8 @@ func TestSomething(t *testing.T) {
 `t.Errorf` reports a failure and lets the test continue; `t.Fatalf` reports
 it and stops the test. The command `go test` compiles the package, runs
 every `Test` function, and prints which ones failed. Our tests live in
-`tutorial/lesson03/main_test.go`, in the same package as the algorithm, so
-they can use its types, variables and functions.
+`examples/tutorial/lesson03/main_test.go`, in the same package as the
+algorithm, so they can use its types, variables and functions.
 
 ## Preparing the runs
 
@@ -236,13 +237,14 @@ zero value: `Received(sim, "N9")` on six nodes is `false`, not an error.
 An oracle is an ordinary Go function: DIASIM imposes no interface. Each
 algorithm has its own state — a boolean here, a log of entries in Raft — so
 there is no common shape to impose, and an oracle is by design tied to one
-implementation. It is defined next to the algorithm, in the same package, because it reads the
-algorithm's state variables, and those are private to the package: in Go a
-name that starts with a lowercase letter, like `received`, is visible only
-inside its package. The oracle, `Received`, starts with a capital letter and
-is exported: code in other packages, such as an experiment, cannot read
-`received`, but can call `Received`. The variables stay private, and the
-package decides what of its state can be observed from outside.
+implementation. It is defined next to the algorithm, in the same package,
+because it reads the algorithm's state variables, and those are private to
+the package: in Go a name that starts with a lowercase letter, like
+`received`, is visible only inside its package. The oracle, `Received`,
+starts with a capital letter and is exported: code in other packages, such
+as an experiment, cannot read `received`, but can call `Received`. The
+variables stay private, and the package decides what of its state can be
+observed from outside.
 
 By convention, the oracles of the examples in
 [`examples/`](../../examples) take the simulator and a node, or the list of
@@ -342,7 +344,7 @@ different order on every run. This test would catch it.
 ## Run them
 
 ```bash
-go test ./tutorial/lesson03 -v
+go test ./examples/tutorial/lesson03 -v
 ```
 
 The flag `-v` prints every test, not only the failing ones:

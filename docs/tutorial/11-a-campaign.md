@@ -14,8 +14,9 @@ the tutorial — naive flooding, reliable flooding and Bracha — under crashes
 and under liars, as the number f of faulty nodes grows. Lesson 12 reads its
 results in depth.
 
-The code is in [`tutorial/lesson11/`](../../tutorial/lesson11). It uses the
-reference versions of the three algorithms, in
+The code is in
+[`examples/tutorial/lesson11/`](../../examples/tutorial/lesson11). It uses
+the reference versions of the three algorithms, in
 [`examples/broadcast/`](../../examples/broadcast): `naiveflood`, `ackflood`
 (the reliable flooding of lessons 5–6, with `HELLO`) and `bracha`. They are
 the algorithms you wrote, as packages that a campaign can import.
@@ -175,7 +176,7 @@ whole campaign takes about a second. With `Out`, it writes four files in
 | `campaign.json` | the declaration: factors, measures, replications, the version of the code |
 
 ```bash
-go run ./tutorial/lesson11
+go run ./examples/tutorial/lesson11
 ```
 
 ## A first look at the results

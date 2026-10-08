@@ -13,7 +13,8 @@ runs the simulation to decide when to stop looking. In this lesson you learn
 the two ways DIASIM bounds a run — the **horizon** and the **stop
 condition** — and how to choose them so that the run still tells the truth.
 
-The code is in [`tutorial/lesson07/`](../../tutorial/lesson07): the
+The code is in
+[`examples/tutorial/lesson07/`](../../examples/tutorial/lesson07): the
 algorithm is the one of lesson 6, unchanged; `main.go` runs it on a ring of
 six nodes, with unit delays, in four ways.
 

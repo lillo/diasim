@@ -13,7 +13,8 @@ The cost of the algorithm is O(m) messages, where m is the number of links
 of the network: the value crosses each link at most once in each direction
 (exactly 2m − (n − 1) messages with n nodes, as lesson 3 checks).
 
-The complete code is in [`tutorial/lesson01/main.go`](../../tutorial/lesson01/main.go).
+The complete code is in
+[`examples/tutorial/lesson01/main.go`](../../examples/tutorial/lesson01/main.go).
 
 ## Nodes react to events
 
@@ -226,7 +227,7 @@ for _, id := range ids {
 ## Run it
 
 ```bash
-go run ./tutorial/lesson01
+go run ./examples/tutorial/lesson01
 ```
 
 ```

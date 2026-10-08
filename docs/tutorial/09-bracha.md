@@ -19,7 +19,8 @@ consistency, no duplication — and one more:
 It works if and only if **n > 3F**: fewer than a third of the nodes may be
 Byzantine. With n = 7, as in this lesson, it tolerates F = 2.
 
-The code is in [`tutorial/lesson09/`](../../tutorial/lesson09). The same
+The code is in
+[`examples/tutorial/lesson09/`](../../examples/tutorial/lesson09). The same
 algorithm, with crash recovery and more checks, is
 [`examples/broadcast/bracha`](../../examples/broadcast/bracha).
 
@@ -169,7 +170,7 @@ initiator's SEND, sends ECHO to every node and counts its own.
 ## Run it
 
 ```bash
-go run ./tutorial/lesson09
+go run ./examples/tutorial/lesson09
 ```
 
 ```

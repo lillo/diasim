@@ -8,10 +8,16 @@ the algorithm reliable with acknowledgements and timers; then you add a
 Byzantine node and meet Bracha's algorithm; finally, you measure all three
 in an experiment campaign and learn to read the results.
 
-Every lesson has its code in `tutorial/lessonNN/`: the state of the code at
-the end of the lesson, which runs (`go run ./tutorial/lessonNN`) and is
-tested (`go test ./tutorial/lessonNN`). Write your own version as you read,
-and compare it with ours when you are stuck.
+Every lesson has its code in `examples/tutorial/lessonNN/`: the state of the
+code at the end of the lesson, which runs and is tested:
+
+```bash
+go run ./examples/tutorial/lessonNN
+go test ./examples/tutorial/lessonNN
+```
+
+Write your own version as you read, and compare it with ours when you are
+stuck.
 
 | Lesson | You will | You will learn |
 |---|---|---|
@@ -34,7 +40,7 @@ You need Go 1.22 or newer and a copy of the repository:
 ```bash
 git clone https://github.com/lillo/DIASIM.git
 cd DIASIM
-go run ./tutorial/lesson01
+go run ./examples/tutorial/lesson01
 ```
 
 The reference documentation is the package documentation: `go doc

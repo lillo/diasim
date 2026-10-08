@@ -6,10 +6,11 @@ how DIASIM simulates crashes and message losses, and you use them to find
 where flooding fails: here you understand *how* each failure breaks the
 algorithm, and in the next lesson you fix it.
 
-The code is in [`tutorial/lesson04/`](../../tutorial/lesson04): `main.go`
-is the flooding of lesson 3, run on a line with one crash, then on
-networks that lose messages, and finally on a ring with crashes drawn at
-random; `main_test.go` turns what we find into tests.
+The code is in
+[`examples/tutorial/lesson04/`](../../examples/tutorial/lesson04): `main.go`
+is the flooding of lesson 3, run on a line with one crash, then on networks
+that lose messages, and finally on a ring with crashes drawn at random;
+`main_test.go` turns what we find into tests.
 
 ## How a node fails
 
@@ -77,7 +78,7 @@ work in the same way with random delays.
 ## Run it
 
 ```bash
-go run ./tutorial/lesson04
+go run ./examples/tutorial/lesson04
 ```
 
 ```
@@ -303,9 +304,9 @@ expects four missing nodes becomes a test that expects none.
    expected failure rate on the line, and compare.
 4. Make N2 crash twice on the line: from t=1 to t=10, and from t=20 to
    t=30. Does the second crash change anything? Why?
-5. Replace the schedule with a `core.FailureConfig`, and run 100 seeds on
-   a ring of 12 nodes. In how many runs does some node that is up at the end miss
-   the value? Use `sim.IsCorrect` to skip the nodes that are down.
+5. Replace the schedule with a `core.FailureConfig`, and run 100 seeds on a
+   ring of 12 nodes. In how many runs does some node that is up at the end
+   miss the value? Use `sim.IsCorrect` to skip the nodes that are down.
 
 Next: [5. Acknowledgements and timers](05-acknowledgements-and-timers.md) —
 making flooding survive crashes and losses.

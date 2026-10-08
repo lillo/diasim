@@ -12,7 +12,8 @@ what one of them does to the reliable flooding of lesson 6. Nothing in the
 algorithm changes: the problem is that flooding trusts every message it
 receives, and a single liar is enough to break it.
 
-The code is in [`tutorial/lesson08/`](../../tutorial/lesson08): the
+The code is in
+[`examples/tutorial/lesson08/`](../../examples/tutorial/lesson08): the
 algorithm is the one of lesson 6; `main.go` adds a Byzantine node, in three
 scenarios.
 
@@ -101,7 +102,7 @@ goes through the liar.
 ## Run it
 
 ```bash
-go run ./tutorial/lesson08
+go run ./examples/tutorial/lesson08
 ```
 
 ### A Byzantine relay

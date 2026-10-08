@@ -5,12 +5,13 @@ right: what an interval means, how many runs a claim needs, how to find the
 number of faults an algorithm tolerates — and how a measure can look perfect
 while the algorithm fails.
 
-The code is in [`tutorial/lesson12/`](../../tutorial/lesson12): the campaign
-of lesson 11 with three changes — a new measure, a different number of
-replications, and **analyses**, which read the results across the points.
+The code is in
+[`examples/tutorial/lesson12/`](../../examples/tutorial/lesson12): the
+campaign of lesson 11 with three changes — a new measure, a different number
+of replications, and **analyses**, which read the results across the points.
 
 ```bash
-go run ./tutorial/lesson12
+go run ./examples/tutorial/lesson12
 ```
 
 ## Confidence intervals

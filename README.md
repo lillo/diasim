@@ -13,6 +13,10 @@ same result. Determinism is the property everything else rests on: it is what
 makes debugging tractable and what turns one-off measurements into reproducible
 experiments.
 
+New to DIASIM? Start with the [tutorial](docs/tutorial/README.md): thirteen
+lessons that build a broadcast algorithm step by step, break it with crashes
+and liars, fix it, and measure it in experiment campaigns.
+
 ---
 
 ## Table of contents
@@ -99,6 +103,9 @@ examples/          algorithms implemented with DIASIM, by problem (see examples/
   broadcast/bracha/      Bracha's reliable broadcast (Byzantine faults)
   election/bully/        Bully leader election (synchronous, crash-recovery)
   consensus/raft/        Raft, with Pre-Vote and CheckQuorum as options
+  tutorial/lessonNN/     the code of the tutorial, one program per lesson
+
+docs/tutorial/     the tutorial: from a first algorithm to experiment campaigns
 
 internal/campaigns/ the reference campaigns, with their regression test
 

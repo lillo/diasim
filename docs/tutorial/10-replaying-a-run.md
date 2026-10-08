@@ -6,7 +6,8 @@ it, change the code, and check that the change fixes it. Lesson 2 said that
 a run is a seed you can run again. This lesson shows the limit of that
 promise, and the tool that goes beyond it: **replay**.
 
-The code is in [`tutorial/lesson10/`](../../tutorial/lesson10). The
+The code is in
+[`examples/tutorial/lesson10/`](../../examples/tutorial/lesson10). The
 algorithm is the reliable flooding of lesson 5, with its bug — a restarted
 node forgets that it delivered — and the fix of lesson 6 behind two
 configuration fields, `Remember` and `KeepValue`, to try it out.
@@ -66,16 +67,15 @@ it again when N0 retransmits it.
 
 ## Why the seed is not enough
 
-The seed reproduces the run only as long as nothing else changes. The
-random choices — the delay of each message, which nodes crash and when —
-are drawn one after the other from the random streams of the seed: if the
-code changes the order or the number of the draws, every later choice
-changes. A fix that sends one more message draws one more delay, and every later
-message of that node gets another delay: the run that follows is another
-run. If
-the bug disappears, you do not know whether the fix fixed it, or whether the
-new run simply does not reach the bad case. The same happens if you change
-the delay model, the failure model, or DIASIM itself.
+The seed reproduces the run only as long as nothing else changes. The random
+choices — the delay of each message, which nodes crash and when — are drawn
+one after the other from the random streams of the seed: if the code changes
+the order or the number of the draws, every later choice changes. A fix that
+sends one more message draws one more delay, and every later message of that
+node gets another delay: the run that follows is another run. If the bug
+disappears, you do not know whether the fix fixed it, or whether the new run
+simply does not reach the bad case. The same happens if you change the delay
+model, the failure model, or DIASIM itself.
 
 ## Replay
 

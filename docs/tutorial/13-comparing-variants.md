@@ -12,9 +12,11 @@ In this lesson you compare the two intervals on the same runs, with a
 **paired comparison**, and see why pairing finds differences that two
 separate intervals cannot.
 
-The code is in [`tutorial/lesson13/`](../../tutorial/lesson13): the reliable
-flooding of lesson 6, with the interval as a field of the configuration,
-`Retry`, and a campaign that compares `Retry: 4` and `Retry: 11`.
+The code is in
+[`examples/tutorial/lesson13/`](../../examples/tutorial/lesson13): the
+reliable flooding of lesson 6, with the interval as a field of the
+configuration, `Retry`, and a campaign that compares `Retry: 4` and
+`Retry: 11`.
 
 ## The campaign
 

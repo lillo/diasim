@@ -7,7 +7,8 @@ node that started, every message delivered, every output. It is the main
 debugging tool of DIASIM, and it is exact: it is not a log the algorithm
 writes, it is what happened.
 
-The code is in [`tutorial/lesson02/main.go`](../../tutorial/lesson02/main.go):
+The code is in
+[`examples/tutorial/lesson02/main.go`](../../examples/tutorial/lesson02/main.go):
 the same flooding as lesson 1, with three changes — the trace is turned on,
 messages print readably, and nodes write notes in the trace.
 
@@ -77,7 +78,7 @@ if received.Get(n) {
 ## Run it
 
 ```bash
-go run ./tutorial/lesson02
+go run ./examples/tutorial/lesson02
 ```
 
 ```

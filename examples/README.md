@@ -12,6 +12,20 @@ example is a Go package with its own README, the package documentation
 | Leader election | [`election/bully`](election/bully) | Bully (Garcia-Molina) | crash-recovery, in a synchronous system |
 | Consensus | [`consensus/raft`](consensus/raft) | Raft, with Pre-Vote and CheckQuorum as options | crash-recovery, partitions, any delays |
 
+## The tutorial
+
+[`tutorial/`](tutorial) holds the code of the
+[tutorial](../docs/tutorial/README.md): one `main` package per lesson,
+`tutorial/lesson01` to `tutorial/lesson13`, with the state of the code at
+the end of that lesson and its tests. The algorithms there are the
+tutorial's own, written step by step; the packages above are their
+reference versions, which lessons 11–13 use in campaigns.
+
+```bash
+go run ./examples/tutorial/lesson01
+go test ./examples/tutorial/...
+```
+
 ## How to read an example
 
 Every README has the same sections:
