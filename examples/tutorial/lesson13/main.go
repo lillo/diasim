@@ -115,10 +115,10 @@ func (a *Flood) forward(n *core.Node, except core.NodeID) {
 // longest round trip (lesson 5), and 4, shorter.
 func campaign() experiment.Campaign {
 	failure := experiment.Faultloads("failure",
-		experiment.Option("loss", func(p experiment.Point, net faults.Net) faults.Faultload {
+		experiment.Option("loss", func(s experiment.Scenario, net faults.Net) faults.Faultload {
 			return faults.Lossy(network.Bernoulli{P: 0.1})
 		}),
-		experiment.Option("crash", func(p experiment.Point, net faults.Net) faults.Faultload {
+		experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
 			return faults.Failures(&core.FailureConfig{
 				NodeFailureRate:    0.25,
 				FirstFailureAfter:  1,
@@ -130,14 +130,14 @@ func campaign() experiment.Campaign {
 	return experiment.Campaign{
 		Name: "lesson13",
 		Seed: 1,
-		Factors: []experiment.Factor{
+		Parameters: []experiment.Parameter{
 			failure,
 			experiment.Ints("n", 12),
 			experiment.Ints("retry", 4, 11),
 		},
 		Network: experiment.Network{Size: "n", Topology: experiment.Ring},
-		Algorithm: experiment.AlgorithmFunc(func(p experiment.Point) core.Algorithm {
-			return &Flood{Initiator: "N0", Value: "hello", Retry: int64(p.Int("retry"))}
+		Algorithm: experiment.AlgorithmFunc(func(s experiment.Scenario) core.Algorithm {
+			return &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))}
 		}),
 		Faults: failure,
 		Sim: experiment.Sim{
@@ -152,9 +152,9 @@ func campaign() experiment.Campaign {
 		},
 		Replications: experiment.Replications{Min: 200},
 		Analyses: []experiment.Analysis{
-			experiment.Paired{Measure: "on_time", Factor: "retry", A: 4, B: 11},
-			experiment.Paired{Measure: "latency_100", Factor: "retry", A: 4, B: 11},
-			experiment.Paired{Measure: "messages", Factor: "retry", A: 4, B: 11},
+			experiment.Paired{Measure: "on_time", Parameter: "retry", A: 4, B: 11},
+			experiment.Paired{Measure: "latency_100", Parameter: "retry", A: 4, B: 11},
+			experiment.Paired{Measure: "messages", Parameter: "retry", A: 4, B: 11},
 		},
 	}
 }

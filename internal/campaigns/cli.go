@@ -19,8 +19,8 @@ import (
 func Main(campaign func(Mode) experiment.Campaign) {
 	full := flag.Bool("full", false, "run the full campaign (several n, independent replications with sequential stopping)")
 	ns := flag.String("n", "7,13,31,61", "sizes of the full campaign")
-	min := flag.Int("min", 100, "replicas per point (full campaign)")
-	max := flag.Int("max", 1000, "maximum replicas per point near the thresholds (full campaign)")
+	min := flag.Int("min", 100, "replicas per scenario (full campaign)")
+	max := flag.Int("max", 1000, "maximum replicas per scenario near the thresholds (full campaign)")
 	half := flag.Float64("halfwidth", 0.05, "half-width of the intervals that stops adding replicas (full campaign)")
 	out := flag.String("out", "", "directory of the results (default: results/<campaign>, results/<campaign>-quick)")
 	workers := flag.Int("workers", 0, "parallel runs (default: every core)")

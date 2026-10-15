@@ -122,9 +122,9 @@
 // Every random choice comes from a stream derived from SimConfig.Seed and
 // SimConfig.Replication, one stream per component and node (delays per
 // sender, failures, Byzantine nodes, adversary, each node's algorithm,
-// losses). Seed identifies the scenario and Replication the independent
-// repetition of it: to repeat an experiment, keep the seed and vary the
-// replication. Because components do not share streams, a change in one —
+// losses). Seed is the seed of the run, and Replication numbers its
+// independent repetitions: to repeat an experiment, keep the seed and vary
+// the replication. Because components do not share streams, a change in one —
 // an extra message, a different adversary — does not change the choices of
 // the others.
 //

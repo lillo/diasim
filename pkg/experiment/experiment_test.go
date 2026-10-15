@@ -18,7 +18,7 @@ import (
 
 // scenario is the simulation a student would have written first: flooding
 // on n nodes, the last f crash at t=1.
-func scenario(n, f int) core.SimConfig {
+func simulation(n, f int) core.SimConfig {
 	ids := core.IDs("N", n)
 	return core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids),
@@ -60,9 +60,9 @@ func simple() experiment.Campaign {
 	return experiment.Campaign{
 		Name:         "flooding",
 		Seed:         7,
-		Factors:      []experiment.Factor{experiment.Ints("n", 5, 9), experiment.Range("f", 0, 3)},
-		Skip:         func(p experiment.Point) bool { return p.Int("f") >= p.Int("n") },
-		Build:        func(p experiment.Point) core.SimConfig { return scenario(p.Int("n"), p.Int("f")) },
+		Parameters:   []experiment.Parameter{experiment.Ints("n", 5, 9), experiment.Range("f", 0, 3)},
+		Skip:         func(p experiment.Scenario) bool { return p.Int("f") >= p.Int("n") },
+		Build:        func(p experiment.Scenario) core.SimConfig { return simulation(p.Int("n"), p.Int("f")) },
 		Measures:     []experiment.Measure{everyone(), latency(), experiment.Messages(), experiment.Terminated()},
 		Replications: experiment.Replications{Min: 20},
 	}
@@ -77,11 +77,11 @@ func TestDesignAndRuns(t *testing.T) {
 	if len(res.Cells) != 8 || len(res.Runs) != 160 {
 		t.Fatalf("%d cells, %d runs", len(res.Cells), len(res.Runs))
 	}
-	first := res.Cells[0].Point
-	if first.Int("n") != 5 || first.Int("f") != 0 || res.Cells[1].Point.Int("f") != 1 {
-		t.Errorf("design order: %v, %v", first, res.Cells[1].Point)
+	first := res.Cells[0].Scenario
+	if first.Int("n") != 5 || first.Int("f") != 0 || res.Cells[1].Scenario.Int("f") != 1 {
+		t.Errorf("design order: %v, %v", first, res.Cells[1].Scenario)
 	}
-	cell := res.Cell(experiment.Point{"n": 9, "f": 0})
+	cell := res.Cell(experiment.Scenario{"n": 9, "f": 0})
 	if st := cell.Stats["everyone"]; st.Prop.P != 1 || st.N != 20 {
 		t.Errorf("no faults: everyone %+v", st.Prop)
 	}
@@ -105,9 +105,9 @@ func TestDesignAndRuns(t *testing.T) {
 func TestOneReopensARun(t *testing.T) {
 	c := simple()
 	res, _ := c.Run(experiment.Options{})
-	p := experiment.Point{"n": 9, "f": 3}
+	p := experiment.Scenario{"n": 9, "f": 3}
 	for _, r := range res.Runs {
-		if r.Point.Int("n") == 9 && r.Point.Int("f") == 3 && r.Replica == 13 {
+		if r.Scenario.Int("n") == 9 && r.Scenario.Int("f") == 3 && r.Replica == 13 {
 			sim := c.One(p, 13)
 			if sim.Time() != r.End || len(sim.Logger().Records()) == 0 {
 				t.Errorf("One: end %d, campaign %d", sim.Time(), r.End)
@@ -129,8 +129,8 @@ func TestSeedsAndSequentialStopping(t *testing.T) {
 	// replicas (batches of 20) until the interval is within ±0.1, or 400.
 	coin := experiment.Campaign{
 		Name: "coin", Seed: 1,
-		Factors: []experiment.Factor{experiment.Ints("n", 3)},
-		Build:   func(p experiment.Point) core.SimConfig { return scenario(3, 0) },
+		Parameters: []experiment.Parameter{experiment.Ints("n", 3)},
+		Build:      func(p experiment.Scenario) core.SimConfig { return simulation(3, 0) },
 		Measures: []experiment.Measure{
 			experiment.ProportionOf("heads", func(r experiment.Run) bool { return r.Replica%2 == 0 }),
 		},
@@ -143,9 +143,9 @@ func TestSeedsAndSequentialStopping(t *testing.T) {
 	}
 	sure := simple()
 	sure.Replications = experiment.Replications{Min: 20, Max: 400, HalfWidth: 0.1}
-	sure.Skip = func(p experiment.Point) bool { return p.Int("f") > 0 }
+	sure.Skip = func(p experiment.Scenario) bool { return p.Int("f") > 0 }
 	res, _ = sure.Run(experiment.Options{})
-	if len(res.Runs) != 2*20 { // two points, f = 0 always succeeds: Wilson(20/20) is [0.84, 1], half-width 0.08
+	if len(res.Runs) != 2*20 { // two scenarios, f = 0 always succeeds: Wilson(20/20) is [0.84, 1], half-width 0.08
 		t.Errorf("certain outcome: %d replicas", len(res.Runs))
 	}
 }
@@ -153,19 +153,19 @@ func TestSeedsAndSequentialStopping(t *testing.T) {
 func TestAnalyses(t *testing.T) {
 	c := experiment.Campaign{
 		Name: "thresholds", Seed: 3,
-		Factors: []experiment.Factor{experiment.Strings("variant", "strong", "weak"), experiment.Range("f", 0, 6)},
-		Build:   func(p experiment.Point) core.SimConfig { return scenario(4, 0) },
+		Parameters: []experiment.Parameter{experiment.Strings("variant", "strong", "weak"), experiment.Range("f", 0, 6)},
+		Build:      func(p experiment.Scenario) core.SimConfig { return simulation(4, 0) },
 		Measures: []experiment.Measure{
 			// strong holds up to f = 4, weak up to f = 2 and then half of the time
 			experiment.ProportionOf("ok", func(r experiment.Run) bool {
-				f := r.Point.Int("f")
-				if r.Point.String("variant") == "strong" {
+				f := r.Scenario.Int("f")
+				if r.Scenario.String("variant") == "strong" {
 					return f <= 4
 				}
 				return f <= 2 || r.Replica%2 == 0
 			}),
 			experiment.ValueOf("cost", func(r experiment.Run) float64 {
-				if r.Point.String("variant") == "strong" {
+				if r.Scenario.String("variant") == "strong" {
 					return 10
 				}
 				return 5
@@ -173,10 +173,10 @@ func TestAnalyses(t *testing.T) {
 		},
 		Replications: experiment.Replications{Min: 100},
 		Analyses: []experiment.Analysis{
-			experiment.Threshold{Measure: "ok", Over: "f", Theory: func(p experiment.Point) int { return 3 }},
+			experiment.Threshold{Measure: "ok", Over: "f", Theory: func(p experiment.Scenario) int { return 3 }},
 			experiment.Coverage{Measure: "ok", Over: "f"},
-			experiment.Paired{Measure: "ok", Factor: "variant", A: "strong", B: "weak"},
-			experiment.Paired{Measure: "cost", Factor: "variant", A: "strong", B: "weak"},
+			experiment.Paired{Measure: "ok", Parameter: "variant", A: "strong", B: "weak"},
+			experiment.Paired{Measure: "cost", Parameter: "variant", A: "strong", B: "weak"},
 		},
 	}
 	res, _ := c.Run(experiment.Options{})
@@ -204,20 +204,20 @@ func TestAnalyses(t *testing.T) {
 	}
 }
 
-// TestComposition: the pieces of a run, chosen by factors.
+// TestComposition: the pieces of a run, chosen by parameters.
 func TestComposition(t *testing.T) {
 	algorithm := experiment.Algorithms("algorithm",
-		experiment.Option("naive", func(p experiment.Point) core.Algorithm {
+		experiment.Option("naive", func(p experiment.Scenario) core.Algorithm {
 			return &naiveflood.Algorithm{Initiator: "N0", Value: "v"}
 		}))
 	failure := experiment.Faultloads("failure",
-		experiment.Option("none", func(p experiment.Point, net faults.Net) faults.Faultload { return faults.None() }),
-		experiment.Option("crash", func(p experiment.Point, net faults.Net) faults.Faultload {
+		experiment.Option("none", func(p experiment.Scenario, net faults.Net) faults.Faultload { return faults.None() }),
+		experiment.Option("crash", func(p experiment.Scenario, net faults.Net) faults.Faultload {
 			return faults.Crash(net.Last(p.Int("f")), 1)
 		}))
 	c := experiment.Campaign{
 		Name: "composed", Seed: 5,
-		Factors:      []experiment.Factor{algorithm, failure, experiment.Ints("n", 6), experiment.Ints("f", 2)},
+		Parameters:   []experiment.Parameter{algorithm, failure, experiment.Ints("n", 6), experiment.Ints("f", 2)},
 		Network:      experiment.Network{Size: "n", Topology: experiment.Ring},
 		Algorithm:    algorithm,
 		Faults:       failure,
@@ -230,8 +230,8 @@ func TestComposition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	none := res.Cell(experiment.Point{"algorithm": "naive", "failure": "none", "n": 6, "f": 2})
-	crash := res.Cell(experiment.Point{"algorithm": "naive", "failure": "crash", "n": 6, "f": 2})
+	none := res.Cell(experiment.Scenario{"algorithm": "naive", "failure": "none", "n": 6, "f": 2})
+	crash := res.Cell(experiment.Scenario{"algorithm": "naive", "failure": "crash", "n": 6, "f": 2})
 	// Ring of 6: without faults 6 nodes forward once to 1 or 2 neighbours.
 	if none.Stats["everyone"].Prop.P != 1 || crash.Stats["everyone"].Prop.P != 1 {
 		t.Errorf("everyone: none %v, crash %v", none.Stats["everyone"].Prop.P, crash.Stats["everyone"].Prop.P)
@@ -251,11 +251,11 @@ func TestComposition(t *testing.T) {
 	}
 }
 
-// A measure that does not apply to a point (every observation missing) is
+// A measure that does not apply to a scenario (every observation missing) is
 // shown as n/a, not as an empty interval.
 func TestMeasureNotApplicable(t *testing.T) {
 	c := simple()
-	c.Factors = []experiment.Factor{experiment.Ints("n", 5), experiment.Ints("f", 0)}
+	c.Parameters = []experiment.Parameter{experiment.Ints("n", 5), experiment.Ints("f", 0)}
 	c.Replications = experiment.Replications{Min: 3}
 	c.Measures = []experiment.Measure{experiment.ProportionWhere("never", func(experiment.Run) (bool, bool) { return false, false })}
 	res, err := c.Run(experiment.Options{Workers: 1})
@@ -277,8 +277,8 @@ func TestMeasureNotApplicable(t *testing.T) {
 // algorithm with heartbeats would never end.
 func TestHorizonRequired(t *testing.T) {
 	c := simple()
-	c.Build = func(p experiment.Point) core.SimConfig {
-		cfg := scenario(p.Int("n"), p.Int("f"))
+	c.Build = func(p experiment.Scenario) core.SimConfig {
+		cfg := simulation(p.Int("n"), p.Int("f"))
 		cfg.MaxTime = 0
 		return cfg
 	}
@@ -325,17 +325,17 @@ func TestReanalyze(t *testing.T) {
 	}
 }
 
-// A threshold skips the levels where its measure does not apply, and is not
+// A threshold skips the values where its measure does not apply, and is not
 // reported when the measure applies only without faults.
 func TestThresholdSkipsInapplicable(t *testing.T) {
 	c := simple()
-	c.Factors = []experiment.Factor{experiment.Ints("n", 9), experiment.Range("f", 0, 4)}
+	c.Parameters = []experiment.Parameter{experiment.Ints("n", 9), experiment.Range("f", 0, 4)}
 	c.Replications = experiment.Replications{Min: 20}
 	c.Measures = []experiment.Measure{
 		// holds everywhere it applies, does not apply at f = 2
-		experiment.ProportionWhere("gappy", func(r experiment.Run) (bool, bool) { return true, r.Point.Int("f") != 2 }),
+		experiment.ProportionWhere("gappy", func(r experiment.Run) (bool, bool) { return true, r.Scenario.Int("f") != 2 }),
 		// applies only without faults
-		experiment.ProportionWhere("faultless", func(r experiment.Run) (bool, bool) { return true, r.Point.Int("f") == 0 }),
+		experiment.ProportionWhere("faultless", func(r experiment.Run) (bool, bool) { return true, r.Scenario.Int("f") == 0 }),
 	}
 	c.Analyses = []experiment.Analysis{
 		experiment.Threshold{Measure: "gappy", Over: "f", Level: 0.5},

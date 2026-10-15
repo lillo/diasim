@@ -90,7 +90,7 @@ pkg/adversary/     ready-made adversaries: Silent, Corrupting, Equivocating, For
 
 pkg/network/       channel models: Bernoulli loss
 
-pkg/experiment/    declarative experiment campaigns: factors, measures, replications, analyses
+pkg/experiment/    declarative experiment campaigns: parameters, scenarios, measures, replications, analyses
 pkg/faults/        declarative faultloads (crash, recovery, Byzantine, loss, ...)
 pkg/metrics/       standard measures on the outputs (validity, agreement, latency, first violation, ...)
 pkg/stats/         Wilson, Kaplan–Meier, quantiles, McNemar, Wilcoxon
@@ -265,8 +265,8 @@ Everything is set through `SimConfig`:
 | `Topology` | any `TopologyReader` (`topology.Ring`, `topology.FullMesh`, or a custom `Graph`) |
 | `Algorithm` | the algorithm every node runs |
 | `Delay` | message-delay model (see below); defaults to `FixedDelay{1,1}` |
-| `Seed` | identifies the scenario; every random choice of the run derives from it |
-| `Replication` | the independent repetition of the scenario: keep `Seed`, vary this |
+| `Seed` | the seed: every random choice of the run derives from it (and from `Replication`) |
+| `Replication` | the number of an independent repetition: keep `Seed`, vary this |
 | `Failures` | the failure model: a `core.Schedule` of outages, or a random model such as `core.FailureConfig` (optional) |
 | `Byzantine` | Byzantine node set + adversary (optional) |
 | `Mode` | `ModeSequential` (default) or `ModeParallel` |
@@ -429,18 +429,19 @@ replayed.
 
 A student develops an algorithm with a single simulation — `core.New`, `Run`,
 the trace — and, once it works, builds a campaign on top of it with package
-`experiment`. The campaign is *declared*: what varies, what is measured, what is
-analysed. The runner builds the simulator of every run, runs every point of the
-design with independent replications on all cores, aggregates each measure with
-the right statistic and writes the results.
+`experiment`. The campaign is *declared*: what varies (the parameters), what is
+measured, what is analysed. A scenario is a choice of one value for every
+parameter; the runner builds the simulator of every run, runs every scenario
+with independent replications on all cores, aggregates each measure with the
+right statistic and writes the results.
 
 ```go
 c := experiment.Campaign{
-    Name:    "my-broadcast",
-    Seed:    42,                                      // the scenario; replications vary
-    Factors: []experiment.Factor{experiment.Ints("n", 7, 13, 31), experiment.Range("f", 0, 10)},
-    Skip:    func(p experiment.Point) bool { return p.Int("f") > p.Int("n")/3 },
-    Build:   func(p experiment.Point) core.SimConfig { return scenario(p.Int("n"), p.Int("f")) },
+    Name:       "my-broadcast",
+    Seed:       42, // replications vary Replication under this seed
+    Parameters: []experiment.Parameter{experiment.Ints("n", 7, 13, 31), experiment.Range("f", 0, 10)},
+    Skip:       func(s experiment.Scenario) bool { return s.Int("f") > s.Int("n")/3 },
+    Build:      func(s experiment.Scenario) core.SimConfig { return simulation(s.Int("n"), s.Int("f")) },
     Measures: []experiment.Measure{
         metrics.AgreementOf(),                       // proportion -> Wilson interval
         metrics.Latency(0.95),                       // time, censored -> Kaplan–Meier
@@ -450,19 +451,19 @@ c := experiment.Campaign{
     Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
     Analyses: []experiment.Analysis{
         experiment.Threshold{Measure: "agreement", Over: "f",
-            Theory: func(p experiment.Point) int { return (p.Int("n") - 1) / 3 }}, // f* and the gap
+            Theory: func(s experiment.Scenario) int { return (s.Int("n") - 1) / 3 }}, // f* and the gap
         experiment.Coverage{Measure: "agreement", Over: "f"},
     },
 }
 res, _ := c.Run(experiment.Options{Out: "results/my-broadcast"})
 res.Print(os.Stdout)
 
-sim := c.One(experiment.Point{"n": 31, "f": 10}, 37) // reopen one run, with its trace
+sim := c.One(experiment.Scenario{"n": 31, "f": 10}, 37) // reopen one run, with its trace
 ```
 
 - **Build** is the simulation the student already wrote, now a function of the
-  point. To compare variants, the pieces can instead be factors whose levels are
-  named constructors: `experiment.Algorithms(...)`, `experiment.Faultloads(...)`
+  scenario. To compare variants, the pieces can instead be parameters whose
+  values are named constructors: `experiment.Algorithms(...)`, `experiment.Faultloads(...)`
   with `Network`, `Sim` and the helpers of package `faults`.
 - **Everything with state is a constructor** — algorithm, adversary, delay
   model — never shared between runs, because runs execute in parallel. The

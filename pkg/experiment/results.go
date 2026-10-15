@@ -13,7 +13,7 @@ import (
 	"diasim/pkg/stats"
 )
 
-// Stat is the aggregate of one measure over the replicas of a point.
+// Stat is the aggregate of one measure over the replicas of a scenario.
 type Stat struct {
 	Measure string           // the name of the measure
 	Kind    Kind             // the kind of the measure, which says which field is set
@@ -26,17 +26,17 @@ type Stat struct {
 // Median of a Time (false if more than half of the runs are censored).
 func (s Stat) Median() (float64, bool) { return s.Surv.Median() }
 
-// Cell is a point of the design with the aggregates of its measures.
+// Cell is a scenario with the aggregates of its measures.
 type Cell struct {
-	Point Point           // the point
-	Runs  int             // runs of the point
-	Stats map[string]Stat // the aggregate of each measure, by name
+	Scenario Scenario        // the scenario
+	Runs     int             // runs of the scenario
+	Stats    map[string]Stat // the aggregate of each measure, by name
 }
 
-// Finding is the result of an analysis on a group of points.
+// Finding is the result of an analysis on a group of scenarios.
 type Finding struct {
 	Analysis string             // the analysis: "threshold success at 0.50", "coverage safe", ...
-	Group    string             // the factors that identify the group: "algorithm=bracha n=31"
+	Group    string             // the parameters that identify the group: "algorithm=bracha n=31"
 	Text     string             // the finding, readable
 	Values   map[string]float64 // the numbers of the finding: "fstar", "theory", "gap", "coverage", "lo", "hi", "p", "pairs"
 }
@@ -44,12 +44,12 @@ type Finding struct {
 // Results are the runs and aggregates of a campaign.
 type Results struct {
 	Campaign *Campaign   // the declaration
-	Runs     []RunRecord // every run, by point (in design order) and replica
-	Cells    []Cell      // every point, in design order
+	Runs     []RunRecord // every run, by scenario (in design order) and replica
+	Cells    []Cell      // every scenario, in design order
 	Findings []Finding   // the findings of the analyses, in declaration order
 }
 
-func newResults(c *Campaign, pts []Point, runs []RunRecord) *Results {
+func newResults(c *Campaign, pts []Scenario, runs []RunRecord) *Results {
 	res := &Results{Campaign: c, Runs: runs}
 	conf := c.Replications.confidence()
 	byPoint := make([][]RunRecord, len(pts))
@@ -57,7 +57,7 @@ func newResults(c *Campaign, pts []Point, runs []RunRecord) *Results {
 		byPoint[r.index] = append(byPoint[r.index], r)
 	}
 	for i, p := range pts {
-		cell := Cell{Point: p, Runs: len(byPoint[i]), Stats: map[string]Stat{}}
+		cell := Cell{Scenario: p, Runs: len(byPoint[i]), Stats: map[string]Stat{}}
 		for _, m := range c.Measures {
 			cell.Stats[m.Name] = aggregate(m, byPoint[i], conf)
 		}
@@ -97,17 +97,17 @@ func aggregate(m Measure, runs []RunRecord, conf float64) Stat {
 	return st
 }
 
-// Cell returns the cell of a point (nil if the point is not in the design).
-func (res *Results) Cell(p Point) *Cell {
+// Cell returns the cell of a scenario (nil if the scenario is not in the design).
+func (res *Results) Cell(p Scenario) *Cell {
 	for i := range res.Cells {
-		if samePoint(res.Cells[i].Point, p) {
+		if sameScenario(res.Cells[i].Scenario, p) {
 			return &res.Cells[i]
 		}
 	}
 	return nil
 }
 
-func samePoint(a, b Point) bool {
+func sameScenario(a, b Scenario) bool {
 	if len(a) != len(b) {
 		return false
 	}
@@ -167,7 +167,7 @@ func columns(m Measure) []string {
 
 func (st Stat) cells() []string {
 	f := func(x float64) string { return fmt.Sprintf("%.4f", x) }
-	if st.N == 0 { // the measure does not apply to the point
+	if st.N == 0 { // the measure does not apply to the scenario
 		blank := make([]string, len(columns(Measure{Kind: st.Kind})))
 		if st.Kind != Value && st.Kind != Count {
 			blank[len(blank)-1] = "0"
@@ -187,10 +187,10 @@ func (st Stat) cells() []string {
 	return []string{f(st.Sum.Mean), f(st.Sum.MeanLo), f(st.Sum.MeanHi), f(st.Sum.Median), f(st.Sum.Q95)}
 }
 
-// WriteSummaryCSV writes one row per point with every aggregate.
+// WriteSummaryCSV writes one row per scenario with every aggregate.
 func (res *Results) WriteSummaryCSV(w io.Writer) error {
 	c := res.Campaign
-	head := append(c.factorNames(), "runs")
+	head := append(c.parameterNames(), "runs")
 	for _, m := range c.Measures {
 		head = append(head, columns(m)...)
 	}
@@ -199,8 +199,8 @@ func (res *Results) WriteSummaryCSV(w io.Writer) error {
 	}
 	for _, cell := range res.Cells {
 		row := []string{}
-		for _, n := range c.factorNames() {
-			row = append(row, fmt.Sprint(cell.Point[n]))
+		for _, n := range c.parameterNames() {
+			row = append(row, fmt.Sprint(cell.Scenario[n]))
 		}
 		row = append(row, fmt.Sprint(cell.Runs))
 		for _, m := range c.Measures {
@@ -213,20 +213,20 @@ func (res *Results) WriteSummaryCSV(w io.Writer) error {
 	return nil
 }
 
-// WriteSummary writes a readable summary: a table of the points and the
+// WriteSummary writes a readable summary: a table of the scenarios and the
 // findings of the analyses.
 func (res *Results) WriteSummary(w io.Writer) error {
 	c := res.Campaign
-	fmt.Fprintf(w, "# %s\n\n%d points, %d runs, confidence %.0f%%\n\n", c.Name, len(res.Cells), len(res.Runs), 100*c.Replications.confidence())
-	head := append(c.factorNames(), "runs")
+	fmt.Fprintf(w, "# %s\n\n%d scenarios, %d runs, confidence %.0f%%\n\n", c.Name, len(res.Cells), len(res.Runs), 100*c.Replications.confidence())
+	head := append(c.parameterNames(), "runs")
 	for _, m := range c.Measures {
 		head = append(head, m.Name)
 	}
 	fmt.Fprintf(w, "| %s |\n|%s\n", strings.Join(head, " | "), strings.Repeat("---|", len(head)))
 	for _, cell := range res.Cells {
 		row := []string{}
-		for _, n := range c.factorNames() {
-			row = append(row, fmt.Sprint(cell.Point[n]))
+		for _, n := range c.parameterNames() {
+			row = append(row, fmt.Sprint(cell.Scenario[n]))
 		}
 		row = append(row, fmt.Sprint(cell.Runs))
 		for _, m := range c.Measures {
@@ -248,7 +248,7 @@ func (res *Results) Print(w io.Writer) { res.WriteSummary(w) }
 
 func (st Stat) short() string {
 	if st.N == 0 {
-		return "n/a" // the measure does not apply to the point
+		return "n/a" // the measure does not apply to the scenario
 	}
 	switch st.Kind {
 	case Proportion:
@@ -266,9 +266,9 @@ func (st Stat) short() string {
 // the code: with runs.jsonl, what is needed to reproduce it.
 func (res *Results) WriteCampaign(w io.Writer) error {
 	c := res.Campaign
-	type factor struct {
+	type parameter struct {
 		Name   string `json:"name"`
-		Levels []any  `json:"levels"`
+		Values []any  `json:"values"`
 	}
 	type measure struct {
 		Name string `json:"name"`
@@ -277,17 +277,17 @@ func (res *Results) WriteCampaign(w io.Writer) error {
 	out := struct {
 		Name         string       `json:"name"`
 		Seed         int64        `json:"seed"`
-		Factors      []factor     `json:"factors"`
+		Parameters   []parameter  `json:"parameters"`
 		Measures     []measure    `json:"measures"`
 		Replications Replications `json:"replications"`
 		Analyses     []string     `json:"analyses"`
-		Points       int          `json:"points"`
+		Scenarios    int          `json:"scenarios"`
 		Runs         int          `json:"runs"`
 		Commit       string       `json:"commit,omitempty"`
 		GoVersion    string       `json:"go_version,omitempty"`
-	}{Name: c.Name, Seed: c.Seed, Replications: c.Replications, Points: len(res.Cells), Runs: len(res.Runs)}
-	for _, f := range c.Factors {
-		out.Factors = append(out.Factors, factor{f.FactorName(), f.Levels()})
+	}{Name: c.Name, Seed: c.Seed, Replications: c.Replications, Scenarios: len(res.Cells), Runs: len(res.Runs)}
+	for _, f := range c.Parameters {
+		out.Parameters = append(out.Parameters, parameter{f.ParameterName(), f.Values()})
 	}
 	for _, m := range c.Measures {
 		out.Measures = append(out.Measures, measure{m.Name, m.Kind.String()})
@@ -310,14 +310,14 @@ func (res *Results) WriteCampaign(w io.Writer) error {
 
 // ── Analyses ─────────────────────────────────────────────────────────────────
 
-// Analysis is an analysis across the points of the design: Threshold,
+// Analysis is an analysis across the scenarios: Threshold,
 // Coverage or Paired.
 type Analysis interface {
 	analyze(res *Results) []Finding
 	describe() string
 }
 
-// groups splits the cells by every factor except the given ones, in design
+// groups splits the cells by every parameter except the given ones, in design
 // order.
 func (res *Results) groups(except ...string) (keys []string, groups map[string][]*Cell) {
 	skip := map[string]bool{}
@@ -325,14 +325,14 @@ func (res *Results) groups(except ...string) (keys []string, groups map[string][
 		skip[e] = true
 	}
 	var order []string
-	for _, n := range res.Campaign.factorNames() {
+	for _, n := range res.Campaign.parameterNames() {
 		if !skip[n] {
 			order = append(order, n)
 		}
 	}
 	groups = map[string][]*Cell{}
 	for i := range res.Cells {
-		k := res.Cells[i].Point.format(order)
+		k := res.Cells[i].Scenario.format(order)
 		if _, ok := groups[k]; !ok {
 			keys = append(keys, k)
 		}
@@ -341,9 +341,9 @@ func (res *Results) groups(except ...string) (keys []string, groups map[string][
 	return keys, groups
 }
 
-// Threshold finds the operational threshold f* of a factor (Over): the
-// largest level up to which a proportion holds with confidence — its Wilson
-// lower bound is at least Level (default 0.95) at that level and at every
+// Threshold finds the operational threshold f* of a parameter (Over): the
+// largest value up to which a proportion holds with confidence — its Wilson
+// lower bound is at least Level (default 0.95) at that value and at every
 // lower one — and, with Theory, the gap f* - f_th from the theoretical
 // threshold (a negative Theory means none for that group).
 //
@@ -353,10 +353,10 @@ func (res *Results) groups(except ...string) (keys []string, groups map[string][
 // point where it collapses, which is what a theoretical threshold predicts.
 // A campaign may declare both.
 type Threshold struct {
-	Measure string            // a Proportion measure
-	Over    string            // an integer factor, usually the number of faulty nodes
-	Level   float64           // the lower bound required (default 0.95)
-	Theory  func(p Point) int // the theoretical threshold of a group (optional; negative: none)
+	Measure string               // a Proportion measure
+	Over    string               // an integer parameter, usually the number of faulty nodes
+	Level   float64              // the lower bound required (default 0.95)
+	Theory  func(p Scenario) int // the theoretical threshold of a group (optional; negative: none)
 }
 
 func (t Threshold) describe() string {
@@ -375,13 +375,13 @@ func (t Threshold) analyze(res *Results) []Finding {
 	var out []Finding
 	for _, k := range keys {
 		cells := groups[k]
-		sort.SliceStable(cells, func(i, j int) bool { return cells[i].Point.Int(t.Over) < cells[j].Point.Int(t.Over) })
-		// Levels where the measure does not apply (validity when the
+		sort.SliceStable(cells, func(i, j int) bool { return cells[i].Scenario.Int(t.Over) < cells[j].Scenario.Int(t.Over) })
+		// Values where the measure does not apply (validity when the
 		// broadcaster is the faulty one) say nothing either way: skipped.
 		// Without any observation under faults there is no threshold.
 		faulty := false
 		for _, c := range cells {
-			if c.Point.Int(t.Over) > 0 && c.Stats[t.Measure].N > 0 {
+			if c.Scenario.Int(t.Over) > 0 && c.Stats[t.Measure].N > 0 {
 				faulty = true
 			}
 		}
@@ -397,7 +397,7 @@ func (t Threshold) analyze(res *Results) []Finding {
 			if st.Prop.Lo < t.level() {
 				break
 			}
-			fstar, found = c.Point.Int(t.Over), true
+			fstar, found = c.Scenario.Int(t.Over), true
 		}
 		f := Finding{Analysis: fmt.Sprintf("threshold %s at %.2f", t.Measure, t.level()), Group: k, Values: map[string]float64{}}
 		if !found {
@@ -410,14 +410,14 @@ func (t Threshold) analyze(res *Results) []Finding {
 			}
 			st := first.Stats[t.Measure]
 			f.Text = fmt.Sprintf("%s* undefined: at %s=%d the lower bound of %s is %.3f < %.2f (%d/%d runs)",
-				t.Over, t.Over, first.Point.Int(t.Over), t.Measure, st.Prop.Lo, t.level(), st.Prop.Successes, st.N)
+				t.Over, t.Over, first.Scenario.Int(t.Over), t.Measure, st.Prop.Lo, t.level(), st.Prop.Successes, st.N)
 			f.Values["fstar"] = -1
 		} else {
 			f.Text = fmt.Sprintf("%s* = %d", t.Over, fstar)
 			f.Values["fstar"] = float64(fstar)
 		}
-		if t.Theory != nil && t.Theory(cells[0].Point) >= 0 {
-			th := t.Theory(cells[0].Point)
+		if t.Theory != nil && t.Theory(cells[0].Scenario) >= 0 {
+			th := t.Theory(cells[0].Scenario)
 			f.Values["theory"] = float64(th)
 			if found {
 				f.Values["gap"] = float64(fstar - th)
@@ -432,10 +432,10 @@ func (t Threshold) analyze(res *Results) []Finding {
 }
 
 // Coverage is the fault coverage: the probability that a run with faults
-// (Over > 0) still satisfies the measure, pooling every faulty level.
+// (Over > 0) still satisfies the measure, pooling every value above 0.
 type Coverage struct {
 	Measure string // a Proportion measure
-	Over    string // an integer factor; its levels above 0 are the faulty ones
+	Over    string // an integer parameter; its values above 0 are the faulty ones
 }
 
 func (c Coverage) describe() string {
@@ -449,7 +449,7 @@ func (c Coverage) analyze(res *Results) []Finding {
 	for _, k := range keys {
 		s, n := 0, 0
 		for _, cell := range groups[k] {
-			if cell.Point.Int(c.Over) > 0 {
+			if cell.Scenario.Int(c.Over) > 0 {
 				st := cell.Stats[c.Measure]
 				s += st.Prop.Successes
 				n += st.Prop.N
@@ -466,13 +466,13 @@ func (c Coverage) analyze(res *Results) []Finding {
 	return out
 }
 
-// Paired compares two levels A and B of a factor on the same replicas: the
+// Paired compares two values A and B of a parameter on the same replicas: the
 // replica r of A and of B see the same random choices. Proportions: McNemar
 // on the discordant pairs; values and counts: Wilcoxon signed-rank on A-B.
 type Paired struct {
-	Measure string // the measure compared
-	Factor  string // the factor whose levels are compared
-	A, B    any    // the two levels
+	Measure   string // the measure compared
+	Parameter string // the parameter whose values are compared
+	A, B      any    // the two values
 }
 
 func (pc Paired) describe() string {
@@ -481,15 +481,15 @@ func (pc Paired) describe() string {
 
 func (pc Paired) analyze(res *Results) []Finding {
 	byPoint := map[string]map[int]RunRecord{}
-	order := res.Campaign.factorNames()
+	order := res.Campaign.parameterNames()
 	for _, r := range res.Runs {
-		k := r.Point.format(order)
+		k := r.Scenario.format(order)
 		if byPoint[k] == nil {
 			byPoint[k] = map[int]RunRecord{}
 		}
 		byPoint[k][r.Replica] = r
 	}
-	keys, groups := res.groups(pc.Factor)
+	keys, groups := res.groups(pc.Parameter)
 	var kind Kind
 	for _, m := range res.Campaign.Measures {
 		if m.Name == pc.Measure {
@@ -498,13 +498,13 @@ func (pc Paired) analyze(res *Results) []Finding {
 	}
 	var out []Finding
 	for _, k := range keys {
-		var pa, pb Point
+		var pa, pb Scenario
 		for _, c := range groups[k] {
-			switch c.Point[pc.Factor] {
+			switch c.Scenario[pc.Parameter] {
 			case pc.A:
-				pa = c.Point
+				pa = c.Scenario
 			case pc.B:
-				pb = c.Point
+				pb = c.Scenario
 			}
 		}
 		if pa == nil || pb == nil {

@@ -28,8 +28,8 @@ import (
 //     of the other components unchanged;
 //   - each node draws from its own streams in its own order, so the two
 //     engines make the same random choices and run the same execution;
-//   - Seed identifies the scenario and Replication the independent repetition
-//     of it (the ns-3 model: same seed, different run numbers).
+//   - Seed is the seed of the run and Replication numbers its independent
+//     repetitions (the ns-3 model: same seed, different run numbers).
 //
 // The generator is PCG (math/rand/v2), wrapped as a math/rand Source: 16
 // bytes of state per stream, so a stream per node is affordable at a million

@@ -17,11 +17,11 @@ import (
 type Mode struct {
 	Full      bool
 	Ns        []int   // sizes (full)
-	Min, Max  int     // replicas per point (full)
+	Min, Max  int     // replicas per scenario (full)
 	HalfWidth float64 // sequential stopping (full)
 }
 
-func (m Mode) factors(first experiment.Factor, last experiment.Factor) []experiment.Factor {
+func (m Mode) parameters(first experiment.Parameter, last experiment.Parameter) []experiment.Parameter {
 	ns := []int{N}
 	if m.Full {
 		ns = m.Ns
@@ -32,7 +32,7 @@ func (m Mode) factors(first experiment.Factor, last experiment.Factor) []experim
 			maxF = 2 * n / 3
 		}
 	}
-	return []experiment.Factor{first, experiment.Ints("n", ns...), experiment.Range("f", 0, maxF), last}
+	return []experiment.Parameter{first, experiment.Ints("n", ns...), experiment.Range("f", 0, maxF), last}
 }
 
 func (m Mode) replications() experiment.Replications {
@@ -42,7 +42,7 @@ func (m Mode) replications() experiment.Replications {
 	return experiment.Replications{Min: m.Min, Max: m.Max, HalfWidth: m.HalfWidth}
 }
 
-func skipF(p experiment.Point) bool { return p.Int("f") > 2*p.Int("n")/3 }
+func skipF(s experiment.Scenario) bool { return s.Int("f") > 2*s.Int("n")/3 }
 
 // MaxByzantineN is the largest cluster of the Byzantine scenarios of the
 // election campaign.
@@ -77,12 +77,12 @@ func terminated(r experiment.Run) bool {
 // under crashes and Byzantine faults (cmd/broadcast).
 func BroadcastCampaign(m Mode) experiment.Campaign {
 	c := experiment.Campaign{
-		Name:    "broadcast",
-		Seed:    42,
-		Factors: m.factors(experiment.Strings("failure", BroadcastFailures...), experiment.Strings("algorithm", BroadcastAlgorithms...)),
-		Skip:    skipF,
-		Build: func(p experiment.Point) core.SimConfig {
-			return Broadcast(p.Int("n"), p.String("algorithm"), p.String("failure"), p.Int("f"))
+		Name:       "broadcast",
+		Seed:       42,
+		Parameters: m.parameters(experiment.Strings("failure", BroadcastFailures...), experiment.Strings("algorithm", BroadcastAlgorithms...)),
+		Skip:       skipF,
+		Build: func(s experiment.Scenario) core.SimConfig {
+			return Broadcast(s.Int("n"), s.String("algorithm"), s.String("failure"), s.Int("f"))
 		},
 		Replications: m.replications(),
 	}
@@ -99,9 +99,9 @@ func BroadcastCampaign(m Mode) experiment.Campaign {
 		experiment.Messages(),
 		experiment.ProportionOf("terminated", terminated),
 	}
-	bracha := func(p experiment.Point) int {
-		if p.String("algorithm") == "bracha" {
-			return (p.Int("n") - 1) / 3
+	bracha := func(s experiment.Scenario) int {
+		if s.String("algorithm") == "bracha" {
+			return (s.Int("n") - 1) / 3
 		}
 		return -1
 	}
@@ -126,18 +126,18 @@ func BroadcastCampaign(m Mode) experiment.Campaign {
 // CheckQuorum under crashes and Byzantine faults (cmd/election).
 func ElectionCampaign(m Mode) experiment.Campaign {
 	c := experiment.Campaign{
-		Name:    "election",
-		Seed:    42,
-		Factors: m.factors(experiment.Strings("failure", ElectionFailures...), experiment.Strings("algorithm", ElectionAlgorithms...)),
-		Skip: func(p experiment.Point) bool {
+		Name:       "election",
+		Seed:       42,
+		Parameters: m.parameters(experiment.Strings("failure", ElectionFailures...), experiment.Strings("algorithm", ElectionAlgorithms...)),
+		Skip: func(s experiment.Scenario) bool {
 			// Neither Bully nor Raft tolerates Byzantine processes: the small
 			// clusters show it, and on the largest one a run under attack
 			// costs seconds (every forged message starts elections).
-			byzantine := p.String("failure") != "crash_permanent"
-			return skipF(p) || (byzantine && p.Int("n") > MaxByzantineN)
+			byzantine := s.String("failure") != "crash_permanent"
+			return skipF(s) || (byzantine && s.Int("n") > MaxByzantineN)
 		},
-		Build: func(p experiment.Point) core.SimConfig {
-			return Election(p.Int("n"), p.String("algorithm"), p.String("failure"), p.Int("f"))
+		Build: func(s experiment.Scenario) core.SimConfig {
+			return Election(s.Int("n"), s.String("algorithm"), s.String("failure"), s.Int("f"))
 		},
 		Replications: m.replications(),
 	}
@@ -151,11 +151,11 @@ func ElectionCampaign(m Mode) experiment.Campaign {
 	// Byzantine leader plain Raft reaches its goal more often than with
 	// Pre-Vote and CheckQuorum, but with inconsistent logs more often too:
 	// read success together with safe.
-	replicates := func(p experiment.Point) bool { return p.String("algorithm") != "bully" }
+	replicates := func(s experiment.Scenario) bool { return s.String("algorithm") != "bully" }
 	raftOnly := func(m experiment.Measure) experiment.Measure {
 		eval := m.Eval
 		m.Eval = func(r experiment.Run) experiment.Obs {
-			if !replicates(r.Point) {
+			if !replicates(r.Scenario) {
 				return experiment.Obs{Missing: true}
 			}
 			return eval(r)
@@ -167,7 +167,7 @@ func ElectionCampaign(m Mode) experiment.Campaign {
 	}
 	c.Measures = []experiment.Measure{
 		experiment.ProportionOf("success", func(r experiment.Run) bool {
-			if replicates(r.Point) {
+			if replicates(r.Scenario) {
 				return committed(r)
 			}
 			return elected(r)
@@ -185,9 +185,9 @@ func ElectionCampaign(m Mode) experiment.Campaign {
 		experiment.Messages(),
 		experiment.ProportionOf("terminated", terminated),
 	}
-	quorum := func(p experiment.Point) int {
-		if p.String("failure") == "crash_permanent" && p.String("algorithm") != "bully" {
-			return (p.Int("n") - 1) / 2
+	quorum := func(s experiment.Scenario) int {
+		if s.String("failure") == "crash_permanent" && s.String("algorithm") != "bully" {
+			return (s.Int("n") - 1) / 2
 		}
 		return -1
 	}
@@ -200,7 +200,7 @@ func ElectionCampaign(m Mode) experiment.Campaign {
 		experiment.Threshold{Measure: "success", Over: "f", Theory: quorum},
 		experiment.Coverage{Measure: "success", Over: "f"},
 		experiment.Coverage{Measure: "safe", Over: "f"},
-		experiment.Paired{Measure: "success", Factor: "algorithm", A: "raft_pvcq", B: "raft"},
+		experiment.Paired{Measure: "success", Parameter: "algorithm", A: "raft_pvcq", B: "raft"},
 	}
 	return c
 }

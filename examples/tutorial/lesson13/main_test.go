@@ -23,7 +23,7 @@ func TestComparison(t *testing.T) {
 		return nil
 	}
 	cell := func(failure string, retry int) experiment.Stat {
-		return res.Cell(experiment.Point{"failure": failure, "n": 12, "retry": retry}).Stats["on_time"]
+		return res.Cell(experiment.Scenario{"failure": failure, "n": 12, "retry": retry}).Stats["on_time"]
 	}
 	// Under crashes, the two intervals of on_time overlap: compared one
 	// beside the other, the two intervals cannot tell them apart...

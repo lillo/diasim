@@ -33,8 +33,8 @@
 // (experiment.Faultloads), built per run from the point and the network:
 //
 //	experiment.Faultloads("failure",
-//		experiment.Option("crash", func(p experiment.Point, net faults.Net) faults.Faultload {
-//			return faults.Crash(net.Last(p.Int("f")), 1)
+//		experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
+//			return faults.Crash(net.Last(s.Int("f")), 1)
 //		}))
 package faults
 

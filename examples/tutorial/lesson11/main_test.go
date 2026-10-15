@@ -16,7 +16,7 @@ func TestCampaign(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := func(algo, failure string, f int, measure string) float64 {
-		return res.Cell(experiment.Point{"algorithm": algo, "failure": failure, "n": 10, "f": f}).Stats[measure].Prop.P
+		return res.Cell(experiment.Scenario{"algorithm": algo, "failure": failure, "n": 10, "f": f}).Stats[measure].Prop.P
 	}
 	for f := 0; f <= 5; f++ {
 		if p("naive", "crash", f, "validity") != 1 {

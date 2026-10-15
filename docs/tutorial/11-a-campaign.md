@@ -24,27 +24,27 @@ The code is in
 A campaign answers a question by running the simulator many times, in a
 planned way. Its ingredients are five:
 
-1. **Factors**: the things that vary, because the question is about them.
-   In "how does flooding behave as the number of liars grows?", the number
-   of liars is a factor. Each factor has a list of values to try, called
-   its **levels**: for the number of liars, 0, 1, 2, 3.
-2. **Conditions**: a condition is a choice of one level for each factor —
+1. **Parameters**: the things that vary, because the question is about
+   them. In "how does flooding behave as the number of liars grows?", the
+   number of liars is a parameter. Each parameter has a list of **values**
+   to try: for the number of liars, 0, 1, 2, 3.
+2. **Scenarios**: a scenario is a choice of one value for each parameter —
    for instance "naive flooding, 2 liars". The campaign tries every
-   combination of the levels: with two factors of 3 and 4 levels, 12
-   conditions.
-3. **Replications**: each condition is run many times, each time with
-   different random choices (delays, crash times). One run of a condition
+   combination of the values: with two parameters of 3 and 4 values, 12
+   scenarios.
+3. **Replications**: each scenario is run many times, each time with
+   different random choices (delays, crash times). One run of a scenario
    can be lucky or unlucky; many runs show what happens *typically*, and
    how often.
 4. **Measures**: what is observed on every run, to answer the question.
    "Did every correct node deliver the right value?" is a measure whose
    answer, on each run, is yes or no. "How many messages were sent?" is a
    measure whose answer is a number.
-5. **Statistics**: for each condition, the observations of its runs are
+5. **Statistics**: for each scenario, the observations of its runs are
    summarised: the fraction of runs where the answer was yes, the average
    number of messages.
 
-The result is a table with one row per condition and one column per
+The result is a table with one row per scenario and one column per
 measure. Reading it — and reading it right — is the subject of the next
 lesson.
 
@@ -54,22 +54,22 @@ The question: *how do the three algorithms of the tutorial behave as the
 number of faulty nodes grows, when the faulty nodes crash and when they
 lie?*
 
-The factors and their levels:
+The parameters and their values:
 
-| Factor | Meaning | Levels |
+| Parameter | Meaning | Values |
 |---|---|---|
 | `algorithm` | the broadcast algorithm | naive flooding, reliable flooding, Bracha |
 | `failure` | what the faulty nodes do | crash (permanently, at t=1), liar (lesson 8) |
 | `n` | the number of nodes of the network | 10 |
 | `f` | the number of faulty nodes | 0, 1, 2, 3, 4, 5 |
 
-The factor `n` has a single level here: the network always has 10 nodes, in
-a full mesh, as Bracha requires. It is a factor all the same, so that the
-algorithms can read it (Bracha needs n to compute F) and so that you can
+The parameter `n` has a single value here: the network always has 10 nodes,
+in a full mesh, as Bracha requires. It is a parameter all the same, so that
+the algorithms can read it (Bracha needs n to compute F) and so that you can
 add sizes later. The faulty nodes are the last f nodes, N9, N8, …, and never
 N0, the initiator.
 
-This makes 3 × 2 × 1 × 6 = 36 conditions. Each is run 100 times: 3600 runs.
+This makes 3 × 2 × 1 × 6 = 36 scenarios. Each is run 100 times: 3600 runs.
 
 The measures:
 
@@ -95,7 +95,7 @@ A campaign is a value of type `experiment.Campaign`, from package
 experiment.Campaign{
 	Name: "lesson11",
 	Seed: 1,
-	Factors: []experiment.Factor{
+	Parameters: []experiment.Parameter{
 		algorithm,
 		failure,
 		experiment.Ints("n", 10),
@@ -127,61 +127,61 @@ The seed of the campaign: every random choice of every run derives from it
 and from the number of the replication. The same campaign with the same seed
 gives the same results.
 
-### `Factors`
+### `Parameters`
 
-The four factors. Two of them have numbers as levels:
+The four parameters. Two of them have numbers as values:
 
-- `experiment.Ints("n", 10)` declares the factor `n` with the given levels,
-  here the single level 10;
-- `experiment.Range("f", 0, 5)` declares the factor `f` with the levels 0,
-  1, …, 5.
+- `experiment.Ints("n", 10)` declares the parameter `n` with the given
+  values, here the single value 10;
+- `experiment.Range("f", 0, 5)` declares the parameter `f` with the values
+  0, 1, …, 5.
 
-The other two, `algorithm` and `failure`, have *pieces of a run* as levels:
+The other two, `algorithm` and `failure`, have *pieces of a run* as values:
 an algorithm, and a set of faults. They are declared as variables, because
 they are used twice in the campaign (see `Algorithm` and `Faults` below):
 
 ```go
 var algorithm = experiment.Algorithms("algorithm",
-	experiment.Option("naive", func(p experiment.Point) core.Algorithm {
+	experiment.Option("naive", func(s experiment.Scenario) core.Algorithm {
 		return &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
 	}),
-	experiment.Option("reliable", func(p experiment.Point) core.Algorithm {
+	experiment.Option("reliable", func(s experiment.Scenario) core.Algorithm {
 		return &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
 	}),
-	experiment.Option("bracha", func(p experiment.Point) core.Algorithm {
-		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (p.Int("n") - 1) / 3}
+	experiment.Option("bracha", func(s experiment.Scenario) core.Algorithm {
+		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (s.Int("n") - 1) / 3}
 	}),
 )
 ```
 
-- `experiment.Algorithms("algorithm", ...)` declares a factor named
-  `algorithm` whose levels are algorithms.
-- Each level is an `experiment.Option`: a name (`"naive"`), and a function
+- `experiment.Algorithms("algorithm", ...)` declares a parameter named
+  `algorithm` whose values are algorithms.
+- Each value is an `experiment.Option`: a name (`"naive"`), and a function
   that builds the algorithm.
-- The function receives the condition of the run, as a value `p` of type
-  `experiment.Point` (the API's name for a condition), and can read the
-  levels of the other factors from it: `p.Int("n")` is the number of nodes.
+- The function receives the scenario of the run, as a value `s` of type
+  `experiment.Scenario`, and can read the values of the other parameters
+  from it: `s.Int("n")` is the number of nodes.
   Bracha uses it to tolerate the largest possible F, (n − 1)/3 = 3.
-- The level is a function and not an algorithm value because the runs
+- The value is a function and not an algorithm because the runs
   execute in parallel, on all the cores: each run calls the function and
   gets its own algorithm.
 
 ```go
 var failure = experiment.Faultloads("failure",
-	experiment.Option("crash", func(p experiment.Point, net faults.Net) faults.Faultload {
-		return faults.Crash(net.Last(p.Int("f")), 1)
+	experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
+		return faults.Crash(net.Last(s.Int("f")), 1)
 	}),
-	experiment.Option("liar", func(p experiment.Point, net faults.Net) faults.Faultload {
-		return faults.Byzantine(net.Last(p.Int("f")), adversary.Intercept(liar{Value: "evil"}))
+	experiment.Option("liar", func(s experiment.Scenario, net faults.Net) faults.Faultload {
+		return faults.Byzantine(net.Last(s.Int("f")), adversary.Intercept(liar{Value: "evil"}))
 	}),
 )
 ```
 
-- `experiment.Faultloads("failure", ...)` declares a factor named `failure`
-  whose levels are **faultloads**: the faults of a run, built with package
-  `diasim/pkg/faults`.
-- Each function receives the condition `p` and `net`, the nodes of the run.
-  `p.Int("f")` is the number of faulty nodes, and `net.Last(k)` the last k
+- `experiment.Faultloads("failure", ...)` declares a parameter named
+  `failure` whose values are **faultloads**: the faults of a run, built with
+  package `diasim/pkg/faults`.
+- Each function receives the scenario `s` and `net`, the nodes of the run.
+  `s.Int("f")` is the number of faulty nodes, and `net.Last(k)` the last k
   nodes.
 - `faults.Crash(nodes, 1)` crashes the given nodes permanently at t=1.
 - `faults.Byzantine(nodes, adv)` makes them Byzantine, controlled by the
@@ -193,10 +193,11 @@ var failure = experiment.Faultloads("failure",
 These fields say how each run is built:
 
 - `Network: experiment.Network{Size: "n"}` gives the nodes and the
-  topology: as many nodes as the level of the factor `n`, in a full mesh
+  topology: as many nodes as the value of the parameter `n`, in a full mesh
   (the default topology).
 - `Algorithm: algorithm` and `Faults: failure` say where the algorithm and
-  the faults of each run come from: from the levels of those two factors.
+  the faults of each run come from: from the values of those two
+  parameters.
 - `Sim` holds the settings of the simulator: the delay model — a function
   again, since a delay model has state — and the horizon. **A campaign must
   have a horizon**: among thousands of runs, some may never end (lesson 7),
@@ -212,9 +213,9 @@ measures about the run itself: `experiment.Messages` and
 
 ### `Replications`
 
-`Min: 100` runs each condition 100 times. Replication r of every condition
+`Min: 100` runs each scenario 100 times. Replication r of every scenario
 uses the seed of the campaign and the number r, so the replications of a
-condition are independent of each other.
+scenario are independent of each other.
 
 ## Running it
 
@@ -232,21 +233,21 @@ res.Print(os.Stdout)
 go run ./examples/tutorial/lesson11
 ```
 
-`c.Run` builds the 36 conditions, runs the 3600 runs on all the cores, and
+`c.Run` builds the 36 scenarios, runs the 3600 runs on all the cores, and
 computes the statistics; `Progress` receives a line as the runs go. The
 whole campaign takes about a second. With `Out`, it writes four files in
 `results/lesson11/`:
 
 | File | Content |
 |---|---|
-| `runs.jsonl` | one line per run: its condition, replication, seed, and what every measure observed |
-| `summary.csv` | one row per condition, with every statistic, for a spreadsheet or a plotting tool |
+| `runs.jsonl` | one line per run: its scenario, replication, seed, and what every measure observed |
+| `summary.csv` | one row per scenario, with every statistic, for a spreadsheet or a plotting tool |
 | `summary.md` | the table that `res.Print` shows |
-| `campaign.json` | the declaration: factors, measures, replications, the version of the code |
+| `campaign.json` | the declaration: parameters, measures, replications, the version of the code |
 
 ## A first look at the results
 
-`res.Print` shows one row per condition. Here are a few of them:
+`res.Print` shows one row per scenario. Here are a few of them:
 
 ```
 | algorithm | failure | n | f | runs | validity | agreement | latency_95 | messages | terminated |
@@ -258,8 +259,8 @@ whole campaign takes about a second. With `Out`, it writes four files in
 | bracha | liar | 10 | 3 | 100 | 1.00 [0.96, 1.00] | 1.00 [0.96, 1.00] | median 28 (100/100) | 189 ± 0 | 1.00 [0.96, 1.00] |
 ```
 
-The first columns are the condition; `runs` is the number of runs of the
-condition; then one column per measure. Each kind of measure is summarised
+The first columns are the scenario; `runs` is the number of runs of the
+scenario; then one column per measure. Each kind of measure is summarised
 in its own way:
 
 - a **yes/no** measure shows the fraction of runs where the answer was yes:
@@ -299,11 +300,11 @@ The last part of `main` finds the first run of naive flooding with one liar
 where validity failed, and runs it again with `c.One`:
 
 ```go
-sim := c.One(r.Point, r.Replica)
+sim := c.One(r.Scenario, r.Replica)
 ```
 
-`c.One(condition, replication)` executes that replication of that
-condition again, exactly, and returns the simulator with its full trace:
+`c.One(scenario, replication)` executes that replication of that
+scenario again, exactly, and returns the simulator with its full trace:
 everything of lessons 2 and 10 applies.
 
 ```
@@ -315,7 +316,7 @@ its `evil` before the initiator's `hello`.
 
 ## Tests
 
-`main_test.go` runs the campaign with 20 replications per condition instead
+`main_test.go` runs the campaign with 20 replications per scenario instead
 of 100, and checks the facts above: naive flooding has validity 1 under
 every number of crashes, and less than 1 with one liar; reliable flooding
 never terminates with a permanent crash; Bracha has validity 1 with up to
@@ -323,7 +324,7 @@ three liars.
 
 ## Exercises
 
-1. Add n = 13 to the factor n (`experiment.Ints("n", 10, 13)`). Up to which
+1. Add n = 13 to the parameter n (`experiment.Ints("n", 10, 13)`). Up to which
    f does Bracha hold now?
 2. Add a third failure, `"silent"`, with `adversary.Silent{}`. How do the
    three algorithms behave, and how does it compare with `"crash"`?
@@ -331,7 +332,7 @@ three liars.
    (`Network: experiment.Network{Size: "n", Topology: experiment.Ring}`).
    Which measures change under crashes, and why? Why can Bracha not run on
    a ring?
-4. Look at `runs.jsonl` for the condition (reliable, crash, f=1). What is
+4. Look at `runs.jsonl` for the scenario (reliable, crash, f=1). What is
    `end_reason` for each run?
 
 Next: [12. Reading the results](12-reading-the-results.md) — how precise

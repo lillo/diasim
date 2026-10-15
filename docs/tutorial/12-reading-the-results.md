@@ -47,8 +47,8 @@ brackets:
 ```
 
 Naive flooding with one liar: validity held in 68% of the 400 runs of this
-condition. With 95% confidence, the probability that validity holds, in
-this condition, is between 0.64 and 0.73. (Why 400 runs here, and 100 in
+scenario. With 95% confidence, the probability that validity holds, in
+this scenario, is between 0.64 and 0.73. (Why 400 runs here, and 100 in
 lesson 11, is explained in the next section.)
 
 The interval DIASIM computes is the **Wilson score interval** (E. B.
@@ -95,12 +95,12 @@ The campaign of this lesson declares:
 Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
 ```
 
-- `Min: 100` runs every condition at least 100 times;
+- `Min: 100` runs every scenario at least 100 times;
 - `HalfWidth: 0.05` asks for intervals no wider than ±0.05;
-- `Max: 1000` is the most runs a condition can get.
+- `Max: 1000` is the most runs a scenario can get.
 
-After each batch of 100 runs, a condition whose yes/no measures still have
-an interval wider than ±0.05 gets another batch. The conditions where a
+After each batch of 100 runs, a scenario whose yes/no measures still have
+an interval wider than ±0.05 gets another batch. The scenarios where a
 property always or never holds are settled with 100 runs; those near 0.5
 get about 400:
 
@@ -135,7 +135,7 @@ exactly what the theory says.
 ### On our campaign
 
 A threshold is computed by an **analysis**: a computation over the results
-of all the conditions, declared in the field `Analyses` of the campaign:
+of all the scenarios, declared in the field `Analyses` of the campaign:
 
 ```go
 Analyses: []experiment.Analysis{
@@ -144,16 +144,16 @@ Analyses: []experiment.Analysis{
 },
 ```
 
-`experiment.Threshold` looks at the measure `validity` along the factor
-`f`, separately for each combination of the other factors — each
+`experiment.Threshold` looks at the measure `validity` along the parameter
+`f`, separately for each combination of the other parameters — each
 algorithm, each failure — and finds f\* at the given `Level`. `Theory`
 gives the theoretical threshold to compare with: Bracha's F, (n − 1)/3 = 3;
 for the two floodings, which promise nothing under liars, none (`-1`):
 
 ```go
-func brachaF(p experiment.Point) int {
-	if p.String("algorithm") == "bracha" {
-		return (p.Int("n") - 1) / 3
+func brachaF(s experiment.Scenario) int {
+	if s.String("algorithm") == "bracha" {
+		return (s.Int("n") - 1) / 3
 	}
 	return -1
 }
@@ -175,7 +175,7 @@ threshold validity at 0.50 algorithm=naive failure=crash n=10: f* = 5
 - Naive flooding with liars has f\* = 1: with one liar, validity still holds
   in most runs (0.68); with two, no longer (0.50, whose lower end is 0.45).
 - Naive flooding with crashes has f\* = 5, the largest f of the campaign. It
-  means "at least 5": a threshold cannot be larger than the levels you ran.
+  means "at least 5": a threshold cannot be larger than the values you ran.
 
 ## Changing the analyses after the runs
 
@@ -193,7 +193,7 @@ c.Analyses = append(c.Analyses,
 res, err = c.Reanalyze("results/lesson12")
 ```
 
-The declaration must be the one that ran — same factors, same measures —
+The declaration must be the one that ran — same parameters, same measures —
 but the analyses may differ. The first new analysis is the threshold at the
 default level, 0.95:
 
@@ -281,15 +281,15 @@ useless.
    alone.
 2. **Check what a measure means, not only its name.** "Agreement 1.00" was
    true, and meant nothing.
-3. **A coverage depends on the levels it pools.** Bracha's 0.800 pools
-   f = 1 … 5, and two of those levels are beyond its F. With f up to 3 only,
+3. **A coverage depends on the values it pools.** Bracha's 0.800 pools
+   f = 1 … 5, and two of those values are beyond its F. With f up to 3 only,
    it would be 1.000; with f up to 9, much lower. A coverage is a number
    about a campaign, not about an algorithm.
 
 ## Tests
 
 `main_test.go` runs the campaign with all four analyses, and checks the
-findings this lesson reads: Bracha's threshold is 3 at both levels, with gap
+findings this lesson reads: Bracha's threshold is 3 at both levels (0.5 and 0.95), with gap
 0, under crashes and liars; under liars its agreement coverage is 1, and its
 safe coverage is less than 1.
 

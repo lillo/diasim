@@ -23,25 +23,25 @@ import (
 // (examples/broadcast). The initiator is N0, the value "hello"; Bracha is
 // configured for F = (n-1)/3.
 var algorithm = experiment.Algorithms("algorithm",
-	experiment.Option("naive", func(p experiment.Point) core.Algorithm {
+	experiment.Option("naive", func(s experiment.Scenario) core.Algorithm {
 		return &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
 	}),
-	experiment.Option("reliable", func(p experiment.Point) core.Algorithm {
+	experiment.Option("reliable", func(s experiment.Scenario) core.Algorithm {
 		return &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
 	}),
-	experiment.Option("bracha", func(p experiment.Point) core.Algorithm {
-		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (p.Int("n") - 1) / 3}
+	experiment.Option("bracha", func(s experiment.Scenario) core.Algorithm {
+		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (s.Int("n") - 1) / 3}
 	}),
 )
 
 // The two failures: the last f nodes crash permanently at t=1, or they are
 // liars (they never include N0, the initiator).
 var failure = experiment.Faultloads("failure",
-	experiment.Option("crash", func(p experiment.Point, net faults.Net) faults.Faultload {
-		return faults.Crash(net.Last(p.Int("f")), 1)
+	experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
+		return faults.Crash(net.Last(s.Int("f")), 1)
 	}),
-	experiment.Option("liar", func(p experiment.Point, net faults.Net) faults.Faultload {
-		return faults.Byzantine(net.Last(p.Int("f")), adversary.Intercept(liar{Value: "evil"}))
+	experiment.Option("liar", func(s experiment.Scenario, net faults.Net) faults.Faultload {
+		return faults.Byzantine(net.Last(s.Int("f")), adversary.Intercept(liar{Value: "evil"}))
 	}),
 )
 
@@ -71,7 +71,7 @@ func campaign() experiment.Campaign {
 	return experiment.Campaign{
 		Name: "lesson11",
 		Seed: 1,
-		Factors: []experiment.Factor{
+		Parameters: []experiment.Parameter{
 			algorithm,
 			failure,
 			experiment.Ints("n", 10),
@@ -107,9 +107,9 @@ func main() {
 	// Reopen the first run of naive flooding with one liar where validity
 	// failed, with its trace.
 	for _, r := range res.Runs {
-		if r.Point.String("algorithm") == "naive" && r.Point.String("failure") == "liar" &&
-			r.Point.Int("f") == 1 && r.Obs["validity"].Value == 0 {
-			sim := c.One(r.Point, r.Replica)
+		if r.Scenario.String("algorithm") == "naive" && r.Scenario.String("failure") == "liar" &&
+			r.Scenario.Int("f") == 1 && r.Obs["validity"].Value == 0 {
+			sim := c.One(r.Scenario, r.Replica)
 			fmt.Printf("\nnaive, liar, f=1, replica %d: %v\n", r.Replica, outputs.Deliver.Last(sim))
 			break
 		}

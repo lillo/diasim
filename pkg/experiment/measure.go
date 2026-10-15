@@ -7,8 +7,8 @@ import (
 
 // Run is a finished run, as the measures see it.
 type Run struct {
-	Point       Point           // the point of the design
-	Replica     int             // the index of the replica of this point
+	Scenario    Scenario        // the scenario
+	Replica     int             // the index of the replica of this scenario
 	Seed        int64           // the seed of the run
 	Replication int             // the replication of the run
 	Config      core.SimConfig  // the configuration the run was built from

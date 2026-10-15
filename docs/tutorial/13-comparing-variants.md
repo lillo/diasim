@@ -89,13 +89,13 @@ The campaign compares the two variants on a ring of 12 nodes, where a lost
 message must be retransmitted (there is no other short path around it),
 under two kinds of failure:
 
-| Factor | Meaning | Levels |
+| Parameter | Meaning | Values |
 |---|---|---|
 | `failure` | what goes wrong | `loss`: 10% of the messages are lost; `crash`: a quarter of the nodes crash at random and recover |
 | `n` | the number of nodes | 12 |
 | `retry` | the retransmission interval: the variant | 4, 11 |
 
-Each condition runs 200 times. The measures:
+Each scenario runs 200 times. The measures:
 
 | Measure | Question, on one run |
 |---|---|
@@ -110,14 +110,14 @@ In DIASIM:
 experiment.Campaign{
 	Name: "lesson13",
 	Seed: 1,
-	Factors: []experiment.Factor{
+	Parameters: []experiment.Parameter{
 		failure,
 		experiment.Ints("n", 12),
 		experiment.Ints("retry", 4, 11),
 	},
 	Network: experiment.Network{Size: "n", Topology: experiment.Ring},
-	Algorithm: experiment.AlgorithmFunc(func(p experiment.Point) core.Algorithm {
-		return &Flood{Initiator: "N0", Value: "hello", Retry: int64(p.Int("retry"))}
+	Algorithm: experiment.AlgorithmFunc(func(s experiment.Scenario) core.Algorithm {
+		return &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))}
 	}),
 	Faults: failure,
 	...
@@ -126,10 +126,10 @@ experiment.Campaign{
 
 What is new with respect to lesson 11:
 
-- The variant is a factor with numbers as levels, `retry`. The algorithm is
+- The variant is a parameter with numbers as values, `retry`. The algorithm is
   not chosen among options: it is always our `Flood`, built by a single
   function, `experiment.AlgorithmFunc`, which reads the interval from the
-  condition with `p.Int("retry")`.
+  scenario with `s.Int("retry")`.
 - `Topology: experiment.Ring` replaces the default full mesh.
 - The two failures are built with `faults.Lossy(network.Bernoulli{P: 0.1})`
   and `faults.Failures(&core.FailureConfig{...})`, the random crashes of
@@ -185,15 +185,15 @@ to compare:
 
 ```go
 Analyses: []experiment.Analysis{
-	experiment.Paired{Measure: "on_time", Factor: "retry", A: 4, B: 11},
-	experiment.Paired{Measure: "latency_100", Factor: "retry", A: 4, B: 11},
-	experiment.Paired{Measure: "messages", Factor: "retry", A: 4, B: 11},
+	experiment.Paired{Measure: "on_time", Parameter: "retry", A: 4, B: 11},
+	experiment.Paired{Measure: "latency_100", Parameter: "retry", A: 4, B: 11},
+	experiment.Paired{Measure: "messages", Parameter: "retry", A: 4, B: 11},
 },
 ```
 
-`experiment.Paired` compares two levels, `A` and `B`, of a factor: it pairs
+`experiment.Paired` compares two values, `A` and `B`, of a parameter: it pairs
 replication r of A with replication r of B, for every r, separately for
-each level of the other factors. It uses McNemar's test for yes/no measures
+each value of the other parameters. It uses McNemar's test for yes/no measures
 and Wilcoxon's for numbers.
 
 ```
@@ -250,11 +250,11 @@ failures.
 
 ## Exercises
 
-1. Add the level `retry` 7. Compare 7 and 11, then 4 and 7: where is the
+1. Add the value 7 to `retry`. Compare 7 and 11, then 4 and 7: where is the
    difference in latency, and where in messages?
 2. Lower the deadline to 15, then raise it to 30. How does the comparison
    of `on_time` change?
-3. Add the level `retry` 2000, beyond the horizon: no retransmission ever
+3. Add the value 2000 to `retry`, beyond the horizon: no retransmission ever
    happens, and the algorithm is almost naive flooding. Compare it with 11:
    which measures differ, and is a paired test needed to see it?
 4. Set `Replications: experiment.Replications{Min: 50}`. Does the paired

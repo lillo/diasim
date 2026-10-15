@@ -22,25 +22,25 @@ import (
 // (examples/broadcast). The initiator is N0, the value "hello"; Bracha is
 // configured for F = (n-1)/3.
 var algorithm = experiment.Algorithms("algorithm",
-	experiment.Option("naive", func(p experiment.Point) core.Algorithm {
+	experiment.Option("naive", func(s experiment.Scenario) core.Algorithm {
 		return &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
 	}),
-	experiment.Option("reliable", func(p experiment.Point) core.Algorithm {
+	experiment.Option("reliable", func(s experiment.Scenario) core.Algorithm {
 		return &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
 	}),
-	experiment.Option("bracha", func(p experiment.Point) core.Algorithm {
-		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (p.Int("n") - 1) / 3}
+	experiment.Option("bracha", func(s experiment.Scenario) core.Algorithm {
+		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (s.Int("n") - 1) / 3}
 	}),
 )
 
 // The two failures: the last f nodes crash permanently at t=1, or they are
 // liars (they never include N0, the initiator).
 var failure = experiment.Faultloads("failure",
-	experiment.Option("crash", func(p experiment.Point, net faults.Net) faults.Faultload {
-		return faults.Crash(net.Last(p.Int("f")), 1)
+	experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
+		return faults.Crash(net.Last(s.Int("f")), 1)
 	}),
-	experiment.Option("liar", func(p experiment.Point, net faults.Net) faults.Faultload {
-		return faults.Byzantine(net.Last(p.Int("f")), adversary.Intercept(liar{Value: "evil"}))
+	experiment.Option("liar", func(s experiment.Scenario, net faults.Net) faults.Faultload {
+		return faults.Byzantine(net.Last(s.Int("f")), adversary.Intercept(liar{Value: "evil"}))
 	}),
 )
 
@@ -70,7 +70,7 @@ func campaign() experiment.Campaign {
 	return experiment.Campaign{
 		Name: "lesson12",
 		Seed: 1,
-		Factors: []experiment.Factor{
+		Parameters: []experiment.Parameter{
 			algorithm,
 			failure,
 			experiment.Ints("n", 10),
@@ -101,9 +101,9 @@ func campaign() experiment.Campaign {
 
 // brachaF is the theoretical threshold of validity: Bracha's F, (n-1)/3;
 // none (-1) for the two floodings.
-func brachaF(p experiment.Point) int {
-	if p.String("algorithm") == "bracha" {
-		return (p.Int("n") - 1) / 3
+func brachaF(s experiment.Scenario) int {
+	if s.String("algorithm") == "bracha" {
+		return (s.Int("n") - 1) / 3
 	}
 	return -1
 }

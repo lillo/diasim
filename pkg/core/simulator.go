@@ -34,12 +34,13 @@ type SimConfig struct {
 	Algorithm Algorithm
 	// Delay is the delay model (default FixedDelay{1, 1}).
 	Delay DelayModel
-	// Seed identifies the scenario and Replication the independent
-	// repetition of it: every random stream of the run is derived from both
-	// (see streams.go). To repeat an experiment, keep the seed and vary the
+	// Seed is the seed of the run, and Replication numbers its independent
+	// repetitions: every random stream of the run is derived from both (see
+	// streams.go). To repeat an experiment, keep the seed and vary the
 	// replication.
 	Seed int64
-	// Replication is the independent repetition of the scenario.
+	// Replication is the number of the independent repetition of a run with
+	// the same seed.
 	Replication int
 	// Failures, if set, is the failure model: which nodes crash and which
 	// links fail, when, and for how long — a Schedule of outages, or a
