@@ -273,8 +273,8 @@ Our current solution leaves three problems open.
   crash erased it — and delivers the value a second time. `sim.Violations()`
   reports `deliver output more than once`.
 - **A node that crashes forgets who it was waiting for.** On a line
-  topology, N3 is down from t=2 to t=20, so the value N2 sends is dropped at
-  t=2; N2 would retransmit at t=13, but it crashes at t=5 and restarts at
+  topology, N3 is down from t=2 to t=20, so the value N2 sends it at t=2 is
+  dropped; N2 would retransmit at t=13, but it crashes at t=5 and restarts at
   t=6 with empty variables: no value, no `pending`. N1 has N2's `ACK` and
   sends nothing more. Nobody sends the value to N3 again, and N3, N4 and N5
   never get it, although every node is up at the end
