@@ -30,10 +30,10 @@ delivers, or claims to deliver, means nothing. The usual properties are:
 - **consistency**: no two correct nodes deliver different values — also
   when the initiator is Byzantine.
 
-Che vuol dire quello tra parentesi
-(No duplication stays as before.) Integrity and consistency are new: with
-crashes they held by themselves, since a crashed node says nothing, and so
-says nothing false.
+No duplication (lesson 3) is still required: a correct node delivers at
+most once. Integrity and consistency are new. With crashes they held by
+themselves: a crashed node says nothing, and so it says nothing false. With
+Byzantine nodes they must be guaranteed by the algorithm.
 
 ## Byzantine nodes in DIASIM
 
@@ -54,13 +54,13 @@ cfg.Byzantine = &core.ByzantineConfig{
   `core.Adversary`. Package `diasim/pkg/adversary` has ready-made ones, and
   the building blocks to write new ones.
 
-There is a single adversary that controls all the Byzantine nodes of a run. 
-These nodes are its *puppets*, and it can coordinate them. In a trace, a Byzantine node is
-marked at the start (`NODE_BYZANTINE`), and the messages the adversary makes
-it send are recorded with the label `BYZ_SEND`.
+There is a single adversary that controls all the Byzantine nodes of a run.
+These nodes are its *puppets*, and it can coordinate them. In a trace, a
+Byzantine node is marked at the start (`NODE_BYZANTINE`), and the messages
+the adversary makes it send are recorded with the label `BYZ_SEND`.
 
-After the run, you can check whether a node is Byzantine using `sim.IsByzantine(id)`, and
-`sim.IsCorrect(id)` to check whether it is up and not Byzantine.
+After the run, `sim.IsByzantine(id)` says whether a node is Byzantine, and
+`sim.IsCorrect(id)` whether it is up and not Byzantine.
 
 ## A liar
 
@@ -86,8 +86,8 @@ func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *ra
 ```
 
 - `InterceptSend` is the method of the interface `adversary.Interceptor`.
-  Its parameters are the sender, the send event it is about to do, the neighbours of the node
-  and a random stream; the liar uses only the send.
+  Its parameters are the sender, the send it is about to perform, the
+  neighbours of the node and a random stream; the liar uses only the send.
 - A send is a `core.Action`: `a.SendTo` is the receiver, `a.Payload` the
   message, and `a.WithPayload(p)` returns the same send with another
   message.
@@ -155,12 +155,14 @@ a Byzantine initiator:
 
 The value travels around the ring in both directions, `hello` one way and
 `evil` the other, and the correct nodes split: N1, N2 and N3 deliver
-`hello`, N4 and N5 `evil`. 
+`hello`, N4 and N5 `evil`.
 
-Che vuol dire la frase sotto.
-With a Byzantine initiator, validity and
-integrity promise nothing, but **consistency** still asks that the correct
-nodes agree — and they do not.
+Which property is broken? Validity and integrity are stated *if the
+initiator is correct*: they speak of "the initiator's value", and a
+Byzantine initiator has no single value — it sent two. So with a Byzantine
+initiator they require nothing. **Consistency** has no such condition: the
+correct nodes must deliver the same value, whatever the initiator does. Here
+they do not: consistency is broken.
 
 ### One liar, many paths
 
