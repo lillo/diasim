@@ -157,10 +157,10 @@ N2, needs at least 5 hops: with these delays N1 never gets the value the
 long way first.
 
 So, next to the random runs, a good test suite has **targeted runs**:
-scenarios built on purpose for the cases at the edge: the smallest
-network, the longest path, one very slow link. Below is an example of the
-last one. A delay model is any type with a `Delay` method, which says how long a
-message from `from` to `to` travels:
+scenarios built on purpose for the cases at the edge: the smallest network,
+the longest path, one very slow link. Below is an example of the last one. A
+delay model is any type with a `Delay` method, which says how long a message
+from `from` to `to` travels:
 
 ```go
 type slowLink struct {
@@ -226,8 +226,8 @@ func Received(sim *core.Simulator, id core.NodeID) bool {
 `sim.Inspect(id)` returns a `core.NodeView`, a read-only view of node `id`.
 Variables are read on it with `Get`, as on a node: `Get` accepts both a
 `*core.Node`, in a handler, and a `NodeView`, in an oracle: the oracle reads
-the same variable as the algorithm, `received`. `Set` accepts only a `*core.Node`, so an oracle cannot change the
-state of a node.
+the same variable as the algorithm, `received`. `Set` accepts only a
+`*core.Node`, so an oracle cannot change the state of a node.
 
 A view of a node that does not exist is empty, and `Get` on it returns the
 zero value: `Received(sim, "N9")` on six nodes is `false`, not an error.
@@ -274,9 +274,9 @@ even if the algorithm still does what it promises.
 
 ## Checking the cost
 
-The third test we consider checks the number of messages. The trace kept in memory
-(lesson 2) has a `MSG_SEND` record for every message sent, so counting them
-gives the cost of the run:
+The third test we consider checks the number of messages. The trace kept in
+memory (lesson 2) has a `MSG_SEND` record for every message sent, so
+counting them gives the cost of the run:
 
 ```go
 func TestMessagesPerLink(t *testing.T) {

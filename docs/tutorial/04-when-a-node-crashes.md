@@ -33,8 +33,8 @@ to some neighbours and not to the others.
 ## Crashing a node
 
 The failures of a run are set in the field `Failures` of `SimConfig`. To
-crash a specific node at a specific time, you specify a **schedule**: the list of
-the periods in which nodes are down.
+crash a specific node at a specific time, you specify a **schedule**: the
+list of the periods in which nodes are down.
 
 ```go
 cfg := config(ids, topology.Line(ids), 1)
@@ -114,8 +114,8 @@ that nobody will send again: N1 forwarded it once, and naive flooding never
 sends twice on the same link. N3, N4 and N5 depend on N2, and they never
 get it either. The run ends at t=10, when no event is left.
 
-The last two lines printed above come from two small helpers defined in `main.go`. The first,
-`missing`, lists the nodes that delivered nothing:
+The last two lines printed above come from two small helpers defined in
+`main.go`. The first, `missing`, lists the nodes that delivered nothing:
 
 ```go
 func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
@@ -152,8 +152,8 @@ is up at the end, and a line of six nodes all up is connected. Yet
 `missing: [N2 N3 N4 N5]` says that four of them have no value. The run is a
 counterexample: naive flooding does not satisfy validity under crashes.
 
-In tests, we use `sim.IsCorrect(id)` to select the nodes that are up and are not
-Byzantine (lesson 8).
+In tests, we use `sim.IsCorrect(id)` to select the nodes that are up and are
+not Byzantine (lesson 8).
 
 Note *when* N2 crashed. The same crash at t=3, after N2 has received and
 forwarded the value, harms nobody: N2 restarts without the value in
@@ -201,10 +201,10 @@ tutorial.
 
 ## Failures at random
 
-With a `Schedule` you choose which node crashes and when: it is the tool
-for targeted runs, where you build on purpose the case you want to
-see. But you do not always know in advance which crash is the dangerous
-one. To explore many cases, DIASIM can also *draw* the crashes at random. This is done by
+With a `Schedule` you choose which node crashes and when: it is the tool for
+targeted runs, where you build on purpose the case you want to see. But you
+do not always know in advance which crash is the dangerous one. To explore
+many cases, DIASIM can also *draw* the crashes at random. This is done by
 giving `SimConfig.Failures` a random **failure model** instead of a
 schedule: `core.FailureConfig`. The third part of `main` uses it on a ring
 of 12 nodes:

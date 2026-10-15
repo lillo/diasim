@@ -1,14 +1,13 @@
 # 5. Acknowledgements and timers
 
-In lesson 4 we found where naive flooding fails: every node sends the value once
-on each link, and if that message is lost — dropped because the receiver is
-down, or lost by the network — nobody sends it again. In this lesson you make
-flooding **reliable** against these failures: every node delivers the value
-even if messages are lost, and even if nodes are down when the value
-propagates, as long as the nodes that are up at the end form a connected
-network.
-(What a crash erases inside a node is another problem, left for the next
-lesson: see "What is still wrong" at the end.)
+In lesson 4 we found where naive flooding fails: every node sends the value
+once on each link, and if that message is lost — dropped because the
+receiver is down, or lost by the network — nobody sends it again. In this
+lesson you make flooding **reliable** against these failures: every node
+delivers the value even if messages are lost, and even if nodes are down
+when the value propagates, as long as the nodes that are up at the end form
+a connected network. (What a crash erases inside a node is another problem,
+left for the next lesson: see "What is still wrong" at the end.)
 
 The strategy is the one of every reliable protocol, TCP included: **send a
 message, wait for an acknowledgement, and send it again if the
@@ -156,9 +155,10 @@ func (a *Flood) OnMessage(n *core.Node, m core.Message) {
 }
 ```
 
-A node acknowledges every copy of the value it receives, not only the
-first: if its first `ACK` was lost, the sender keeps retransmitting, and only a new `ACK` stops it. When
-the last pending neighbour acknowledges, the node stops the timer.
+A node acknowledges every copy of the value it receives, not only the first:
+if its first `ACK` was lost, the sender keeps retransmitting, and only a new
+`ACK` stops it. When the last pending neighbour acknowledges, the node stops
+the timer.
 
 When the timer fires, the node sends the value again to the neighbours still
 pending:
@@ -268,16 +268,16 @@ third problem below.
 
 Our current solution leaves three problems open.
 
-- **A restarted initiator delivers the value twice.** Crash N0 at t=1 and recover it
-  at t=3: `OnStart` runs again, finds `received` false — the crash erased
-  it — and delivers the value a second time. `sim.Violations()` reports
-  `deliver output more than once`.
-- **A node that crashes forgets who it was waiting for.** On a line topology, N3
-  is down from t=2 to t=20, so the value N2 sends is dropped at t=2; N2
-  would retransmit at t=13, but it crashes at t=5 and restarts at t=6 with
-  empty variables: no value, no `pending`. N1 has N2's `ACK` and sends
-  nothing more. Nobody sends the value to N3 again, and N3, N4 and N5 never
-  get it, although every node is up at the end
+- **A restarted initiator delivers the value twice.** Crash N0 at t=1 and
+  recover it at t=3: `OnStart` runs again, finds `received` false — the
+  crash erased it — and delivers the value a second time. `sim.Violations()`
+  reports `deliver output more than once`.
+- **A node that crashes forgets who it was waiting for.** On a line
+  topology, N3 is down from t=2 to t=20, so the value N2 sends is dropped at
+  t=2; N2 would retransmit at t=13, but it crashes at t=5 and restarts at
+  t=6 with empty variables: no value, no `pending`. N1 has N2's `ACK` and
+  sends nothing more. Nobody sends the value to N3 again, and N3, N4 and N5
+  never get it, although every node is up at the end
   (`TestCrashErasesWhatANodeWaitsFor`). Acknowledgements make flooding
   survive the failures of the network, not the losses of memory.
 - **A node that never comes back is waited for forever.** Crash N2 at t=1

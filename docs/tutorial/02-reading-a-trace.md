@@ -9,8 +9,8 @@ exactly what happened.
 
 The code is in
 [`examples/tutorial/lesson02/main.go`](../../examples/tutorial/lesson02/main.go):
-it is the algorithm of lesson 1, with three changes: the trace is turned
-on, messages print readably, and nodes write notes in the trace.
+it is the algorithm of lesson 1, with three changes: the trace is turned on,
+messages print readably, and nodes write notes in the trace.
 
 ## Turning the trace on
 

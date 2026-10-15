@@ -51,8 +51,9 @@ DIASIM has two kinds of variables:
   unchanged by a crash. When the node restarts, they hold what they held
   before.
 
-They are used in the same way, with `Get` and `Set`. A value written to a stable variable stays there, across any
-number of crashes, until the next `Set` changes it.
+They are used in the same way, with `Get` and `Set`. A value written to a
+stable variable stays there, across any number of crashes, until the next
+`Set` changes it.
 
 ## What to keep
 
