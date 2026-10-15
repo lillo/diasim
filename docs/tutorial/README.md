@@ -31,7 +31,7 @@ compare it with ours when you are stuck.
 | [8. A Byzantine node](08-a-byzantine-node.md) | watch a node lie | Byzantine nodes, interceptors, integrity and consistency, the threat model |
 | [9. Bracha](09-bracha.md) | tolerate F liars out of n > 3F | quorums and their thresholds, coalitions |
 | [10. Replaying a run](10-replaying-a-run.md) | reopen a run that went wrong | why the seed is not enough, replay, divergences |
-| [11. A campaign](11-a-campaign.md) | measure the three algorithms under crashes and liars | factors, points, replications, measures, package experiment |
+| [11. A campaign](11-a-campaign.md) | measure the three algorithms under crashes and liars | parameters, scenarios, replications, measures, package experiment |
 | [12. Reading the results](12-reading-the-results.md) | find Bracha's threshold, and a trap | confidence intervals, sequential stopping, thresholds, coverage, vacuous properties |
 | [13. Comparing variants](13-comparing-variants.md) | compare two retransmission intervals on the same runs | common random numbers, paired comparisons, p-values |
 
