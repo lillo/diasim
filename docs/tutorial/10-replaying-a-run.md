@@ -1,5 +1,8 @@
 # 10. Replaying a run
 
+Perché fai questo riferimento in avanti a qualcosa che non è stato ancora presentato?
+Devi spiegare meglio lo scopo della lezioni senza fare troppi riferimenti esterni.
+
 A test over many seeds, or a campaign (lesson 11), tells you that some run
 went wrong. Then the work starts: you have to look at that run, understand
 it, change the code, and check that the change fixes it. Lesson 2 said that
@@ -67,6 +70,8 @@ it again when N0 retransmits it.
 
 ## Why the seed is not enough
 
+Non si capisce cosa vuoi dire. il discorso è contorto.
+
 The seed reproduces the run only as long as nothing else changes. The random
 choices — the delay of each message, which nodes crash and when — are drawn
 one after the other from the random streams of the seed: if the code changes
@@ -78,6 +83,9 @@ simply does not reach the bad case. The same happens if you change the delay
 model, the failure model, or DIASIM itself.
 
 ## Replay
+
+Non puoi dire che il meccanismo di replay riesegue la traccia di uno specifico run
+tenendo conto di tutte le scelte e azioni fatte?
 
 Replay takes the simulator's choices from the trace of the recorded run,
 instead of drawing them. The choices are called **decisions**: the delay of
@@ -101,6 +109,8 @@ func replay(cfg core.SimConfig, path string) *core.Simulator {
 	return sim
 }
 ```
+
+non si capisce nulla. Stai spiegando molto male.
 
 - `trace.ReadJSONFile` reads a JSON Lines trace back: the list of its
   records. (After a run in the same program, `sim.Logger().Records()` gives
@@ -127,6 +137,8 @@ another order, or uses another delay model: what matters is only that the
 algorithm sends the same messages.
 
 ## When the replay diverges
+
+Tutta la presentazione è contorta sotto.
 
 Now the fix. A first attempt: keep `received` on stable storage, and send
 the value again after a restart, as in lesson 6 — but forget to keep `value`

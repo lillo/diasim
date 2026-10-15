@@ -1,18 +1,20 @@
+Devi spiegare meglio: prima l'idea e poi vai sull'esempio altrimenti non si capisce nulla.
+
+Il termine Point è un po' misleading.
+
 # 11. A campaign
 
 Lessons 1–10 asked whether an algorithm is right, and answered with tests
 and traces. Some questions are of another kind: *how often* does flooding
 fail when f nodes lie? *How many* messages does reliable flooding cost when
-nodes crash? *Up to how many* liars does Bracha hold? Lesson 3 said that
-tests cannot answer them: they are statistical questions, about a
+nodes crash? *Up to how many* liars does Bracha hold? Single tests cannot answer them: they are statistical questions, about a
 well-defined random model of faults, and they need many independent runs
 and a statistic for each answer. This is what an **experiment campaign**
 does.
 
 In this lesson you write a campaign that measures the three algorithms of
 the tutorial — naive flooding, reliable flooding and Bracha — under crashes
-and under liars, as the number f of faulty nodes grows. Lesson 12 reads its
-results in depth.
+and under liars, as the number f of faulty nodes grows. 
 
 The code is in
 [`examples/tutorial/lesson11/`](../../examples/tutorial/lesson11). It uses
@@ -23,9 +25,10 @@ the algorithms you wrote, as packages that a campaign can import.
 
 ## What a campaign is
 
-A campaign is declared, not programmed: you say what varies, how a run is
-built, and what is measured, and package `diasim/pkg/experiment` does the
-rest.
+A campaign is declared by specifying what varies, how a run is
+built, and what is measured. 
+
+Introduci bene i punti sotto. cosa sono?
 
 - **Factors** are what varies: here the algorithm, the kind of failure, the
   number of nodes n and the number of faulty nodes f. Each factor has
@@ -70,14 +73,22 @@ experiment.Campaign{
 }
 ```
 
-Field by field.
+We explain the campaign field by field:
 
 **`Seed`** is the seed of the campaign: every random choice of every run
 derives from it and from the replication number. The same campaign with the
 same seed gives the same results.
 
-**`Factors`.** `experiment.Ints("n", 10)` is a factor with the given integer
-levels — a single one here, n = 10; `experiment.Range("f", 0, 5)` has the
+**`Factors`.** richiama anche gli altri factors
+`experiment.Ints("n", 10)` is a factor with the given integer
+levels — a single one here, n = 10; 
+
+cosa rappresenta n? la dimensione della rete? come varia?
+
+`experiment.Range("f", 0, 5)` has the
+
+cosa rappresenta f?
+
 levels 0, 1, …, 5. The first two factors are special, because their levels
 are not numbers but pieces of the run:
 
@@ -95,6 +106,8 @@ var algorithm = experiment.Algorithms("algorithm",
 )
 ```
 
+vanno spiegate meglio le variabili della capagna come si definisco e come si usano.
+
 `experiment.Algorithms` declares a factor whose levels are algorithms. Each
 level is an `experiment.Option`: a name, and a function that builds the
 algorithm for a point. The point `p` gives the levels of the other factors:
@@ -102,6 +115,8 @@ algorithm for a point. The point `p` gives the levels of the other factors:
 F it can tolerate, (n − 1)/3 = 3. The option is a function, not a value,
 because the runs execute in parallel on all the cores, and each run needs
 its own algorithm value.
+
+
 
 ```go
 var failure = experiment.Faultloads("failure",

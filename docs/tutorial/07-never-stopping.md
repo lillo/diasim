@@ -6,12 +6,12 @@ If a node crashes **permanently**, its neighbours never receive its `ACK`,
 and they retransmit to it every 11 time units, forever: the run never ends.
 
 This is not a bug of the algorithm. In an asynchronous system a node cannot
-tell a neighbour that crashed permanently from one that is slow, or down
+distinguish a neighbour that crashed permanently from one that is slow, or down
 for a while and about to recover: giving up could leave a node that comes
 back without the value. So the algorithm keeps trying, and it is up to whoever
 runs the simulation to decide when to stop looking. In this lesson you learn
 the two ways DIASIM bounds a run — the **horizon** and the **stop
-condition** — and how to choose them so that the run still tells the truth.
+condition** — and how to choose them.
 
 The code is in
 [`examples/tutorial/lesson07/`](../../examples/tutorial/lesson07): the
@@ -86,10 +86,9 @@ events of a time — and ends the run as soon as it returns true. The function
 may read the simulator (outputs, `IsCrashed`, oracles) but must not change
 it.
 
-`everyLiveNodeDelivered` is not itself the stop condition: it *builds* one.
-It takes the list of nodes and returns a function that remembers it — a Go
-*closure*. This is the usual way to give a stop condition the parameters it
-needs, since `StopWhen` only passes the simulator.
+Note that `everyLiveNodeDelivered` *builds* a stop condition: it returns a
+function that remembers the list of nodes (a Go *closure*), since
+`StopWhen` passes only the simulator.
 
 With it, the run ends as soon as every node that is up has delivered:
 
@@ -97,11 +96,12 @@ With it, the run ends as soon as every node that is up has delivered:
 stop condition: ended at t=3 (stopped: StopWhen), 10 messages, missing [N2], down [N2]
 ```
 
-The same outcome as with the horizon alone — every node but N2 has the value
-— at t=3 and with 10 messages instead of 45. The horizon stays in the
-configuration all the same: if the condition never held, because of a bug,
-or because some live node can never get the value, the horizon would still
-end the run. **The stop condition makes runs short; the horizon makes them
+The outcome is the same as with the horizon alone — every node but N2 has
+the value — but the run ends at t=3, with 10 messages instead of 45.
+
+Keep the horizon anyway. If the condition never holds — because of a bug,
+or because some node can never get the value — only the horizon ends the
+run. **The stop condition makes runs short; the horizon makes them
 finite.** Use both.
 
 ## A stop condition that stops too early

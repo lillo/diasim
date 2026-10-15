@@ -5,7 +5,7 @@ recovered. A node can also fail by **doing the wrong thing**: a bug, a
 corrupted memory, a misconfiguration, or an attacker who has taken control
 of it. Such a node keeps running, sends messages, and answers — but what it
 says may be false. It is called **Byzantine**, after the Byzantine generals
-of Lamport, Shostak and Pease (1982), some of whom are traitors.
+of Lamport, Shostak and Pease (1982).
 
 In this lesson you learn how DIASIM simulates Byzantine nodes, and you see
 what one of them does to the reliable flooding of lesson 6. Nothing in the
@@ -30,13 +30,14 @@ delivers, or claims to deliver, means nothing. The usual properties are:
 - **consistency**: no two correct nodes deliver different values — also
   when the initiator is Byzantine.
 
+Che vuol dire quello tra parentesi
 (No duplication stays as before.) Integrity and consistency are new: with
 crashes they held by themselves, since a crashed node says nothing, and so
 says nothing false.
 
 ## Byzantine nodes in DIASIM
 
-A Byzantine node does not run the algorithm: it is run by the
+A Byzantine node does not run the algorithm but is controlled by the
 **adversary**, which decides what it does. The configuration says which
 nodes are Byzantine and who the adversary is:
 
@@ -53,14 +54,13 @@ cfg.Byzantine = &core.ByzantineConfig{
   `core.Adversary`. Package `diasim/pkg/adversary` has ready-made ones, and
   the building blocks to write new ones.
 
-There is a single adversary for all the Byzantine nodes of a run: they are
-its *puppets*, and it can coordinate them. In the trace, a Byzantine node is
-marked at the start (`NODE_BYZANTINE`), and the messages its adversary makes
-it send are `BYZ_SEND` records.
+There is a single adversary that controls all the Byzantine nodes of a run. 
+These nodes are its *puppets*, and it can coordinate them. In a trace, a Byzantine node is
+marked at the start (`NODE_BYZANTINE`), and the messages the adversary makes
+it send are recorded with the label `BYZ_SEND`.
 
-After the run, `sim.IsByzantine(id)` says whether a node is Byzantine, and
-`sim.IsCorrect(id)` — used since lesson 4 — whether it is up and not
-Byzantine: the nodes the specification speaks of.
+After the run, you can check whether a node is Byzantine using `sim.IsByzantine(id)`, and
+`sim.IsCorrect(id)` to check whether it is up and not Byzantine.
 
 ## A liar
 
@@ -68,7 +68,7 @@ The simplest way to write an adversary is to let the Byzantine node run the
 correct algorithm and change only the messages it sends. An
 **interceptor** does exactly that: for each message the node would send, it
 returns the messages actually sent — the same one, a changed one, several,
-or none. Our liar changes the value in every `Msg`, and lets the `ACK`s
+or none. A liar node changes the value in every `Msg`, and lets the `ACK`s
 through:
 
 ```go
@@ -86,7 +86,7 @@ func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *ra
 ```
 
 - `InterceptSend` is the method of the interface `adversary.Interceptor`.
-  Its parameters are the sender, the send it is about to do, its neighbours
+  Its parameters are the sender, the send event it is about to do, the neighbours of the node
   and a random stream; the liar uses only the send.
 - A send is a `core.Action`: `a.SendTo` is the receiver, `a.Payload` the
   message, and `a.WithPayload(p)` returns the same send with another
@@ -136,7 +136,7 @@ no way to know: the message comes from its neighbour, as it should, and
 carries a value. It delivers `evil`, and passes it on to N5. The initiator
 is correct, and two correct nodes delivered a value it never sent:
 **integrity** is broken. N3's own `OUTPUT` says `hello`, but it means
-nothing — N3 is Byzantine.
+nothing because N3 is Byzantine.
 
 ### A Byzantine initiator
 
@@ -155,7 +155,10 @@ a Byzantine initiator:
 
 The value travels around the ring in both directions, `hello` one way and
 `evil` the other, and the correct nodes split: N1, N2 and N3 deliver
-`hello`, N4 and N5 `evil`. With a Byzantine initiator, validity and
+`hello`, N4 and N5 `evil`. 
+
+Che vuol dire la frase sotto.
+With a Byzantine initiator, validity and
 integrity promise nothing, but **consistency** still asks that the correct
 nodes agree — and they do not.
 

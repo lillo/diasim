@@ -15,12 +15,21 @@ line:   30 runs out of 100
 ring:   43 runs out of 100
 mesh:  100 runs out of 100
 ```
+Any node can deliver twice, not only the initiator. Here is how, step by
+step:
 
-Any node can deliver twice, not only the initiator: a node that delivered
-before crashing restarts with `received` false, and a neighbour that is
-still retransmitting to it — its `ACK` was dropped during the crash — makes
-it deliver again. On the full mesh every node has many neighbours, and it
-happens in every run.
+1. N1 receives the value from N0, delivers it, and sends its `ACK` back to
+   N0.
+2. The `ACK` is lost: the network loses it, or N0 is down when it arrives.
+   N0 still has N1 in `pending`.
+3. N1 crashes and restarts: the crash erased its variables, so `received`
+   is false.
+4. N0's timer fires, and N0 sends the value to N1 again.
+5. N1 finds `received` false, and delivers the value a second time.
+
+The more neighbours a node has, the more of them may still be
+retransmitting to it when it restarts: on the full mesh every node has
+eleven, and it happens in every run.
 
 In this lesson you fix both problems with **stable storage**: variables
 that survive a crash, as data written to disk survives the reboot of a
@@ -42,8 +51,7 @@ DIASIM has two kinds of variables:
   unchanged by a crash. When the node restarts, they hold what they held
   before.
 
-They are used in the same way, with `Get` and `Set`; only the declaration
-changes. A value written to a stable variable stays there, across any
+They are used in the same way, with `Get` and `Set`. A value written to a stable variable stays there, across any
 number of crashes, until the next `Set` changes it.
 
 ## What to keep

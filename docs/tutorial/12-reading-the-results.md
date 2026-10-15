@@ -1,3 +1,5 @@
+La presentazione non mi sembra lineare per uno studente che vede queste cose per la prima volta.
+
 # 12. Reading the results
 
 Lesson 11 produced a table of numbers. This lesson is about reading it
@@ -15,6 +17,8 @@ go run ./examples/tutorial/lesson12
 ```
 
 ## Confidence intervals
+
+Questa nozione va spiegata bene: prima l'idea e poi la spiegazione sull'esempio
 
 Every proportion comes with an interval:
 

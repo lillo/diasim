@@ -1,6 +1,6 @@
 # 9. Bracha
 
-Lesson 8 showed why flooding cannot survive a liar: a node delivers the
+Lesson 8 showed why flooding cannot survive a liar node: a node delivers the
 first value it receives, from whoever sends it. The fix is not to trust a
 single node, but to deliver a value only when **enough nodes vouch for it**
 — enough that the liars alone cannot make up the number. This is the idea of
@@ -48,6 +48,8 @@ twice as much, and takes three message delays instead of one.
 
 ## Why the thresholds
 
+Spiega meglio la frase sotto:
+
 Each threshold is chosen so that the F Byzantine nodes cannot reach it on
 their own, or make two values reach it.
 
@@ -74,8 +76,9 @@ impossible (Lamport, Shostak and Pease, 1982).
 
 ## Messages and state
 
-The three messages are three Go types, told apart with a type switch as in
-lesson 5. The value is a string, to keep the code simple:
+Qui ci vuole una frase che dice che ora si inizia a implementare il protocollo.
+
+The three kinds of messages are rendered as three Go structs. The value carried by each of them is a string, to keep the code simple:
 
 ```go
 type (
@@ -86,8 +89,7 @@ type (
 ```
 
 A node must remember what it has done, so as never to do it twice — also
-across a crash, so on stable storage (lesson 6) — and count the votes it has
-received:
+across a crash — and count the votes it has received:
 
 ```go
 var (
@@ -99,6 +101,8 @@ var (
 	readies = core.NewVarWith("readies", newVotes)
 )
 ```
+
+spiega anche le prime 3 variabili.
 
 `echoes` and `readies` have type `votes`, a map from each value to the set
 of nodes that sent it: `echoes.Get(n)["hello"]` is the set of nodes that
@@ -123,6 +127,8 @@ hold: an algorithm configured beyond its guarantees should not run at all.
 
 ## The handlers
 
+aggiungi un cappello di introduzione.
+
 ```go
 func (a *Bracha) OnMessage(n *core.Node, m core.Message) {
 	switch msg := m.Payload.(type) {
@@ -139,12 +145,15 @@ func (a *Bracha) OnMessage(n *core.Node, m core.Message) {
 	}
 }
 ```
+spiega meglio il codice 
 
 - A SEND counts only if it comes from the initiator — `m.From` is genuine,
   since channels are authenticated (lesson 8) — and only the first one: a
   Byzantine initiator that sends two SENDs gets one ECHO.
 - An ECHO or a READY is a vote: `vote` adds the sender to the set of the
   value, and `check` applies the rules.
+
+where check is defined as
 
 ```go
 func (a *Bracha) check(n *core.Node, v string) {
@@ -160,6 +169,7 @@ func (a *Bracha) check(n *core.Node, v string) {
 	}
 }
 ```
+spiega meglio il codice
 
 The READY rule is written `2*echoes > size+F` rather than `echoes > (size+F)/2`
 to avoid a division: in Go, `9/2` is `4`, and the threshold would be wrong.
@@ -181,6 +191,9 @@ coalition [N0 N6]     :   0 runs out of 100 with correct nodes disagreeing,   0 
 coalition [N0 N5 N6]  : 100 runs out of 100 with correct nodes disagreeing,   0 with some delivering nothing
 ```
 
+spiega meglio cosa si vuole ottenere
+
+
 `outcome`, in `main.go`, counts how many correct nodes delivered each value.
 
 - **No faults**: the seven nodes deliver `hello`, with 6 · 15 = 90
@@ -191,7 +204,11 @@ coalition [N0 N5 N6]  : 100 runs out of 100 with correct nodes disagreeing,   0 
   far from 5.
 
 The last three lines use a stronger adversary. The liars of lesson 8 lie at
-random, each on its own. `adversary.SplitBrain` coordinates them: it splits
+random, each on its own. 
+
+che vuol dire "lie at random"?
+
+`adversary.SplitBrain` coordinates them: it splits
 the correct nodes into two halves, once, and every Byzantine node tells one
 half `hello` and the other `evil`. It is the worst case for consistency.
 
@@ -206,6 +223,8 @@ func splitBrain() core.Adversary {
 `Lie` is a function that SplitBrain calls on every message of a Byzantine
 node, with the group of the receiver (0 or 1); `lie`, in `main.go`, returns
 the message with another value.
+
+cosa sono queste coalition? dove le hai introdotte?
 
 - **Coalition N5, N6** (F nodes, correct initiator): every correct node
   delivers `hello`, in every run.
@@ -236,6 +255,8 @@ watches the whole run. It runs only in the sequential engine (the default).
 - `TestResilienceCheck`: six nodes with F = 2 do not start.
 
 ## What Bracha assumes
+
+perché le assunzioni di Bracha arrivano alla fine della lezione e non all'inizio?
 
 - **A full mesh**: every node talks to every other. On other topologies the
   votes do not reach everybody.

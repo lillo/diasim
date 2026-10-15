@@ -128,7 +128,7 @@ func TestEveryNodeDeliversOnce(t *testing.T) {
 Step by step:
 
 1. The three nested loops choose a topology, a number of nodes and a seed.
-   Each combination is one run.
+   Each combination defines one simulation run.
 2. `core.IDs("N", size)` creates the nodes, `net.build(ids)` the topology,
    and `config(...)` the configuration; `core.New` creates the simulator and
    `sim.Run()` runs it.
@@ -158,8 +158,8 @@ long way first.
 
 So, next to the random runs, a good test suite has **targeted runs**:
 scenarios built on purpose for the cases at the edge: the smallest
-network, the longest path, one very slow link. Here is the last one. A
-delay model is any type with a `Delay` method, which says how long a
+network, the longest path, one very slow link. Below is an example of the
+last one. A delay model is any type with a `Delay` method, which says how long a
 message from `from` to `to` travels:
 
 ```go
@@ -205,17 +205,17 @@ deterministic by construction: it does not depend on the seed.
 
 ## Oracles
 
-The tests so far check the outputs, and for a good reason: the
-specification is stated on the outputs, so the same checks work for any
-algorithm that solves the same problem. The flooding of this tutorial, the
-reliable flooding of lesson 5 and Bracha's algorithm of lesson 9 all emit
-`outputs.Deliver`, and the same test applies to all three. Such tests are
-*black-box*: they ignore how the algorithm works inside.
+The tests so far check the outputs, because the specification is stated on
+the outputs. In this way, the same specification can be checked on any
+algorithm that implements it. The flooding of this lesson, the reliable
+flooding of lesson 5 and Bracha's algorithm of lesson 9 all emit
+`outputs.Deliver`, thus the same test applies to all three. Such tests are
+*black-box*: they ignore how the algorithm works internally.
 
 Sometimes, though, a test needs to look inside a node, at state that is not
 an output: to check an internal invariant, or to find out why a black-box
 test fails. Such a test is *white-box*. An **oracle** is a function that
-reads a node's variables after the run. `main.go` defines one:
+reads a node's variables after a run. `main.go` defines one:
 
 ```go
 func Received(sim *core.Simulator, id core.NodeID) bool {
@@ -225,26 +225,26 @@ func Received(sim *core.Simulator, id core.NodeID) bool {
 
 `sim.Inspect(id)` returns a `core.NodeView`, a read-only view of node `id`.
 Variables are read on it with `Get`, as on a node: `Get` accepts both a
-`*core.Node`, in a handler, and a `NodeView`, in an oracle. Since the oracle
-uses the same variable as the algorithm, `received`, it cannot read the
-wrong one. `Set` accepts only a `*core.Node`, so an oracle cannot change the
+`*core.Node`, in a handler, and a `NodeView`, in an oracle: the oracle reads
+the same variable as the algorithm, `received`. `Set` accepts only a `*core.Node`, so an oracle cannot change the
 state of a node.
 
 A view of a node that does not exist is empty, and `Get` on it returns the
 zero value: `Received(sim, "N9")` on six nodes is `false`, not an error.
 `view.Exists()` tells the two cases apart.
 
-An oracle is an ordinary Go function: DIASIM imposes no interface. Each
-algorithm has its own state — a boolean here, a log of entries in Raft — so
-there is no common shape to impose, and an oracle is by design tied to one
-implementation. It is defined next to the algorithm, in the same package,
-because it reads the algorithm's state variables, and those are private to
-the package: in Go a name that starts with a lowercase letter, like
-`received`, is visible only inside its package. The oracle, `Received`,
-starts with a capital letter and is exported: code in other packages, such
-as an experiment, cannot read `received`, but can call `Received`. The
-variables stay private, and the package decides what of its state can be
-observed from outside.
+An oracle is an ordinary Go function. DIASIM imposes no interface on it:
+each algorithm has its own state, and each oracle is by design tied to the
+implementation of its algorithm.
+
+Where is the oracle defined? Take our flooding. The variable we want to
+inspect is `received`, and it is *private*: in Go, a name that starts with a
+lowercase letter is visible only inside its package. So the oracle that
+reads it, `Received`, must be defined in the same package as the algorithm.
+Its name starts with a capital letter, so it is *exported*: code in other
+packages, such as an experiment, cannot read `received`, but can call
+`Received`. The variable stays private, and the algorithm's package decides
+what of its state can be observed from outside.
 
 By convention, the oracles of the examples in
 [`examples/`](../../examples) take the simulator and a node, or the list of
@@ -267,15 +267,14 @@ func TestOracleAgreesWithOutputs(t *testing.T) {
 }
 ```
 
-The rule, then: state what the algorithm promises — its specification —
-on the outputs, and use oracles only for internal invariants and for
-debugging. A test written on an oracle breaks as soon as the
-implementation changes, even if the algorithm still does what it
-promises.
+The rule of thumb is: check the specification of the algorithm on the
+outputs, and use oracles only for internal invariants and for debugging. A
+test written on an oracle may break as soon as the implementation changes,
+even if the algorithm still does what it promises.
 
 ## Checking the cost
 
-The third test checks the number of messages. The trace kept in memory
+The third test we consider checks the number of messages. The trace kept in memory
 (lesson 2) has a `MSG_SEND` record for every message sent, so counting them
 gives the cost of the run:
 
@@ -358,17 +357,17 @@ The flag `-v` prints every test, not only the failing ones:
 PASS
 ```
 
-They all pass — under the assumptions: no message lost, no node crashing.
+They all pass under the assumptions: no message lost, no node crashing.
 
 ## What tests do not tell you
 
-Passing tests mean: *in the runs we tried, nothing went wrong*. They do not
-mean more.
+Tests are useful to find errors. When they pass, they mean: *in the runs we
+tried, nothing went wrong*. Three observations follow:
 
 - **They are not a proof.** Testing can show the presence of bugs, never
   their absence. That flooding is correct on every connected network is
   proved on paper (by induction on the distance from the initiator), or by
-  model checking a model of it — not by running it.
+  model checking a model of it, not by running it on some tests.
 - **The runs are not a statistical sample.** The seeds explore the orders
   of messages unevenly, and topologies and sizes were chosen by hand. Even
   450 passing runs support no claim like "it fails with probability below
@@ -381,11 +380,8 @@ mean more.
   replications and confidence intervals. That is what experiment campaigns
   do (lessons 11–13).
 
-Tests are for finding bugs in the code and for keeping them from coming
-back. They do that well; ask them nothing else.
-
-The next lesson takes the assumptions away: what happens when a node
-crashes?
+In the next lessons we weaken our assumptions, starting from this question:
+what happens when a node crashes?
 
 ## Exercises
 

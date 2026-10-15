@@ -1,4 +1,8 @@
+si capisce molto poco
+
 # 13. Comparing variants
+
+varianti di cosa? 
 
 The last kind of question is a comparison: *is this variant better than that
 one?* Lesson 5 chose a retransmission interval of 11, longer than the

@@ -18,10 +18,15 @@ The complete code is in
 
 ## Nodes react to events
 
-In DIASIM an algorithm is the code each node runs, written as three
-*handlers*: functions the simulator calls when an event occurs during the
-execution. An event is the start of the node, the arrival of a message, or
-the firing of a timer.
+In the model of computation DIASIM uses, a node does nothing on its own: it
+**reacts to events**. An event is the start of the node, the arrival of a
+message, or the firing of a timer. When an event occurs, the node updates
+its state, perhaps sends messages, and waits for the next event.
+
+For this reason, an algorithm — the behaviour of a node — is defined by
+what the node does in reaction to each kind of event. In DIASIM it is
+written as three *handlers*: functions the simulator calls when an event
+occurs during the execution, one for each kind of event.
 
 ```go
 OnStart(n *core.Node)                 // the node starts
@@ -69,8 +74,9 @@ var received = core.NewVar[bool]("received")
 ```
 
 This declares a boolean variable `received` that every node can refer to.
-The declaration is shared, the value is not: every node has its own value
-of `received`. A node `n` reads its value with `received.Get(n)` and
+The declaration is shared among the nodes, the value is not: every node has
+its own value of the variable `received`. A node `n` reads its value with
+`received.Get(n)` and
 changes it with `received.Set(n, v)`. To understand how this is possible,
 imagine that DIASIM keeps a table with a row per node and a column per
 variable: `received` names a column, and `received.Get(n)` reads the cell
@@ -83,9 +89,10 @@ N1      true
 N2      false
 ```
 
-That is why every `Get` and `Set` takes the node. Note that the state must
-never go in a field of `Flood`: a field `received bool` would be one cell
-for the whole run — the first node to receive the value would set it, and
+That is why every `Get` and `Set` takes the node as a parameter. Note that
+the state must never go in a field of the `Flood` structure: a field
+`received bool` would be one cell for the whole run, so the first node to
+receive the value would set it, and
 every other node would think it already had it.
 
 ## The handlers
@@ -124,9 +131,9 @@ The method first extracts the content of the message: `m.Payload` has type
 `any`, so a type assertion, `m.Payload.(Msg)`, gets back the `Msg` that was
 sent (`ok` is false if the message is of another kind). Then it checks
 whether the node has already received the value; if not, it delivers the
-value and broadcasts it to its neighbours except the sender. `m.From` is
-the sender, and `Broadcast(msg, m.From)` sends to every neighbour except the
-ones listed after the message.
+value and broadcasts it to its neighbours except the sender. The field
+`m.From` is the sender, and the call `Broadcast(msg, m.From)` sends to every
+neighbour except the ones listed after the message.
 
 Flooding uses no timers, so `OnTick` does nothing and its body is empty:
 
@@ -140,8 +147,9 @@ three handlers.
 ## Outputs
 
 What the algorithm *produces* — here, the value each node delivers — is
-declared as an **output**. Both handlers deliver through a small helper
-method of `Flood`, which marks the value as received and emits it:
+declared as an **output**. Both handlers deliver the received value through
+a small helper method of `Flood`, which marks the value as received and
+emits it:
 
 ```go
 func (a *Flood) deliver(n *core.Node, v any) {
@@ -165,14 +173,14 @@ An algorithm only defines the behaviour of each node. To run it you need
 the nodes, a network connecting them (a topology), and a simulator.
 
 First, the nodes. A node is identified by a `core.NodeID`, a string.
-`core.IDs` builds a list of identifiers with a common prefix:
+The function `core.IDs` builds a list of identifiers with a common prefix:
 
 ```go
 ids := core.IDs("N", 6) // [N0 N1 N2 N3 N4 N5]
 ```
 
-Then the simulation. It is described by a `core.SimConfig`, whose fields
-say what to simulate and how, and created with `core.New`:
+The simulation is described by a `core.SimConfig`, whose fields say what to
+simulate and how, and it is created with the function `core.New`:
 
 ```go
 sim := core.New(core.SimConfig{
@@ -184,26 +192,29 @@ sim := core.New(core.SimConfig{
 	LogOutput: io.Discard,
 })
 ```
+In the code above:
 
 - `Nodes` are the nodes of the simulation.
-- `Topology` says who can send to whom. Package `diasim/pkg/topology` builds
-  the common ones: here `topology.Ring(ids)`, a ring where each node is
-  connected to the previous and the next one (and N5 to N0); also
-  `topology.Line` and `topology.FullMesh`.
+- `Topology` is the network topology: who can communicate with whom.
+  Package `diasim/pkg/topology` provides the most common topologies: here
+  `topology.Ring(ids)`, a ring where each node is connected to the previous
+  and the next one (and N5 to N0); there are also `topology.Line` and
+  `topology.FullMesh`.
 - `Algorithm` is the code every node runs, with its configuration: here N0
-  broadcasts the value `"hello"`. It is a pointer, `&Flood{...}`, because
-  the handlers are defined on `*Flood`.
-- `Delay` decides how long each message travels. Time in DIASIM is logical,
+  is the initiator, and broadcasts the value `"hello"`. It is a pointer,
+  `&Flood{...}`, because the handlers are defined on `*Flood`.
+- `Delay` specifies the communication delays. Time in DIASIM is logical,
   in integer units; `SeededDelay{Min: 1, Max: 5}` draws a delay between 1
   and 5 units for each message.
-- `Seed` fixes those random choices: the same seed gives exactly the same
+- `Seed` initializes the random number generator the simulator uses for its
+  random choices, such as the delays: the same seed gives exactly the same
   run, every time.
-- `LogOutput` is where the trace of the run is written; `io.Discard` turns it
-  off for now (it is the subject of lesson 2).
+- `LogOutput` specifies where the trace of the run is written; `io.Discard`
+  turns it off for now (it is the subject of lesson 2).
 
 Every other field of `SimConfig` has a default: no failures, no adversary.
 
-Finally, the run:
+Finally, we run the simulation:
 
 ```go
 steps := sim.Run()

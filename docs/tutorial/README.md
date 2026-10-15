@@ -5,23 +5,23 @@ algorithm and to experiment with it under different circumstances. You
 start by implementing a simple broadcast algorithm, flooding, and running it
 on a network without crashes or adversaries; then you add crashes, and make
 the algorithm reliable with acknowledgements and timers; then you add a
-Byzantine node and meet Bracha's algorithm; finally, you measure all three
-in an experiment campaign and learn to read the results.
+Byzantine node and meet Bracha's algorithm; finally, you compare these three
+algorithms in an experiment campaign and learn to read the results.
 
-Every lesson has its code in `examples/tutorial/lessonNN/`: the state of the
-code at the end of the lesson, which runs and is tested:
+Every lesson comes with its code, in `examples/tutorial/lessonNN/`. You can
+run the code and its tests with:
 
 ```bash
 go run ./examples/tutorial/lessonNN
 go test ./examples/tutorial/lessonNN
 ```
 
-Write your own version as you read, and compare it with ours when you are
-stuck.
+As a suggestion, write your own version of the code as you read, and
+compare it with ours when you are stuck.
 
 | Lesson | You will | You will learn |
 |---|---|---|
-| [1. A first algorithm](01-first-algorithm.md) | write naive flooding and run it on a ring | the three handlers, sending, state variables, outputs, running a simulation |
+| [1. A first algorithm](01-first-algorithm.md) | write naive flooding and run it on a ring | defining handlers, sending messages, state variables, outputs, running a simulation |
 | [2. Reading a trace](02-reading-a-trace.md) | follow the value from node to node | the trace, notes, `cmd/trace`, determinism |
 | [3. Testing an algorithm](03-testing-an-algorithm.md) | check that every node delivers once | tests on the outputs, oracles, random and targeted runs, what tests do not tell you |
 | [4. When a node crashes](04-when-a-node-crashes.md) | lose the value with one crash at the wrong time | crashes and recoveries, losses, the specification under failures |

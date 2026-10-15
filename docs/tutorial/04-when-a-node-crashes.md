@@ -10,7 +10,7 @@ The code is in
 [`examples/tutorial/lesson04/`](../../examples/tutorial/lesson04): `main.go`
 is the flooding of lesson 3, run on a line with one crash, then on networks
 that lose messages, and finally on a ring with crashes drawn at random;
-`main_test.go` turns what we find into tests.
+`main_test.go` includes the tests.
 
 ## How a node fails
 
@@ -33,7 +33,7 @@ to some neighbours and not to the others.
 ## Crashing a node
 
 The failures of a run are set in the field `Failures` of `SimConfig`. To
-crash a given node at a given time, you give it a **schedule**: the list of
+crash a specific node at a specific time, you specify a **schedule**: the list of
 the periods in which nodes are down.
 
 ```go
@@ -65,9 +65,9 @@ cfg.Failures = core.Schedule{
 If two outages of the same node overlap, the node is down for both: from
 the start of the first to the end of the last.
 
-The other change has nothing to do with crashes, and is only for
-convenience: `FixedDelay{Min: 1, Max: 1}` replaces the random delays, and
-every message takes exactly 1 time unit. With fixed delays the run is easy
+In the code above we also changed the delay model, for convenience:
+`FixedDelay{Min: 1, Max: 1}` replaces the random delays, so that every
+message takes exactly 1 time unit. With fixed delays the run is easy
 to follow, and the time at which the value reaches each node is known in
 advance: on the line N0–N1–N2–N3–N4–N5, node Ni gets it at t=i. Crashes
 work in the same way with random delays.
@@ -98,8 +98,8 @@ missing: [N2 N3 N4 N5]
 down at the end: []
 ```
 
-Three new kinds of record appear, two of them at level `WARN`, the level of
-what goes wrong:
+Three new kinds of record appear in the trace, two of them at level `WARN`,
+the level of what goes wrong:
 
 | Kind | Meaning |
 |---|---|
@@ -107,14 +107,14 @@ what goes wrong:
 | `MSG_DROP` | a message is not delivered; `reason` says why: here the receiver is crashed |
 | `NODE_RECOVER` | the node recovers; the `NODE_START` that follows is the clean restart, which calls `OnStart` |
 
-Read the trace in order: N2 crashes at t=1; N1 gets the value at t=1 and
+From the trace we have that: N2 crashes at t=1; N1 gets the value at t=1 and
 forwards it to N2; the message arrives at t=2, while N2 is down, and is
 dropped. At t=10 N2 restarts, with `received` false, and waits for a value
 that nobody will send again: N1 forwarded it once, and naive flooding never
 sends twice on the same link. N3, N4 and N5 depend on N2, and they never
 get it either. The run ends at t=10, when no event is left.
 
-The last two lines come from two small helpers in `main.go`. The first,
+The last two lines printed above come from two small helpers defined in `main.go`. The first,
 `missing`, lists the nodes that delivered nothing:
 
 ```go
@@ -137,11 +137,11 @@ N2 recovered at t=10, and no node is down at the end.
 ## What should the algorithm guarantee?
 
 The validity of lesson 3 asks *every* node to deliver the value. With
-crashes, no algorithm can guarantee that: a node that crashes before the
+crashes, the algorithm cannot guarantee that: a node that crashes before the
 value reaches it, and never recovers, cannot deliver anything, whatever the
 other nodes do. Likewise, if the crashed nodes cut the network in two, the
 value cannot reach the other side. The property must therefore be weakened,
-and it asks only for what an algorithm can achieve — the guarantee is given
+to ask only for what an algorithm can achieve: the guarantee is given only
 to the nodes that are up at the end of the run:
 
 - **validity under crashes**: if the nodes that are up at the end form a
@@ -152,8 +152,7 @@ is up at the end, and a line of six nodes all up is connected. Yet
 `missing: [N2 N3 N4 N5]` says that four of them have no value. The run is a
 counterexample: naive flooding does not satisfy validity under crashes.
 
-In tests, `sim.IsCorrect(id)` is the usual way to select the nodes the
-specification speaks of: it reports whether a node is up and is not
+In tests, we use `sim.IsCorrect(id)` to select the nodes that are up and are not
 Byzantine (lesson 8).
 
 Note *when* N2 crashed. The same crash at t=3, after N2 has received and
@@ -195,17 +194,17 @@ message rarely matters: redundancy hides losses. It does not remove them,
 and it is paid for in messages: on the mesh every node sends to all the
 others.
 
-These 100 runs illustrate the effect; they do not measure it. Lesson 3
-explained why: to state how often flooding fails, under which model of
-losses, with which confidence, you need an experiment campaign (lesson 11).
+These 100 runs illustrate the effect, but they do not measure it. Measuring
+how often flooding fails, under which model of losses and with which
+confidence, is the job of experiment campaigns, at the end of the
+tutorial.
 
 ## Failures at random
 
 With a `Schedule` you choose which node crashes and when: it is the tool
 for targeted runs, where you build on purpose the case you want to
 see. But you do not always know in advance which crash is the dangerous
-one. To explore many cases, as the random delays of lesson 3 explore many
-orders, DIASIM can also *draw* the crashes at random. This is done by
+one. To explore many cases, DIASIM can also *draw* the crashes at random. This is done by
 giving `SimConfig.Failures` a random **failure model** instead of a
 schedule: `core.FailureConfig`. The third part of `main` uses it on a ring
 of 12 nodes:
@@ -222,11 +221,11 @@ cfg.Failures = &core.FailureConfig{
 At the start of the run, the simulator draws:
 
 - **which nodes crash**: a fraction `NodeFailureRate` of the nodes, rounded
-  down — here 3 nodes out of 12, chosen at random;
+  down, here 3 nodes out of 12, chosen at random;
 - **when each crashes**: at `FirstFailureAfter` plus a random number
-  between 1 and 10 — here between t=2 and t=11;
+  between 1 and 10, here between t=2 and t=11;
 - **for how long**: a random duration between `FailureDurationMin` and
-  `FailureDurationMax` — here between 5 and 20 time units, after which the
+  `FailureDurationMax`, here between 5 and 20 time units, after which the
   node recovers with a clean restart.
 
 Each of these nodes crashes once, and always recovers. Every draw comes from
@@ -263,8 +262,7 @@ a random duration. A message sent on a failed link is lost (`MSG_DROP` with
 ## Tests of a limit
 
 The tests in `main_test.go` do not check the specification: flooding does
-not satisfy it under failures. They check what we found, so that it is
-written down and stays true:
+not satisfy it under failures. They check what we found:
 
 ```go
 func TestCrashAtTheWrongTime(t *testing.T) {
@@ -289,9 +287,8 @@ validity. `slices.Equal`, from Go's standard library, compares two lists.
 `TestLosses` that the line loses the value in some of the 100 runs and the
 mesh in none.
 
-Such tests document a limit of the algorithm. When the next lesson makes
-flooding reliable, the counterexample must stop being one: the test that
-expects four missing nodes becomes a test that expects none.
+Such tests document a limit of the algorithm. In the next lesson we make
+flooding reliable, and fix this counterexample.
 
 ## Exercises
 

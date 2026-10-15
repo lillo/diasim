@@ -1,16 +1,18 @@
 # 5. Acknowledgements and timers
 
-Lesson 4 found where naive flooding fails: every node sends the value once
+In lesson 4 we found where naive flooding fails: every node sends the value once
 on each link, and if that message is lost — dropped because the receiver is
 down, or lost by the network — nobody sends it again. In this lesson you make
 flooding **reliable** against these failures: every node delivers the value
-even if messages are lost, and even if nodes are down when the value goes
-by, as long as the nodes that are up at the end form a connected network.
+even if messages are lost, and even if nodes are down when the value
+propagates, as long as the nodes that are up at the end form a connected
+network.
 (What a crash erases inside a node is another problem, left for the next
 lesson: see "What is still wrong" at the end.)
 
-The strategy is the one of every reliable protocol, TCP included: **send,
-wait for an acknowledgement, and send again if it does not come**.
+The strategy is the one of every reliable protocol, TCP included: **send a
+message, wait for an acknowledgement, and send it again if the
+acknowledgement does not come**.
 
 - When a node forwards the value to a neighbour, it waits for that
   neighbour's `ACK`.
@@ -32,15 +34,15 @@ also solves the problems this lesson leaves open.
 
 ## Two kinds of message
 
-The value travels in `Msg`, as before; the acknowledgement is a new message,
-with no content:
+The value travels inside a `Msg` struct, as before; the acknowledgement is a
+new message, represented as a struct with no content:
 
 ```go
 type Msg struct{ Value any }
 type Ack struct{}
 ```
 
-They are two different Go types, and `OnMessage` tells them apart with a
+Since they are two different Go types, `OnMessage` tells them apart with a
 **type switch**, which generalises the type assertion of lesson 1:
 
 ```go
@@ -57,7 +59,7 @@ matches no case, and is ignored.
 
 ## The state
 
-A node now needs more state than `received`:
+A node now needs further state in addition to `received`:
 
 ```go
 var (
@@ -67,10 +69,10 @@ var (
 )
 ```
 
-- `value` is the value the node received: it must send it again, so it must
-  keep it.
+- `value` is the value the node received: we must send it again, so we must
+  record it.
 - `pending` is the set of neighbours that have not acknowledged the value
-  yet, as a map from node to `true`. Its type is
+  yet, represented as a map from node IDs to `true`. Its type is
   `map[core.NodeID]bool`, and it is declared with `core.NewVarWith`, which
   takes, besides the name, a function that builds the initial value. A map
   must be created before it can be written, and each node needs its own:
@@ -84,31 +86,36 @@ place: `pending.Get(n)[nb] = true` adds `nb` to the set,
 
 ## Timers
 
-To retransmit, a node must act when no message arrives: it needs a
-**timer**. A timer is declared once, like a variable, and every node has its
-own:
+To retransmit, a node must act when *no* message arrives: something must
+wake it up after a while. This is a **timer**: an alarm that a node can
+start and stop, and that raises an event when it fires. When a timer fires,
+the simulator calls the node's `OnTick` handler, the third handler of
+lesson 1.
+
+A timer is declared once, like a variable, and every node has its own:
 
 ```go
 var retry = core.NewTimer("retry")
 ```
 
-A node arms it in a handler, and the simulator calls `OnTick` when it fires:
+A node uses it in its handlers:
 
 - `retry.Start(n, d)` arms it to fire once, `d` time units from now;
 - `retry.Every(n, d)` arms it to fire every `d` units, until it is stopped;
 - `retry.Stop(n)` stops it;
 - `retry.Pending(n)` says whether it is armed;
-- in `OnTick`, `retry.Fired(n)` says whether it is this timer that fired —
+- in `OnTick`, `retry.Fired(n)` says whether it is this timer that fired:
   an algorithm with several timers has a single `OnTick`, and asks each
   timer in turn.
 
-A timer belongs to its node: a crash cancels every timer, and a node
-restarts with none.
+A timer belongs to its node: a crash cancels all the timers of the node,
+and the node restarts with none.
 
 ## The handlers
 
-Forwarding now means sending and remembering whom to wait for. A helper
-does both, and arms the retransmissions:
+We adapt the code that forwards the value: forwarding now means sending and
+remembering whom to wait for. A helper does both, and arms the
+retransmissions:
 
 ```go
 func (a *Flood) forward(n *core.Node, except core.NodeID) {
@@ -149,8 +156,8 @@ func (a *Flood) OnMessage(n *core.Node, m core.Message) {
 }
 ```
 
-A node acknowledges every copy, not only the first: if its first `ACK` was
-lost, the sender keeps retransmitting, and only a new `ACK` stops it. When
+A node acknowledges every copy of the value it receives, not only the
+first: if its first `ACK` was lost, the sender keeps retransmitting, and only a new `ACK` stops it. When
 the last pending neighbour acknowledges, the node stops the timer.
 
 When the timer fires, the node sends the value again to the neighbours still
@@ -176,20 +183,25 @@ reproducible (lesson 3).
 
 ## How long to wait
 
-`RetryInterval` is how long a node waits before sending again:
+The helper `forward` arms the timer with `retry.Every(n, RetryInterval)`:
+how long should a node wait before sending the value again?
+
+The timer must leave enough time for the value to reach the neighbour *and*
+for the neighbour's `ACK` to come back: a **round trip**. If it fires
+earlier, the node retransmits to a neighbour whose `ACK` is still on its
+way. That is not wrong — the neighbour ignores the copy and acknowledges it
+again — but it wastes messages. With our delays, each message takes at most
+5 time units, so a round trip takes at most 10, and the interval is set just
+above it, in `main.go`:
 
 ```go
 const RetryInterval = 11
 ```
 
-An `ACK` comes back after a round trip: the value goes, the `ACK` returns,
-each in at most 5 time units with our delays. If the node waited 10 or
-less, it would sometimes retransmit to a neighbour whose `ACK` is on its way:
-not wrong — the neighbour ignores the copy and acknowledges again — but
-wasted messages. With 11, a retransmission happens only when a message was
-really lost, or a node was down. A shorter timeout reacts faster to
-failures, and costs more messages without them: choosing it is a trade-off,
-and it needs a bound on the delays.
+With 11, a node retransmits only when a message was really lost, or a node
+was down. A shorter interval reacts faster to failures, and costs more
+messages without them: choosing it is a trade-off, and it needs a bound on
+the delays.
 
 ## Run it
 
@@ -242,7 +254,9 @@ their `ACK`s.
 
 ## Tests
 
-`main_test.go` turns the counterexample of lesson 4 around:
+The tests check two things: that the new algorithm fixes the failures of
+lesson 4, and that it costs what we computed. `main_test.go` turns the
+counterexample of lesson 4 around:
 `TestCrashAtTheWrongTime` now expects no node to miss the value.
 `TestLosses` checks validity and no duplication on 300 runs with losses, and
 `TestCostWithoutFailures` checks that without failures the cost is exactly
@@ -252,16 +266,14 @@ third problem below.
 
 ## What is still wrong
 
-Three problems are left. The first two have the same cause, a crash
-erases the node's variables, and lesson 6 is about them; lesson 7 is about
-the third.
+Our current solution leaves three problems open.
 
-- **A restarted initiator delivers twice.** Crash N0 at t=1 and recover it
+- **A restarted initiator delivers the value twice.** Crash N0 at t=1 and recover it
   at t=3: `OnStart` runs again, finds `received` false — the crash erased
   it — and delivers the value a second time. `sim.Violations()` reports
   `deliver output more than once`.
-- **A node that crashes forgets whom it was waiting for.** On the line, N3
-  is down from t=2 to t=20, so the value N2 sends it at t=2 is dropped; N2
+- **A node that crashes forgets who it was waiting for.** On a line topology, N3
+  is down from t=2 to t=20, so the value N2 sends is dropped at t=2; N2
   would retransmit at t=13, but it crashes at t=5 and restarts at t=6 with
   empty variables: no value, no `pending`. N1 has N2's `ACK` and sends
   nothing more. Nobody sends the value to N3 again, and N3, N4 and N5 never
@@ -271,6 +283,9 @@ the third.
 - **A node that never comes back is waited for forever.** Crash N2 at t=1
   with no recovery: N1 retransmits every 11 time units, and the run never
   ends. Do not try it without a bound: lesson 7 shows how to set one.
+
+The first two have the same cause: a crash erases the node's variables. We
+address them in lesson 6, and the third in lesson 7.
 
 ## Exercises
 

@@ -2,15 +2,15 @@
 
 In the previous lesson you only looked at the value each node had received
 at the end of the simulation. In this lesson we introduce the notion of
-**trace**: the record of everything that occurred during a simulation — every
-node that started, every message delivered, every output. It is the main
-debugging tool of DIASIM, and it is exact: it is not a log the algorithm
-writes, it is what happened.
+**trace**: a record of everything that occurred during a run of the
+simulation, for example every node that started, every message delivered,
+every output. It is the main debugging tool of DIASIM, because it describes
+exactly what happened.
 
 The code is in
 [`examples/tutorial/lesson02/main.go`](../../examples/tutorial/lesson02/main.go):
-the same flooding as lesson 1, with three changes — the trace is turned on,
-messages print readably, and nodes write notes in the trace.
+it is the algorithm of lesson 1, with three changes: the trace is turned
+on, messages print readably, and nodes write notes in the trace.
 
 ## Turning the trace on
 
@@ -28,7 +28,7 @@ sim := core.New(core.SimConfig{
 
 - `LogOutput` is where the trace is printed as text, one line per record:
   here the terminal. Lesson 1 sent it to `io.Discard`, which throws it away.
-- `LogLevel` chooses how much of it is printed. Every record has a level:
+- `LogLevel` specifies how much of it is printed. Every record has a level:
   `DEBUG` for the most detailed ones (every send, when each message is
   scheduled to arrive), `INFO` for deliveries, outputs and the start and end
   of the run, `WARN` for what goes wrong. `core.LevelInfo` prints `INFO` and
@@ -49,8 +49,9 @@ defer jsonl.Close()             // flushes and closes the file at the end
 ```
 
 The simulator also keeps the trace in memory: after the run,
-`sim.Logger().Records()` returns it, which is how tests count messages
-(lesson 3).
+`sim.Logger().Records()` returns it. It can be used to check the whole
+history of the run, for example to count how many messages the algorithm
+exchanged (lesson 3).
 
 ## Messages that read well
 
@@ -64,9 +65,9 @@ func (m Msg) String() string { return fmt.Sprintf("FLOOD(%v)", m.Value) }
 
 ## Notes
 
-A node can write its own lines in the trace with `n.Note`, which takes a
-format and arguments like `fmt.Printf`. Here a node notes when it ignores a
-copy of the value it already has:
+A node can write its own lines in the trace with the method `n.Note`, which
+takes a format and arguments like `fmt.Printf`. In the code below, a node
+notes when it ignores a copy of the value it already has:
 
 ```go
 if received.Get(n) {
@@ -137,7 +138,8 @@ The sends are not shown: they are `DEBUG` records (`MSG_SEND`, and
 
 ### What happened
 
-Now read the trace in order, with the ring in mind (N0–N1–N2–N3–N4–N5–N0):
+Now we read the trace in order, with the ring topology of the network in
+mind (N0–N1–N2–N3–N4–N5–N0):
 
 1. At t=0 every node starts. Only N0 is the initiator: it delivers the value
    (`OUTPUT N0 deliver=hello`) and sends it to its two neighbours, N1 and N5.
