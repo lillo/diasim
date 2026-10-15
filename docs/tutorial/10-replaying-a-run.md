@@ -1,19 +1,22 @@
 # 10. Replaying a run
 
-Perché fai questo riferimento in avanti a qualcosa che non è stato ancora presentato?
-Devi spiegare meglio lo scopo della lezioni senza fare troppi riferimenti esterni.
+When a test over many seeds (lesson 3) finds a run that goes wrong, the
+work starts. You look at that run to understand what happened, you change
+the code, and you want to know whether the change fixes *that* run. For
+this you need to execute the same run again, also after the code has
+changed.
 
-A test over many seeds, or a campaign (lesson 11), tells you that some run
-went wrong. Then the work starts: you have to look at that run, understand
-it, change the code, and check that the change fixes it. Lesson 2 said that
-a run is a seed you can run again. This lesson shows the limit of that
-promise, and the tool that goes beyond it: **replay**.
+This lesson presents **replay**: the mechanism that executes a recorded run
+again, exactly, taking every choice the simulator made from the trace of
+that run. You will see why the seed alone is not enough, how to replay a
+run, and what replay tells you when the code has changed.
 
 The code is in
 [`examples/tutorial/lesson10/`](../../examples/tutorial/lesson10). The
-algorithm is the reliable flooding of lesson 5, with its bug — a restarted
-node forgets that it delivered — and the fix of lesson 6 behind two
-configuration fields, `Remember` and `KeepValue`, to try it out.
+algorithm is the reliable flooding of lesson 5, with the two problems that
+lesson 6 fixed: a restarted node forgets that it delivered, and forgets the
+value. Two configuration fields, `Remember` and `KeepValue`, turn on the
+fixes, so that we can try them on the run that goes wrong.
 
 ## The run that went wrong
 
@@ -33,8 +36,19 @@ func firstFailing(ids []core.NodeID) int64 {
 }
 ```
 
-It finds seed 3, runs it again with a JSON Lines sink (lesson 2), and saves
-the trace in `results/lesson10.jsonl`:
+It finds seed 3, and runs it again saving its trace in
+`results/lesson10.jsonl`, with the JSON Lines sink of lesson 2:
+
+```go
+f, err := os.Create("results/lesson10.jsonl")
+...
+jsonl := trace.NewJSONWriter(f)
+cfg := config(ids, seed)
+cfg.Trace = []core.Sink{jsonl}
+sim := core.New(cfg)
+sim.Run()
+jsonl.Close()
+```
 
 ```
 seed 3: [{19 N0 deliver output more than once} {35 N1 deliver output more than once}]
@@ -64,34 +78,47 @@ t=35    N1    ← N0#5 from N0  FLOOD(hello)
               ⚠ violation: deliver output more than once
 ```
 
-The two bugs of lesson 6: N0 restarts at t=19 and delivers again; N1, which
-crashed at t=10 and recovered at t=28, has forgotten the value, and delivers
-it again when N0 retransmits it.
+These are the two problems of lesson 5. N0 restarts at t=19 and delivers
+again. N1, which crashed at t=10 and recovered at t=28, has forgotten the
+value, and delivers it again when N0 retransmits it.
 
 ## Why the seed is not enough
 
-Non si capisce cosa vuoi dire. il discorso è contorto.
+Lesson 2 showed that the same configuration with the same seed gives the
+same run. To see the limit of this, think of how the simulator makes its
+random choices. The seed fixes sequences of random numbers, like decks of
+cards shuffled in a given order: each node has its own deck for the delays
+of its messages. Every time a node sends a message, the simulator takes the
+next card from that node's deck to decide the delay.
 
-The seed reproduces the run only as long as nothing else changes. The random
-choices — the delay of each message, which nodes crash and when — are drawn
-one after the other from the random streams of the seed: if the code changes
-the order or the number of the draws, every later choice changes. A fix that
-sends one more message draws one more delay, and every later message of that
-node gets another delay: the run that follows is another run. If the bug
-disappears, you do not know whether the fix fixed it, or whether the new run
-simply does not reach the bad case. The same happens if you change the delay
-model, the failure model, or DIASIM itself.
+As long as the code does not change, every message takes the same card, and
+the run is the same. Now suppose a fix makes a node send one more message.
+That message takes a card, and every later message of that node gets the
+card that was meant for the one before it: from that point on its delays
+change, the messages arrive in another order, and the other nodes react
+differently. The
+run is no longer the one that went wrong. If the bug disappears, you cannot
+tell whether the fix fixed it, or whether the new run simply never reaches
+the bad situation.
 
 ## Replay
 
-Non puoi dire che il meccanismo di replay riesegue la traccia di uno specifico run
-tenendo conto di tutte le scelte e azioni fatte?
+Replay solves this by not drawing the choices at all. The trace of a run
+records every choice the simulator made — they are called **decisions**:
 
-Replay takes the simulator's choices from the trace of the recorded run,
-instead of drawing them. The choices are called **decisions**: the delay of
-every message, the schedule of crashes and recoveries, the Byzantine nodes.
-Every one of them is in the trace (the `MSG_SCHED` and `SCHEDULE` records,
-at level `DEBUG`), and `core.DecisionsFrom` extracts them:
+- the delay of every message, identified by its link and its position on
+  the link (the 1st message from N0 to N1, the 2nd, ...);
+- the schedule of crashes and recoveries;
+- the Byzantine nodes.
+
+A replay executes the run again, taking each decision from the trace: the
+1st message from N0 to N1 gets the delay that the 1st message from N0 to N1
+had in the recorded run, whatever other messages were sent before it. So
+the run stays the recorded one even if the code changes, as long as the
+algorithm sends the same messages.
+
+A replay takes three steps: read the trace, extract the decisions, and run
+with them. `main.go` puts them in a function:
 
 ```go
 func replay(cfg core.SimConfig, path string) *core.Simulator {
@@ -110,80 +137,92 @@ func replay(cfg core.SimConfig, path string) *core.Simulator {
 }
 ```
 
-non si capisce nulla. Stai spiegando molto male.
+1. `trace.ReadJSONFile(path)` reads the saved trace: the list of its
+   records. (If the run was made in the same program, `sim.Logger().Records()`
+   gives the same list, without a file.)
+2. `core.DecisionsFrom(recs)` extracts the decisions from the records.
+3. `cfg.Replay = decisions` tells the simulator to take its decisions from
+   there. The failure model and the Byzantine nodes of the configuration
+   are ignored, and the delay model is not used.
 
-- `trace.ReadJSONFile` reads a JSON Lines trace back: the list of its
-  records. (After a run in the same program, `sim.Logger().Records()` gives
-  the same list without a file.)
-- `core.DecisionsFrom` extracts the decisions from the records.
-- `SimConfig.Replay` makes the run take its decisions from there. The
-  failure model and the Byzantine nodes of the configuration are ignored,
-  and the delay model is not consulted.
+## Replaying the run
 
-The second part of `main` replays the saved trace with another seed, 999,
-and no failure model at all:
+The second part of `main` replays the saved trace, with a configuration
+that would give a completely different run on its own: another seed, 999,
+and no failure model at all.
+
+```go
+cfg = config(ids, 999)
+cfg.Failures = nil
+again := replay(cfg, "results/lesson10.jsonl")
+```
 
 ```
 replay: [{19 N0 deliver output more than once} {35 N1 deliver output more than once}], divergence ""
 ```
 
-The same violations, at the same times: it is the recorded run.
-`sim.Divergence()`, empty here, is the subject of the next section.
+The same violations, at the same times: it is the recorded run. The crashes
+come from the trace, not from the configuration. `sim.Divergence()`, empty
+here, is explained in the next section.
 
-The decisions identify a message by its link and its position on the link —
-the K-th message sent on N0→N1 — not by the order of the random draws. So a
-replay stays the recorded run even if the code draws its random numbers in
-another order, or uses another delay model: what matters is only that the
-algorithm sends the same messages.
+## Replaying with changed code
 
-## When the replay diverges
+Now we change the code and replay the same run, to see what the change does
+to it. During a replay the simulator compares every message the new code
+sends with the message recorded at the same position on the same link. As
+long as they are the same, the run follows the recorded one. When the new
+code sends a different message, or sends one the recorded run did not
+send, there is no recorded decision for it: the two runs have **diverged**.
+The replay stops there, and reports where and why:
 
-Tutta la presentazione è contorta sotto.
+- `sim.EndReason()` is `"stopped: divergence from the replayed run"`;
+- `sim.Divergence()` describes the first difference.
 
-Now the fix. A first attempt: keep `received` on stable storage, and send
-the value again after a restart, as in lesson 6 — but forget to keep `value`
-on stable storage too (`Remember: true`). Replaying the recorded run with it:
+A divergence is not an error of the replay: it is the first point where
+the changed code behaves differently from the old one. That is exactly
+what you want to know about a fix.
+
+**A first fix.** We keep `received` on stable storage and send the value
+again after a restart, as in lesson 6 — but we forget to keep `value` on
+stable storage too. This is the configuration `Remember: true`:
 
 ```
 first fix: ended "stopped: divergence from the replayed run" at t=19
   message 2 on N0→N1 has payload FLOOD(<nil>), recorded FLOOD(hello)
 ```
 
-The replay checks every message against the recorded one. At t=19 N0
-restarts, and the fix makes it send the value again — but the value was
-volatile, the crash erased it, and N0 sends `FLOOD(<nil>)`. The recorded run
-sent `FLOOD(hello)` at that point. The two runs part there, and the replay
-stops: from then on, there is no recorded run to follow. `EndReason()` says
-so, and `Divergence()` says where and why. The divergence has found a bug in
-the fix, at the exact message where it shows.
+At t=19 N0 restarts. With the fix it does not deliver again, and sends the
+value to its neighbours again. But `value` was volatile: the crash erased
+it, and N0 sends `FLOOD(<nil>)`. The recorded run sent `FLOOD(hello)` at
+that point, so the runs diverge there. The divergence has found a bug in the
+fix, at the exact message where it shows.
 
-The second attempt keeps `value` on stable storage too (`KeepValue: true`),
-which is the fix of lesson 6:
+**The second fix** keeps `value` on stable storage too (`KeepValue: true`):
+this is the fix of lesson 6.
 
 ```
 second fix: ended "stopped: divergence from the replayed run" at t=28
   message 2 on N1→N0 has payload FLOOD(hello), recorded ACK
 ```
 
-The replay now gets past t=19: N0 restarts, does not deliver again, and
+Now the replay gets past t=19: N0 restarts, does not deliver again, and
 sends `FLOOD(hello)`, as in the recorded run. It diverges at t=28, when N1
-restarts: with the fix, N1 sends the value to N0 at once, where the recorded
-N1 had nothing to send and later answered with an `ACK`. This divergence is
-expected: the fix is meant to change what a restarted node does, and the
-replay shows the first point where it does.
+restarts. With the fix, N1 remembers the value and sends it to N0 at once;
+in the recorded run N1 had forgotten it, had nothing to send, and later
+answered with an `ACK`. This divergence is expected: the fix is meant to
+change what a restarted node does, and the replay shows where it first
+does.
 
-A replay can follow the recorded run up to the first point where the code
-behaves differently, and not beyond. For what happens after a fix, go back
-to seeds and tests:
+Beyond the divergence there is no recorded run to follow. To check what the
+fixed algorithm does after that point, go back to seeds and tests:
 
 ```
 second fix, seed 3: []
 ```
 
-So the two tools work together: **replay** to reopen the very run that went
-wrong — to look at it, add notes, check a hypothesis — and to see where a
-change first makes a difference; **seeds and tests** to check that the
-fixed algorithm is correct on many runs.
+So the two tools work together. **Replay** reopens the very run that went
+wrong, to look at it and to see where a change first makes a difference.
+**Seeds and tests** check that the fixed algorithm is correct on many runs.
 
 ## What a replay does not record
 
@@ -194,7 +233,7 @@ losses or with a random adversary, keep the same seed.
 
 ## Tests
 
-`main_test.go` checks the three facts of this lesson on traces kept in
+`main_test.go` checks the three facts of this lesson, on traces kept in
 memory: `TestReplayIsTheSameRun`, that the replay with another seed and no
 failure model has the same violations and the same outputs at every node;
 `TestReplayFindsTheFirstDifference`, that the first fix diverges on a
