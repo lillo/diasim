@@ -161,3 +161,40 @@ def test_not_applicable(tmp_path):
     assert ds.threshold(loaded, "gappy", over="f", level=0.5).loc[9, "fstar"] == 4
     assert ds.threshold(loaded, "faultless", over="f", level=0.5).empty
     assert list(ds.proportions(loaded, "gappy")["runs"]) == [20, 20, 20, 20]
+
+
+# ── The report ──────────────────────────────────────────────────────────────
+
+
+def test_summary_matches_go(lesson15):
+    """The statistics of the report are those of the Go summary: Wilson
+    intervals, means with their t interval, Kaplan–Meier medians."""
+    from pydiasim.report import summary
+
+    with open(DATA / "lesson15" / "summary.csv") as f:
+        rows = list(csv.DictReader(f))
+    columns = {"proportion": [("", "p"), ("_lo", "lo"), ("_hi", "hi")],
+               "time": [("_median", "median")],
+               "count": [("_mean", "mean"), ("_lo", "lo"), ("_hi", "hi")]}
+    for measure, kind in lesson15.attrs["measures"].items():
+        got = summary(lesson15, measure)
+        for row in rows:
+            key = (row["failure"], int(row["n"]), int(row["retry"]))
+            for suffix, column in columns[kind]:
+                assert got.loc[key, column] == pytest.approx(float(row[measure + suffix]), abs=1e-4), (measure, key, column)
+
+
+def test_report(tmp_path):
+    pytest.importorskip("matplotlib")
+    from pydiasim.report import main
+
+    main([str(DATA / "lesson15"), "--out", str(tmp_path), "--over", "retry", "--series", "failure",
+          "--compare", "retry:4:11"])
+    text = (tmp_path / "report.md").read_text()
+    for measure in ["validity", "latency_100", "on_time", "messages"]:
+        assert f"## {measure} (" in text
+        assert (tmp_path / f"{measure}_n-12.png").exists()
+        assert (tmp_path / f"{measure}_n-12.pdf").exists()
+        assert (tmp_path / f"{measure}_n-12.csv").exists()
+    assert "## retry: 4 (a) against 11 (b), in pairs" in text
+    assert "| crash | 12 | 200 | 15 | 1 |" in text  # on_time: only a in 15 pairs, only b in 1

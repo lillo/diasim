@@ -79,6 +79,33 @@ km = KaplanMeierFitter().fit(crash.latency_100, event_observed=~crash.latency_10
 The examples in `examples/` analyse the reference campaigns of DIASIM
 (`go run ./cmd/broadcast`, `go run ./cmd/election`).
 
+## The report of a campaign
+
+```bash
+pip install -e "./pydiasim[plots]"
+python -m pydiasim.report results/lesson13
+python -m pydiasim.report results/election --compare algorithm:raft_pvcq:raft
+```
+
+writes `report.md` in `<directory>/report` (or `--out`): the campaign and
+its parameters, then one section per measure with its statistic by
+scenario. When the campaign has an integer parameter of faults (`--over`,
+`f` by default), each measure also gets figures against it, its threshold
+(`--level`, 0.5 by default) and its coverage. `--compare PARAMETER:A:B`
+adds the paired comparison of two values on every measure.
+
+A figure has `over` on the x axis and one line per value of `--series`
+(the first text parameter by default); every other parameter makes one
+figure per value. Each figure is written three times: a PNG, shown in
+`report.md`; a PDF, for a paper; a CSV of the plotted numbers, for
+pgfplots (`\addplot table`).
+
+The statistics are those of the summary that DIASIM prints: Wilson
+intervals for proportions, the mean with its t interval for values and
+counts, and for times the Kaplan–Meier median (statsmodels), taken as the
+first time at which the survival is at most 0.5. `pydiasim.report.summary`
+gives them as a DataFrame.
+
 ## In a notebook
 
 pydiasim works in Jupyter like any other package: the DataFrames it returns

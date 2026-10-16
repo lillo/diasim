@@ -475,7 +475,10 @@ ds.compare(runs, "agreement", "algorithm", "a", "b")  # paired: McNemar or Wilco
 ```
 
 Anything else is pandas on the same DataFrame; the analysis reads only the
-files of the campaign, so it can change without running anything again. See
+files of the campaign, so it can change without running anything again.
+`python -m pydiasim.report <results>` writes a report of a campaign —
+tables, figures against the number of faults, thresholds, coverage — in
+Markdown, with every figure also as PDF and CSV (for pgfplots). See
 `pydiasim/README.md`.
 
 ## Algorithms included
@@ -507,6 +510,7 @@ and `campaign.json` into `results/`.
 go run ./cmd/broadcast             # quick campaign -> results/broadcast-quick/
 go run ./cmd/election -full        # full campaign  -> results/election/
 python pydiasim/examples/election.py results/election   # thresholds, coverage, paired comparison
+python -m pydiasim.report results/election --compare algorithm:raft_pvcq:raft   # report with figures
 go run ./cmd/benchmark             # flooding and Raft, wall time per run -> results/benchmark.csv
 ```
 
