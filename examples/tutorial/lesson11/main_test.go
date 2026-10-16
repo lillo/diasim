@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/experiment"
 )
 
 // The campaign, with 20 replications per point: the facts the lesson reads

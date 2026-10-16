@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
 )
 
 var ids = core.IDs("N", 8)

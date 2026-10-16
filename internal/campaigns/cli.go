@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/experiment"
 )
 
 // Main is the command line of a reference campaign. By default it runs the

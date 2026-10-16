@@ -5,11 +5,11 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/consensus/raft"
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/metrics"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/consensus/raft"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/metrics"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 var values = []any{"v1", "v2", "v3"}

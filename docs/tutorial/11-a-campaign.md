@@ -86,7 +86,7 @@ and `bracha`. Our code imports them as packages.
 ## Declaring a campaign in DIASIM
 
 A campaign is a value of type `experiment.Campaign`, from package
-`diasim/pkg/experiment`. Its fields specify the ingredients above:
+`github.com/lillo/diasim/pkg/experiment`. Its fields specify the ingredients above:
 
 ```go
 experiment.Campaign{
@@ -205,7 +205,7 @@ never share a value with state.
 
 ### `Measures`
 
-Package `diasim/pkg/metrics` has the standard measures of broadcast,
+Package `github.com/lillo/diasim/pkg/metrics` has the standard measures of broadcast,
 computed from `outputs.Deliver` on the correct nodes: `metrics.Validity`,
 `metrics.AgreementOf` and `metrics.Latency`. Package `experiment` has the
 measures about the run itself: `experiment.Messages` and

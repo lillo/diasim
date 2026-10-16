@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/network"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/network"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // Tests of the adversary API (roadmap item C3): puppets, the threat model,

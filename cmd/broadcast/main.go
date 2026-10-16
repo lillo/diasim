@@ -7,6 +7,6 @@
 //	go run ./cmd/broadcast -h       # the other flags
 package main
 
-import "diasim/internal/campaigns"
+import "github.com/lillo/diasim/internal/campaigns"
 
 func main() { campaigns.Main(campaigns.BroadcastCampaign) }

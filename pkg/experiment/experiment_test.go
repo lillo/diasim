@@ -8,12 +8,12 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/broadcast/naiveflood"
-	"diasim/pkg/core"
-	"diasim/pkg/experiment"
-	"diasim/pkg/faults"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/naiveflood"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/faults"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // simulation is the simulation a student would have written first: flooding

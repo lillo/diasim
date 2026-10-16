@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // network is a topology the tests run on, with its name.

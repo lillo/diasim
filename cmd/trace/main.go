@@ -17,8 +17,8 @@ import (
 	"strconv"
 	"strings"
 
-	"diasim/pkg/core"
-	"diasim/pkg/trace"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/trace"
 )
 
 func main() {

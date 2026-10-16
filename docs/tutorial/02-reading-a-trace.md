@@ -44,7 +44,7 @@ f, err := os.Create("results/lesson02.jsonl")
 if err != nil {
 	panic(err)
 }
-jsonl := trace.NewJSONWriter(f) // a sink writing JSON Lines (package diasim/pkg/trace)
+jsonl := trace.NewJSONWriter(f) // a sink writing JSON Lines (package github.com/lillo/diasim/pkg/trace)
 defer jsonl.Close()             // flushes and closes the file at the end
 ```
 

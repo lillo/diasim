@@ -59,7 +59,7 @@ package adversary
 import (
 	"math/rand"
 
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 // Base implements every method of core.Adversary as "behave correctly and

@@ -8,15 +8,15 @@ import (
 	"math/rand"
 	"os"
 
-	"diasim/examples/broadcast/ackflood"
-	"diasim/examples/broadcast/bracha"
-	"diasim/examples/broadcast/naiveflood"
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/experiment"
-	"diasim/pkg/faults"
-	"diasim/pkg/metrics"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/ackflood"
+	"github.com/lillo/diasim/examples/broadcast/bracha"
+	"github.com/lillo/diasim/examples/broadcast/naiveflood"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/faults"
+	"github.com/lillo/diasim/pkg/metrics"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // run is the run of a scenario, as in lesson 11.

@@ -5,9 +5,9 @@ import (
 	"sort"
 	"testing"
 
-	"diasim/examples/election/bully"
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/election/bully"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 func config(n int) core.SimConfig {

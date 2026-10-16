@@ -8,10 +8,10 @@ import (
 	"io"
 	"math/rand"
 
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // The three messages of the algorithm. Each carries the value it is about.

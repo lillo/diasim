@@ -1,9 +1,9 @@
 package campaigns
 
 import (
-	"diasim/pkg/core"
-	"diasim/pkg/experiment"
-	"diasim/pkg/metrics"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/metrics"
 )
 
 // The reference campaigns, declared with package experiment. Each has one

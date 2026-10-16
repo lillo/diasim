@@ -8,10 +8,10 @@ import (
 	"io"
 	"os"
 
-	"diasim/pkg/core"
-	"diasim/pkg/network"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/network"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // Msg is the only message of the algorithm: it carries the value.

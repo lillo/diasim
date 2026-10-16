@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/experiment"
 )
 
 // More runs give a narrower interval around about the same fraction.

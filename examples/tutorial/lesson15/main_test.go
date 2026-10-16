@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/experiment"
 )
 
 // The comparisons the lesson reads.

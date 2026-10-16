@@ -9,7 +9,7 @@ import (
 	"runtime/debug"
 	"strings"
 
-	"diasim/pkg/stats"
+	"github.com/lillo/diasim/pkg/stats"
 )
 
 // Stat is the aggregate of one measure over the replicas of a scenario.

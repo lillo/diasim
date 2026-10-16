@@ -15,7 +15,7 @@ package network
 import (
 	"math/rand"
 
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 // Bernoulli loses each message independently with probability P.

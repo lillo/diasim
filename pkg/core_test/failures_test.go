@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 // Tests of the failure model (SimConfig.Failures): a Schedule of outages,

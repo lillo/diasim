@@ -8,9 +8,9 @@ import (
 	"sort"
 	"sync"
 
-	"diasim/pkg/core"
-	"diasim/pkg/stats"
-	"diasim/pkg/trace"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/stats"
+	"github.com/lillo/diasim/pkg/trace"
 )
 
 // Options control the execution of a campaign.

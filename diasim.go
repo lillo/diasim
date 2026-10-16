@@ -1,34 +1,28 @@
-// Package diasim is the entry point for the DIASIM distributed algorithm simulator.
+// Package diasim is DIASIM, a deterministic discrete-event simulator for
+// studying and teaching distributed algorithms. This package holds no code:
+// the simulator is in the packages under pkg.
 //
-// DIASIM is a deterministic, event-driven simulator designed for studying and
-// teaching distributed algorithms. It provides:
+//   - pkg/core: the simulator — algorithms, nodes, messages, timers,
+//     failures, Byzantine nodes, the trace and its replay;
+//   - pkg/topology, pkg/network, pkg/faults, pkg/adversary: what a run is
+//     made of — graphs, loss models, crash schedules, adversaries;
+//   - pkg/outputs, pkg/metrics: the outputs of the algorithms and the
+//     measures computed on them;
+//   - pkg/experiment, pkg/stats: experiment campaigns over many runs;
+//   - pkg/trace: traces as JSON Lines, and a view grouped by step.
 //
-//   - A compute–commit execution model ensuring full determinism given a fixed seed.
-//   - A total ordering of events: (time, event_type, node_id, seq_num).
-//   - Support for crash-stop node failures and link failures as first-class events.
-//   - Structured logging of every simulation event.
-//   - A clean Algorithm interface that keeps algorithm code free of simulator concerns.
+// A first simulation, naive flooding on a ring of five nodes:
 //
-// Quick start:
-//
-//	import (
-//	    "github.com/diasim/pkg/core"
-//	    "github.com/diasim/pkg/topology"
-//	    "github.com/diasim/pkg/logging"
-//	)
-//
-//	ids := []core.NodeID{"N0", "N1", "N2"}
-//	topo := topology.Ring(ids)
-//	algo := &MyAlgorithm{}
-//	log  := logging.NewStdout()
-//
+//	ids := core.IDs("N", 5)
 //	sim := core.New(core.SimConfig{
-//	    Nodes:     ids,
-//	    Topology:  topo,
-//	    Algorithm: algo,
-//	    Delay:     core.FixedDelay{D: 1},
-//	    Seed:      42,
-//	    Logger:    log,
+//		Nodes:     ids,
+//		Topology:  topology.Ring(ids),
+//		Algorithm: &Flood{Initiator: "N0"},
+//		Delay:     &core.SeededDelay{Min: 1, Max: 5},
+//		Seed:      42,
 //	})
 //	sim.Run()
-package core
+//
+// The complete example is in pkg/core (go doc github.com/lillo/diasim/pkg/core),
+// and the tutorial in docs/tutorial starts from it.
+package diasim

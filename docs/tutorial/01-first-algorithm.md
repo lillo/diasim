@@ -158,7 +158,7 @@ func (a *Flood) deliver(n *core.Node, v any) {
 }
 ```
 
-`outputs.Deliver` comes from package `diasim/pkg/outputs`, which declares
+`outputs.Deliver` comes from package `github.com/lillo/diasim/pkg/outputs`, which declares
 the common outputs of distributed algorithms (deliveries, decisions,
 leaders, commits); `Emit(n, v)` records that node `n` produced the value
 `v`, at the current time. Outputs are what you check in tests and measure
@@ -196,7 +196,7 @@ In the code above:
 
 - `Nodes` are the nodes of the simulation.
 - `Topology` is the network topology: who can communicate with whom.
-  Package `diasim/pkg/topology` provides the most common topologies: here
+  Package `github.com/lillo/diasim/pkg/topology` provides the most common topologies: here
   `topology.Ring(ids)`, a ring where each node is connected to the previous
   and the next one (and N5 to N0); there are also `topology.Line` and
   `topology.FullMesh`.

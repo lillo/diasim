@@ -5,13 +5,13 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/broadcast/ackflood"
-	"diasim/examples/broadcast/bracha"
-	"diasim/examples/broadcast/naiveflood"
-	"diasim/examples/consensus/raft"
-	"diasim/examples/election/bully"
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/ackflood"
+	"github.com/lillo/diasim/examples/broadcast/bracha"
+	"github.com/lillo/diasim/examples/broadcast/naiveflood"
+	"github.com/lillo/diasim/examples/consensus/raft"
+	"github.com/lillo/diasim/examples/election/bully"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // TestExamplesRespectPayloadIsolation runs every example with the payload

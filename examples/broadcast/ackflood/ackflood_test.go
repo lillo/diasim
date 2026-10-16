@@ -4,11 +4,11 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/broadcast/ackflood"
-	"diasim/pkg/core"
-	"diasim/pkg/network"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/ackflood"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/network"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 func nodeIDs(names ...string) []core.NodeID {

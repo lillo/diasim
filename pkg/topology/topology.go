@@ -13,7 +13,7 @@
 // configuration, so runs are reproducible.
 package topology
 
-import "diasim/pkg/core"
+import "github.com/lillo/diasim/pkg/core"
 
 // Graph is a directed communication graph. Its zero value is not usable:
 // create one with New.

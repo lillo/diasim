@@ -3,8 +3,8 @@ package main
 import (
 	"testing"
 
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 var ids = core.IDs("N", 7) // n = 7, F = 2

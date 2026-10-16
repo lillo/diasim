@@ -4,11 +4,11 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/broadcast/naiveflood"
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/naiveflood"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 func config(ids []core.NodeID, topo core.TopologyReader) core.SimConfig {

@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/experiment"
 )
 
 // The lower ends the lesson reads: where each row drops below 0.5.

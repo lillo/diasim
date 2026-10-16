@@ -53,8 +53,8 @@ import (
 	"fmt"
 	"sort"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
 )
 
 // Correct returns the nodes, among the given ones, neither crashed nor

@@ -45,7 +45,7 @@
 //
 // [SimConfig] describes the run: nodes and topology, the algorithm, the
 // delay model, failures, Byzantine nodes and adversary, the horizon, where
-// the trace goes. The examples in diasim/examples are complete algorithms
+// the trace goes. The examples in github.com/lillo/diasim/examples are complete algorithms
 // with their tests.
 //
 // # Writing an algorithm
@@ -68,7 +68,7 @@
 //
 // What an algorithm produces is declared with [NewOutput] — a delivery, a
 // decision, the recognised leader, the committed entries — with its
-// [Semantics] (Once, Sequence, Current); package diasim/pkg/outputs holds a
+// [Semantics] (Once, Sequence, Current); package github.com/lillo/diasim/pkg/outputs holds a
 // shared vocabulary. Outputs are what tests, oracles and the measures of
 // package metrics read: the observable behaviour, independent of how the
 // node stores its state. A second value of a Once output is recorded as a
@@ -138,7 +138,7 @@
 // in flight and act on the network at every instant ([Control]), within
 // what the [ThreatModel] allows — by default it cannot forge the sender of
 // a correct node, tamper with or replay its messages. Package
-// diasim/pkg/adversary holds ready-made strategies.
+// github.com/lillo/diasim/pkg/adversary holds ready-made strategies.
 //
 // # Traces, oracles and replay
 //
@@ -146,7 +146,7 @@
 // drops, timers, outputs, failures, the adversary's actions), kept in
 // memory ([Simulator.Logger]), printed as text (SimConfig.LogOutput,
 // LogLevel) and sent to further sinks (SimConfig.Trace: package
-// diasim/pkg/trace writes JSON Lines and shows a run grouped by step). Each
+// github.com/lillo/diasim/pkg/trace writes JSON Lines and shows a run grouped by step). Each
 // record names the node and the event that caused it.
 //
 // After the run, [Simulator.Inspect] reads a node's state, Output methods
@@ -159,8 +159,8 @@
 //
 // # Experiments
 //
-// A single simulation is the unit of package diasim/pkg/experiment, which
+// A single simulation is the unit of package github.com/lillo/diasim/pkg/experiment, which
 // runs campaigns of them — factors, replications, measures and analyses —
-// with the measures of diasim/pkg/metrics and the statistics of
-// diasim/pkg/stats.
+// with the measures of github.com/lillo/diasim/pkg/metrics and the statistics of
+// github.com/lillo/diasim/pkg/stats.
 package core

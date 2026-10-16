@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 // TestReferenceScenarios is the regression test on the scenarios of the

@@ -47,7 +47,7 @@ import (
 	"io"
 	"os"
 
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 // jsonRecord is the JSON Lines form of a record. Payloads and values are

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"io"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // Flood is naive flooding: the initiator broadcasts a value, and every node

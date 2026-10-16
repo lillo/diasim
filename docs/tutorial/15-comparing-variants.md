@@ -361,5 +361,5 @@ trace, tested it, broken it with crashes and liars, fixed it, replayed its
 failures, measured it, and compared two versions of it. The algorithms DIASIM includes —
 [`examples/`](../../examples) — and the reference campaigns —
 `go run ./cmd/broadcast`, `go run ./cmd/election` — are the next things to
-read; the package documentation (`go doc diasim/pkg/core`) is the
+read; the package documentation (`go doc github.com/lillo/diasim/pkg/core`) is the
 reference.

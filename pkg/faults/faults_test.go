@@ -4,8 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"diasim/pkg/core"
-	"diasim/pkg/faults"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/faults"
 )
 
 func TestSchedules(t *testing.T) {

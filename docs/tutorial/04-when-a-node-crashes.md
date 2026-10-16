@@ -171,7 +171,7 @@ decides, for each message, whether it is lost; it is set in `SimConfig.Loss`:
 cfg.Loss = network.Bernoulli{P: 0.1} // lose 10% of the messages
 ```
 
-`network.Bernoulli{P: 0.1}` (package `diasim/pkg/network`) loses each
+`network.Bernoulli{P: 0.1}` (package `github.com/lillo/diasim/pkg/network`) loses each
 message independently with probability 0.1. The draws come from the seed,
 like the delays, so a run with losses is reproducible too. A lost message
 appears in the trace as a `MSG_DROP` with `reason=lost`.

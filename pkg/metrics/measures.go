@@ -1,8 +1,8 @@
 package metrics
 
 import (
-	"diasim/pkg/core"
-	"diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/experiment"
 )
 
 // The measures as experiment.Measure, for campaigns. The name of each

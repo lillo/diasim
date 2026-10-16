@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/broadcast/ackflood"
-	"diasim/examples/consensus/raft"
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
-	"diasim/pkg/trace"
+	"github.com/lillo/diasim/examples/broadcast/ackflood"
+	"github.com/lillo/diasim/examples/consensus/raft"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/trace"
 )
 
 // Tests of the decision record and of replay (roadmap item C6b).

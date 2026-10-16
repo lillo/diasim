@@ -1,8 +1,8 @@
 package experiment
 
 import (
-	"diasim/pkg/core"
-	"diasim/pkg/trace"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/trace"
 )
 
 // Run is a finished run, as the measures see it.

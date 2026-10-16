@@ -5,9 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"diasim/pkg/core"
-	"diasim/pkg/network"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/network"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // crashRun is the run of main: a line of six nodes, unit delays, and N2

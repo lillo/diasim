@@ -6,9 +6,9 @@ import (
 	"os"
 	"strings"
 
-	"diasim/examples/broadcast/ackflood"
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/ackflood"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 func main() {

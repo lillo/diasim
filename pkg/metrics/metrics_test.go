@@ -4,14 +4,14 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/broadcast/bracha"
-	"diasim/examples/broadcast/naiveflood"
-	"diasim/examples/consensus/raft"
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/metrics"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/bracha"
+	"github.com/lillo/diasim/examples/broadcast/naiveflood"
+	"github.com/lillo/diasim/examples/consensus/raft"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/metrics"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 func run(cfg core.SimConfig) *core.Simulator {

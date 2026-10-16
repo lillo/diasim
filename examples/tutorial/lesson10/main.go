@@ -7,10 +7,10 @@ import (
 	"io"
 	"os"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
-	"diasim/pkg/trace"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/trace"
 )
 
 // Msg carries the value, as in the previous lessons.

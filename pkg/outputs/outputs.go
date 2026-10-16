@@ -24,7 +24,7 @@
 // core.NewOutput.
 package outputs
 
-import "diasim/pkg/core"
+import "github.com/lillo/diasim/pkg/core"
 
 var (
 	// Deliver: the node delivers a message (broadcast: flooding, Bracha,

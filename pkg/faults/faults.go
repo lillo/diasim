@@ -11,7 +11,7 @@
 // core.FailureConfig), the threat model (Threat).
 package faults
 
-import "diasim/pkg/core"
+import "github.com/lillo/diasim/pkg/core"
 
 // Crash makes the nodes crash permanently at time at.
 func Crash(nodes []core.NodeID, at int64) core.Schedule {

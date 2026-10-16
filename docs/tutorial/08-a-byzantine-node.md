@@ -51,7 +51,7 @@ cfg.Byzantine = &core.ByzantineConfig{
 - `FixedByzantineNodes` lists the Byzantine nodes: here N3.
   (`ByzantineNodeRate`, instead, draws a fraction of the nodes at random.)
 - `Adversary` is the adversary that runs them, a value of type
-  `core.Adversary`. Package `diasim/pkg/adversary` has ready-made ones, and
+  `core.Adversary`. Package `github.com/lillo/diasim/pkg/adversary` has ready-made ones, and
   the building blocks to write new ones.
 
 There is a single adversary that controls all the Byzantine nodes of a run.

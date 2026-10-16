@@ -3,8 +3,8 @@ package adversary
 import (
 	"sort"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
 )
 
 // SplitBrain is the coordinated equivocation of a coalition: the correct

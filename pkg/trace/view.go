@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 // Filter selects the part of a trace to display. Zero fields select

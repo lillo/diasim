@@ -5,8 +5,8 @@ import (
 	"slices"
 	"testing"
 
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // ringRun runs flooding on a ring of six nodes, unit delays, with the given

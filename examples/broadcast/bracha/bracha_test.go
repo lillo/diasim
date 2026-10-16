@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/broadcast/bracha"
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/bracha"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 func config(n, f int, broadcaster core.NodeID, value any) core.SimConfig {

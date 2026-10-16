@@ -33,8 +33,8 @@ package ackflood
 import (
 	"fmt"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
 )
 
 // RetryInterval is the period of the retransmissions.

@@ -4,10 +4,10 @@ import (
 	"io"
 	"testing"
 
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // run runs flooding on six nodes, unit delays, with one Byzantine node and

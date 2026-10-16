@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"diasim/pkg/experiment"
+	"github.com/lillo/diasim/pkg/experiment"
 )
 
 // Beyond F, agreement always holds; validity never; safe tells the two

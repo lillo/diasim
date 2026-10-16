@@ -40,8 +40,8 @@ package raft
 import (
 	"fmt"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
 )
 
 // Algorithm is a Raft server.

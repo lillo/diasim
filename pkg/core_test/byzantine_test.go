@@ -5,12 +5,12 @@ import (
 	"io"
 	"testing"
 
-	"diasim/examples/broadcast/ackflood"
-	"diasim/examples/broadcast/bracha"
-	"diasim/examples/broadcast/naiveflood"
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/examples/broadcast/ackflood"
+	"github.com/lillo/diasim/examples/broadcast/bracha"
+	"github.com/lillo/diasim/examples/broadcast/naiveflood"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 func makeIDs(n int) []core.NodeID {

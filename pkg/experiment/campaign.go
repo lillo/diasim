@@ -86,7 +86,7 @@ import (
 	"fmt"
 	"sort"
 
-	"diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/core"
 )
 
 // ── Points and parameters ───────────────────────────────────────────────────────

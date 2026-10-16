@@ -49,6 +49,6 @@ go run ./examples/tutorial/lesson01
 ```
 
 The reference documentation is the package documentation: `go doc
-diasim/pkg/core` explains the execution model, `go doc -all
-diasim/pkg/core` every type and function. The algorithms you build here are
+github.com/lillo/diasim/pkg/core` explains the execution model, `go doc -all
+github.com/lillo/diasim/pkg/core` every type and function. The algorithms you build here are
 in [`examples/`](../../examples), with the others DIASIM includes.

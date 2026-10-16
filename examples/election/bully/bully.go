@@ -35,8 +35,8 @@ package bully
 import (
 	"fmt"
 
-	"diasim/pkg/core"
-	"diasim/pkg/outputs"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/outputs"
 )
 
 // ── Messages ─────────────────────────────────────────────────────────────────

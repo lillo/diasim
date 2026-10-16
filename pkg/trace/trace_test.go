@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"diasim/examples/broadcast/naiveflood"
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
-	"diasim/pkg/trace"
+	"github.com/lillo/diasim/examples/broadcast/naiveflood"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/trace"
 )
 
 var bothModes = []core.ExecutionMode{core.ModeSequential, core.ModeParallel}

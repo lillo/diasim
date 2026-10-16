@@ -8,9 +8,9 @@ import (
 	"sync"
 	"testing"
 
-	"diasim/pkg/adversary"
-	"diasim/pkg/core"
-	"diasim/pkg/topology"
+	"github.com/lillo/diasim/pkg/adversary"
+	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // Tests of the API for algorithm writers (roadmap item C0): Now, typed state
