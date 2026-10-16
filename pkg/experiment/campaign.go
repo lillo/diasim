@@ -40,17 +40,15 @@
 //	res.Print(os.Stdout)
 //	sim := c.One(experiment.Scenario{"n": 31, "f": 10}, 37) // reopen one run, with its trace
 //
-// To compare variants, the run can instead be composed from pieces whose
-// alternatives are parameters: Network (nodes and topology), Algorithm (an
-// Algorithms choice or an AlgorithmFunc), Faults (a Faultloads choice or a
-// FaultFunc, see package faults) and Sim (delay model, engine, horizon);
-// Tune then adjusts the configuration of a scenario.
+// To compare variants, make them parameters and read their values in
+// Build: a string parameter selects with a switch, a numeric one goes into
+// a field of the configuration.
 //
 // # Runs
 //
 // Runs execute in parallel, so everything with state — algorithm,
-// adversary, delay model — is built anew for each run by a constructor and
-// never shared. Every run must have a horizon (SimConfig.MaxTime): Run
+// adversary, delay model — is built anew for each run by Build and never
+// shared. Every run must have a horizon (SimConfig.MaxTime): Run
 // refuses a campaign without one, since unattended runs of an algorithm
 // that never stops would never end.
 //
@@ -104,8 +102,6 @@ import (
 	"strings"
 
 	"diasim/pkg/core"
-	"diasim/pkg/faults"
-	"diasim/pkg/topology"
 )
 
 // ── Points and parameters ───────────────────────────────────────────────────────
@@ -211,149 +207,6 @@ func Floats(name string, vs ...float64) Parameter {
 	return l
 }
 
-// Opt is a named option of a Choice: a label and what it builds.
-type Opt[T any] struct {
-	// Label is the value of the choice in a Scenario.
-	Label string
-	// Build is the constructor the value selects.
-	Build T
-}
-
-// Option names a constructor: Option("bracha", func(p Scenario) core.Algorithm {...}).
-func Option[T any](label string, build T) Opt[T] { return Opt[T]{Label: label, Build: build} }
-
-// Choice is a parameter whose values are named constructors: the scenario holds
-// the label, Of returns the constructor.
-type Choice[T any] struct {
-	name   string
-	labels []string
-	builds map[string]T
-}
-
-// NewChoice declares a choice. Algorithms and Faultloads are the common ones.
-func NewChoice[T any](name string, opts ...Opt[T]) *Choice[T] {
-	c := &Choice[T]{name: name, builds: map[string]T{}}
-	for _, o := range opts {
-		if _, dup := c.builds[o.Label]; dup {
-			panic(fmt.Sprintf("experiment: option %q twice in %q", o.Label, name))
-		}
-		c.labels = append(c.labels, o.Label)
-		c.builds[o.Label] = o.Build
-	}
-	return c
-}
-
-// ParameterName is the name of the choice in a Scenario.
-func (c *Choice[T]) ParameterName() string { return c.name }
-
-// Values are the labels of the options, in declaration order.
-func (c *Choice[T]) Values() []any {
-	out := make([]any, len(c.labels))
-	for i, l := range c.labels {
-		out[i] = l
-	}
-	return out
-}
-
-// Of returns the constructor chosen at a scenario.
-func (c *Choice[T]) Of(p Scenario) T { return c.builds[p.String(c.name)] }
-
-// AlgorithmChoice is a parameter whose options build algorithms.
-type AlgorithmChoice = Choice[func(Scenario) core.Algorithm]
-
-// Algorithms declares a parameter whose options are algorithm constructors.
-func Algorithms(name string, opts ...Opt[func(Scenario) core.Algorithm]) *AlgorithmChoice {
-	return NewChoice(name, opts...)
-}
-
-// Algorithm builds the algorithm chosen at a scenario.
-func (c *Choice[T]) Algorithm(p Scenario) core.Algorithm {
-	return any(c.Of(p)).(func(Scenario) core.Algorithm)(p)
-}
-
-// FaultChoice is a parameter whose options build faultloads.
-type FaultChoice = Choice[func(Scenario, faults.Net) faults.Faultload]
-
-// Faultloads declares a parameter whose options are faultload constructors.
-func Faultloads(name string, opts ...Opt[func(Scenario, faults.Net) faults.Faultload]) *FaultChoice {
-	return NewChoice(name, opts...)
-}
-
-// Faults builds the faultload chosen at a scenario.
-func (c *Choice[T]) Faults(p Scenario, net faults.Net) faults.Faultload {
-	return any(c.Of(p)).(func(Scenario, faults.Net) faults.Faultload)(p, net)
-}
-
-// AlgorithmSource gives the algorithm of a run: an Algorithms choice, or
-// AlgorithmFunc.
-type AlgorithmSource interface {
-	Algorithm(p Scenario) core.Algorithm
-}
-
-// AlgorithmFunc is a single algorithm constructor.
-type AlgorithmFunc func(p Scenario) core.Algorithm
-
-// Algorithm calls f.
-func (f AlgorithmFunc) Algorithm(p Scenario) core.Algorithm { return f(p) }
-
-// FaultSource gives the faultload of a run: a Faultloads choice, or
-// FaultFunc.
-type FaultSource interface {
-	Faults(p Scenario, net faults.Net) faults.Faultload
-}
-
-// FaultFunc is a single faultload constructor.
-type FaultFunc func(p Scenario, net faults.Net) faults.Faultload
-
-// Faults calls f.
-func (f FaultFunc) Faults(p Scenario, net faults.Net) faults.Faultload { return f(p, net) }
-
-// ── The pieces of a run ──────────────────────────────────────────────────────
-
-// Network says which nodes a run has and how they are connected.
-type Network struct {
-	// Size is the name of the parameter giving the number of nodes.
-	Size string
-	// N is the number of nodes when there is no Size parameter.
-	N int
-	// Prefix of the node IDs (default "N": N0, N1, ...).
-	Prefix string
-	// Topology connects the nodes (default FullMesh).
-	Topology func(ids []core.NodeID) core.TopologyReader
-}
-
-// FullMesh connects every pair of nodes.
-func FullMesh(ids []core.NodeID) core.TopologyReader { return topology.FullMesh(ids) }
-
-// Ring connects the nodes in a ring.
-func Ring(ids []core.NodeID) core.TopologyReader { return topology.Ring(ids) }
-
-func (nw Network) ids(p Scenario) []core.NodeID {
-	n := nw.N
-	if nw.Size != "" {
-		n = p.Int(nw.Size)
-	}
-	prefix := nw.Prefix
-	if prefix == "" {
-		prefix = "N"
-	}
-	return core.IDs(prefix, n)
-}
-
-// Sim holds the simulator settings of every run.
-type Sim struct {
-	// Delay builds the delay model of a run (default FixedDelay{1,1}). A
-	// constructor, not a value: delay models may hold state.
-	Delay func() core.DelayModel
-	// Mode is the engine (default sequential).
-	Mode core.ExecutionMode
-	// MaxTime is the horizon of every run; a campaign must have one
-	// (here, or set by Build).
-	MaxTime int64
-	// BatchSize is core.SimConfig.BatchSize.
-	BatchSize int
-}
-
 // Replications says how many independent repetitions each scenario gets.
 type Replications struct {
 	// Seeds, if set, are the seeds of the replicas (one replica per seed,
@@ -387,7 +240,7 @@ func (r Replications) confidence() float64 {
 type Campaign struct {
 	// Name of the campaign, in its results.
 	Name string
-	// Seed identifies the scenario; replicas vary Replication.
+	// Seed is the seed of every run; the replications vary Replication.
 	Seed int64
 	// Parameters span the design: every combination of their values is a
 	// scenario.
@@ -395,22 +248,12 @@ type Campaign struct {
 	// Skip excludes scenarios (e.g. f > n).
 	Skip func(p Scenario) bool
 
-	// Network gives the nodes and the topology of a run (when Build is not
-	// set).
-	Network Network
-	// Algorithm builds the algorithm of a run (required without Build).
-	Algorithm AlgorithmSource
-	// Faults builds the faultload of a run (optional).
-	Faults FaultSource
-	// Sim holds the simulator settings of every run.
-	Sim Sim
-	// Tune adjusts the configuration of a run, composed or built.
-	Tune func(p Scenario, cfg *core.SimConfig)
-	// Build, if set, replaces the composition: it returns the configuration
-	// of the run (the runner sets the seed, the replication and the trace
-	// destinations). It must return new algorithm and adversary instances
-	// every time.
-	Build func(p Scenario) core.SimConfig
+	// Build returns the configuration of a run of a scenario (required).
+	// It is called once for every run, and must return new values of
+	// everything with state — algorithm, adversary, delay model — every
+	// time, since the runs execute in parallel. The runner sets the seed,
+	// the replication and the trace destinations.
+	Build func(s Scenario) core.SimConfig
 
 	// Measures are observed on every run.
 	Measures []Measure
@@ -457,33 +300,10 @@ func (c *Campaign) parameterNames() []string {
 
 // config builds the configuration of one run.
 func (c *Campaign) config(p Scenario, replica int) core.SimConfig {
-	var cfg core.SimConfig
-	if c.Build != nil {
-		cfg = c.Build(p)
-	} else {
-		ids := c.Network.ids(p)
-		topo := c.Network.Topology
-		if topo == nil {
-			topo = FullMesh
-		}
-		cfg = core.SimConfig{
-			Nodes: ids, Topology: topo(ids),
-			Mode: c.Sim.Mode, MaxTime: c.Sim.MaxTime, BatchSize: c.Sim.BatchSize,
-		}
-		if c.Algorithm == nil {
-			panic("experiment: campaign " + c.Name + " has neither Build nor Algorithm")
-		}
-		cfg.Algorithm = c.Algorithm.Algorithm(p)
-		if c.Sim.Delay != nil {
-			cfg.Delay = c.Sim.Delay()
-		}
-		if c.Faults != nil {
-			c.Faults.Faults(p, faults.Net{IDs: ids}).Apply(&cfg)
-		}
+	if c.Build == nil {
+		panic("experiment: campaign " + c.Name + " has no Build")
 	}
-	if c.Tune != nil {
-		c.Tune(p, &cfg)
-	}
+	cfg := c.Build(p)
 	if s := c.Replications.Seeds; len(s) > 0 {
 		cfg.Seed, cfg.Replication = s[replica], 0
 	} else {

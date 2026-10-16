@@ -77,16 +77,19 @@ func (c *Campaign) execute(idx int, p Scenario, replica int) RunRecord {
 // replications, in parallel on opt.Workers, then the aggregates and the
 // analyses; with opt.Out it writes the results there. It returns an error,
 // without running anything, if a run of the campaign has no horizon
-// (SimConfig.MaxTime).
+// (SimConfig.MaxTime) or has no Build.
 func (c *Campaign) Run(opt Options) (*Results, error) {
 	workers := opt.Workers
 	if workers <= 0 {
 		workers = runtime.NumCPU()
 	}
+	if c.Build == nil {
+		return nil, fmt.Errorf("experiment: campaign %s has no Build", c.Name)
+	}
 	pts := c.scenarios()
 	for _, p := range pts {
 		if cfg := c.config(p, 0); cfg.MaxTime <= 0 {
-			return nil, fmt.Errorf("experiment: campaign %s, scenario %v: every run of a campaign needs a horizon: set SimConfig.MaxTime (in Build or Campaign.Sim)", c.Name, p)
+			return nil, fmt.Errorf("experiment: campaign %s, scenario %v: every run of a campaign needs a horizon: set SimConfig.MaxTime in Build", c.Name, p)
 		}
 	}
 	rep := c.Replications

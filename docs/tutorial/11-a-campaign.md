@@ -1,20 +1,18 @@
 # 11. A campaign
 
-Tests and traces tell whether an algorithm is right. Some questions are of
+Tests and traces tell whether an algorithm is right. Other questions are of
 another kind:
 
 - *how often* does flooding fail when some nodes lie?
 - *how many* messages does reliable flooding cost when nodes crash?
 - *up to how many* liars does Bracha still work?
 
-These are quantitative questions. Their answer is not "yes" or "no" but a
-number, and the number depends on random choices — delays, which nodes
-fail, when. A single run cannot answer them, and a few tests cannot either:
-you need many independent runs, and a statistic computed over them. An
-**experiment campaign** organises exactly this. In this lesson you learn
+These are quantitative questions: to answer them you need many independent
+runs, and a statistic computed over them. An **experiment campaign**
+organises exactly this. In this lesson you learn
 what a campaign is, and you write one that measures the three algorithms of
 the tutorial — naive flooding, reliable flooding and Bracha — under crashes
-and under liars.
+and under liar nodes.
 
 The code is in
 [`examples/tutorial/lesson11/`](../../examples/tutorial/lesson11).
@@ -45,8 +43,7 @@ planned way. Its ingredients are five:
    number of messages.
 
 The result is a table with one row per scenario and one column per
-measure. Reading it — and reading it right — is the subject of the next
-lesson.
+measure.
 
 ## Our campaign
 
@@ -54,12 +51,12 @@ The question: *how do the three algorithms of the tutorial behave as the
 number of faulty nodes grows, when the faulty nodes crash and when they
 lie?*
 
-The parameters and their values:
+We consider the following parameters and values:
 
 | Parameter | Meaning | Values |
 |---|---|---|
 | `algorithm` | the broadcast algorithm | naive flooding, reliable flooding, Bracha |
-| `failure` | what the faulty nodes do | crash (permanently, at t=1), liar (lesson 8) |
+| `failure` | what the faulty nodes do | crash (permanently, at t=1), liar |
 | `n` | the number of nodes of the network | 10 |
 | `f` | the number of faulty nodes | 0, 1, 2, 3, 4, 5 |
 
@@ -69,9 +66,10 @@ the algorithms can read it (Bracha needs n to compute F) and so that you can
 add sizes later. The faulty nodes are the last f nodes, N9, N8, …, and never
 N0, the initiator.
 
-This makes 3 × 2 × 1 × 6 = 36 scenarios. Each is run 100 times: 3600 runs.
+This makes 3 × 2 × 1 × 6 = 36 scenarios. Each scenario is run 100 times:
+3600 runs.
 
-The measures:
+We take the following measurements:
 
 | Measure | Question it answers, on one run | Kind |
 |---|---|---|
@@ -79,35 +77,28 @@ The measures:
 | `agreement` | did all the correct nodes that delivered deliver the same value? | yes/no |
 | `latency_95` | by what time had 95% of the correct nodes delivered? | a time, which some runs never reach |
 | `messages` | how many messages were sent? | a number |
-| `terminated` | did the run end by itself, before the horizon (lesson 7)? | yes/no |
+| `terminated` | did the run end by itself, before the horizon? | yes/no |
 
 The three algorithms are the ones you wrote, in their reference versions in
 [`examples/broadcast/`](../../examples/broadcast): `naiveflood`, `ackflood`
-(the reliable flooding of lessons 5–6) and `bracha`. A campaign imports
-them as packages.
+and `bracha`. Our code imports them as packages.
 
-## Declaring it in DIASIM
+## Declaring a campaign in DIASIM
 
 A campaign is a value of type `experiment.Campaign`, from package
-`diasim/pkg/experiment`. Its fields are the ingredients above:
+`diasim/pkg/experiment`. Its fields specify the ingredients above:
 
 ```go
 experiment.Campaign{
 	Name: "lesson11",
 	Seed: 1,
 	Parameters: []experiment.Parameter{
-		algorithm,
-		failure,
+		experiment.Strings("algorithm", "naive", "reliable", "bracha"),
+		experiment.Strings("failure", "crash", "liar"),
 		experiment.Ints("n", 10),
 		experiment.Range("f", 0, 5),
 	},
-	Network:   experiment.Network{Size: "n"},
-	Algorithm: algorithm,
-	Faults:    failure,
-	Sim: experiment.Sim{
-		Delay:   func() core.DelayModel { return &core.SeededDelay{Min: 1, Max: 10} },
-		MaxTime: 300,
-	},
+	Build: run,
 	Measures: []experiment.Measure{
 		metrics.Validity("hello"),
 		metrics.AgreementOf(),
@@ -129,79 +120,88 @@ gives the same results.
 
 ### `Parameters`
 
-The four parameters. Two of them have numbers as values:
+The four parameters, each with its name and its values:
 
-- `experiment.Ints("n", 10)` declares the parameter `n` with the given
-  values, here the single value 10;
-- `experiment.Range("f", 0, 5)` declares the parameter `f` with the values
+- `experiment.Strings("algorithm", "naive", "reliable", "bracha")` declares
+  the parameter `algorithm`, whose values are three names;
+- `experiment.Strings("failure", "crash", "liar")` declares the parameter
+  `failure`;
+- `experiment.Ints("n", 10)` declares the parameter `n`, with the single
+  value 10;
+- `experiment.Range("f", 0, 5)` declares the parameter `f`, with the values
   0, 1, …, 5.
 
-The other two, `algorithm` and `failure`, have *pieces of a run* as values:
-an algorithm, and a set of faults. They are declared as variables, because
-they are used twice in the campaign (see `Algorithm` and `Faults` below):
+The campaign does not know what the values mean: "naive" is just a name.
+What each value does to a run is said by `Build`.
+
+### `Build`
+
+`Build` is the function that builds the run of a scenario: it receives the
+scenario, and returns the configuration of the simulation. It is the
+`config` function of lesson 3, with the values of the parameters read from
+the scenario:
 
 ```go
-var algorithm = experiment.Algorithms("algorithm",
-	experiment.Option("naive", func(s experiment.Scenario) core.Algorithm {
-		return &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
-	}),
-	experiment.Option("reliable", func(s experiment.Scenario) core.Algorithm {
-		return &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
-	}),
-	experiment.Option("bracha", func(s experiment.Scenario) core.Algorithm {
-		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (s.Int("n") - 1) / 3}
-	}),
-)
+func run(s experiment.Scenario) core.SimConfig {
+	ids := core.IDs("N", s.Int("n"))
+	cfg := core.SimConfig{
+		Nodes:    ids,
+		Topology: topology.FullMesh(ids),
+		Delay:    &core.SeededDelay{Min: 1, Max: 10},
+		MaxTime:  300,
+	}
+
+	switch a := s.String("algorithm"); a {
+	case "naive":
+		cfg.Algorithm = &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
+	case "reliable":
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
+	case "bracha":
+		cfg.Algorithm = &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (len(ids) - 1) / 3}
+	default:
+		panic("unknown algorithm " + a)
+	}
+
+	faulty := ids[len(ids)-s.Int("f"):]
+	switch fl := s.String("failure"); fl {
+	case "crash":
+		cfg.Failures = faults.Crash(faulty, 1)
+	case "liar":
+		cfg.Byzantine = &core.ByzantineConfig{
+			FixedByzantineNodes: faulty,
+			Adversary:           adversary.Intercept(liar{Value: "evil"}),
+		}
+	default:
+		panic("unknown failure " + fl)
+	}
+	return cfg
+}
 ```
 
-- `experiment.Algorithms("algorithm", ...)` declares a parameter named
-  `algorithm` whose values are algorithms.
-- Each value is an `experiment.Option`: a name (`"naive"`), and a function
-  that builds the algorithm.
-- The function receives the scenario of the run, as a value `s` of type
-  `experiment.Scenario`, and can read the values of the other parameters
-  from it: `s.Int("n")` is the number of nodes.
-  Bracha uses it to tolerate the largest possible F, (n − 1)/3 = 3.
-- The value is a function and not an algorithm because the runs
-  execute in parallel, on all the cores: each run calls the function and
-  gets its own algorithm.
+Step by step:
 
-```go
-var failure = experiment.Faultloads("failure",
-	experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
-		return faults.Crash(net.Last(s.Int("f")), 1)
-	}),
-	experiment.Option("liar", func(s experiment.Scenario, net faults.Net) faults.Faultload {
-		return faults.Byzantine(net.Last(s.Int("f")), adversary.Intercept(liar{Value: "evil"}))
-	}),
-)
-```
+1. The scenario `s` has a value for every parameter: `s.Int("n")` reads an
+   integer value, `s.String("algorithm")` a string one.
+2. The first part is the configuration of the previous lessons: `n` nodes,
+   a full mesh (Bracha needs one), random delays, and the horizon.
+   **A campaign must have a horizon**: among thousands of runs, some may
+   never end (lesson 7), and the campaign refuses to start without one.
+3. A `switch` on the value of `algorithm` chooses the algorithm. Bracha is
+   configured for the largest F it tolerates, (n − 1)/3 = 3.
+4. The faulty nodes are the last f: `ids[len(ids)-f:]` takes the last f
+   elements of the list, so N0, the initiator, is never faulty.
+5. A `switch` on the value of `failure` chooses the faults, with the
+   configuration fields of the previous lessons: a crash schedule (lesson
+   4) built by `faults.Crash`, which makes the given nodes crash
+   permanently at t=1; or Byzantine nodes run by the liar of lesson 8,
+   written for the messages of the three algorithms (see `main.go`).
+6. The `default` cases stop the campaign if a value has no case: a value
+   added to a parameter and forgotten in `Build` is found at the first run.
 
-- `experiment.Faultloads("failure", ...)` declares a parameter named
-  `failure` whose values are **faultloads**: the faults of a run, built with
-  package `diasim/pkg/faults`.
-- Each function receives the scenario `s` and `net`, the nodes of the run.
-  `s.Int("f")` is the number of faulty nodes, and `net.Last(k)` the last k
-  nodes.
-- `faults.Crash(nodes, 1)` crashes the given nodes permanently at t=1.
-- `faults.Byzantine(nodes, adv)` makes them Byzantine, controlled by the
-  adversary `adv`: here the liar of lesson 8, written for the messages of
-  the three algorithms (see `main.go`).
-
-### `Network`, `Algorithm`, `Faults`, `Sim`
-
-These fields say how each run is built:
-
-- `Network: experiment.Network{Size: "n"}` gives the nodes and the
-  topology: as many nodes as the value of the parameter `n`, in a full mesh
-  (the default topology).
-- `Algorithm: algorithm` and `Faults: failure` say where the algorithm and
-  the faults of each run come from: from the values of those two
-  parameters.
-- `Sim` holds the settings of the simulator: the delay model — a function
-  again, since a delay model has state — and the horizon. **A campaign must
-  have a horizon**: among thousands of runs, some may never end (lesson 7),
-  and `Run` refuses a campaign without one.
+The campaign calls `Build` once for every run, and each call builds new
+values — a new algorithm, a new adversary, a new delay model. This matters
+because the runs execute in parallel, on all the cores: two runs must
+never share a value with state.
 
 ### `Measures`
 
@@ -326,13 +326,16 @@ three liars.
 
 1. Add n = 13 to the parameter n (`experiment.Ints("n", 10, 13)`). Up to which
    f does Bracha hold now?
-2. Add a third failure, `"silent"`, with `adversary.Silent{}`. How do the
-   three algorithms behave, and how does it compare with `"crash"`?
-3. Remove the option `"bracha"`, and replace the full mesh with a ring
-   (`Network: experiment.Network{Size: "n", Topology: experiment.Ring}`).
-   Which measures change under crashes, and why? Why can Bracha not run on
-   a ring?
-4. Look at `runs.jsonl` for the scenario (reliable, crash, f=1). What is
+2. Add a third value to `failure`, `"silent"`, with `adversary.Silent{}`
+   as the adversary. How do the three algorithms behave, and how does it
+   compare with `"crash"`?
+3. Remove the value `"bracha"`, and replace the full mesh with a ring
+   (`topology.Ring(ids)` in `run`). Which measures change under crashes,
+   and why? Why can Bracha not run on a ring?
+4. Add a value `"isolate"` to `failure`, where the neighbours of N0 crash at
+   t=1: `faults.Crash(cfg.Topology.Neighbors("N0"), 1)`. On which topology
+   does it make a difference, and why?
+5. Look at `runs.jsonl` for the scenario (reliable, crash, f=1). What is
    `end_reason` for each run?
 
 Next: [12. Reading the results](12-reading-the-results.md) — how precise

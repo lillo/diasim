@@ -86,10 +86,10 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	faulty := faultyFollowers(ids, f)
 	switch failure {
 	case "crash_temporary": // f nodes crash at t=1 and recover at t=15
-		faults.CrashRecover(faulty, 1, 15).Apply(&cfg)
+		cfg.Failures = faults.CrashRecover(faulty, 1, 15)
 		return cfg // runs to completion
 	case "crash_permanent": // f nodes crash at t=1
-		faults.Crash(faulty, 1).Apply(&cfg)
+		cfg.Failures = faults.Crash(faulty, 1)
 	case "byz_active": // f Byzantine followers forge and flood a fake value
 		if f > 0 {
 			var forged any
@@ -176,7 +176,7 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 	faulty := faultyFollowers(ids, f)
 	switch failure {
 	case "crash_permanent": // f nodes crash at t=1
-		faults.Crash(faulty, 1).Apply(&cfg)
+		cfg.Failures = faults.Crash(faulty, 1)
 	case "byz_active": // f Byzantine followers forge and flood a message
 		if f > 0 {
 			var forged any

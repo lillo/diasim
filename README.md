@@ -91,7 +91,7 @@ pkg/adversary/     ready-made adversaries: Silent, Corrupting, Equivocating, For
 pkg/network/       channel models: Bernoulli loss
 
 pkg/experiment/    declarative experiment campaigns: parameters, scenarios, measures, replications, analyses
-pkg/faults/        declarative faultloads (crash, recovery, Byzantine, loss, ...)
+pkg/faults/        helpers that build crash schedules (core.Schedule)
 pkg/metrics/       standard measures on the outputs (validity, agreement, latency, first violation, ...)
 pkg/stats/         Wilson, Kaplan–Meier, quantiles, McNemar, Wilcoxon
 
@@ -462,12 +462,12 @@ sim := c.One(experiment.Scenario{"n": 31, "f": 10}, 37) // reopen one run, with 
 ```
 
 - **Build** is the simulation the student already wrote, now a function of the
-  scenario. To compare variants, the pieces can instead be parameters whose
-  values are named constructors: `experiment.Algorithms(...)`, `experiment.Faultloads(...)`
-  with `Network`, `Sim` and the helpers of package `faults`.
-- **Everything with state is a constructor** — algorithm, adversary, delay
-  model — never shared between runs, because runs execute in parallel. The
-  results do not depend on the number of workers.
+  scenario. To compare variants, make them parameters and read their values in
+  `Build`: a string parameter selects with a `switch`, a numeric one goes into
+  a field of the configuration.
+- **Build is called once per run**, so everything with state — algorithm,
+  adversary, delay model — is new for every run and never shared, since runs
+  execute in parallel. The results do not depend on the number of workers.
 - **Replications** vary `Replication` with the same `Seed`, so the same replica
   of two variants sees the same random choices: `Paired` analyses (McNemar,
   Wilcoxon) are valid. `experiment.Seeds(...)` reproduces campaigns run with

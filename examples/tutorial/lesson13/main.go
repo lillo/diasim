@@ -9,10 +9,10 @@ import (
 
 	"diasim/pkg/core"
 	"diasim/pkg/experiment"
-	"diasim/pkg/faults"
 	"diasim/pkg/metrics"
 	"diasim/pkg/network"
 	"diasim/pkg/outputs"
+	"diasim/pkg/topology"
 )
 
 // Msg carries the value, as in the previous lessons.
@@ -114,36 +114,15 @@ func (a *Flood) forward(n *core.Node, except core.NodeID) {
 // campaign compares two retransmission intervals: 11, longer than the
 // longest round trip (lesson 5), and 4, shorter.
 func campaign() experiment.Campaign {
-	failure := experiment.Faultloads("failure",
-		experiment.Option("loss", func(s experiment.Scenario, net faults.Net) faults.Faultload {
-			return faults.Lossy(network.Bernoulli{P: 0.1})
-		}),
-		experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
-			return faults.Failures(&core.FailureConfig{
-				NodeFailureRate:    0.25,
-				FirstFailureAfter:  1,
-				FailureDurationMin: 5,
-				FailureDurationMax: 20,
-			})
-		}),
-	)
 	return experiment.Campaign{
 		Name: "lesson13",
 		Seed: 1,
 		Parameters: []experiment.Parameter{
-			failure,
+			experiment.Strings("failure", "loss", "crash"),
 			experiment.Ints("n", 12),
 			experiment.Ints("retry", 4, 11),
 		},
-		Network: experiment.Network{Size: "n", Topology: experiment.Ring},
-		Algorithm: experiment.AlgorithmFunc(func(s experiment.Scenario) core.Algorithm {
-			return &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))}
-		}),
-		Faults: failure,
-		Sim: experiment.Sim{
-			Delay:   func() core.DelayModel { return &core.SeededDelay{Min: 1, Max: 5} },
-			MaxTime: 1000,
-		},
+		Build: run,
 		Measures: []experiment.Measure{
 			metrics.Validity("hello"),
 			metrics.Latency(1),
@@ -157,6 +136,33 @@ func campaign() experiment.Campaign {
 			experiment.Paired{Measure: "messages", Parameter: "retry", A: 4, B: 11},
 		},
 	}
+}
+
+// run is the run of a scenario: flooding with the interval of the
+// scenario, on a ring, under losses or random crashes.
+func run(s experiment.Scenario) core.SimConfig {
+	ids := core.IDs("N", s.Int("n"))
+	cfg := core.SimConfig{
+		Nodes:     ids,
+		Topology:  topology.Ring(ids),
+		Algorithm: &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))},
+		Delay:     &core.SeededDelay{Min: 1, Max: 5},
+		MaxTime:   1000,
+	}
+	switch fl := s.String("failure"); fl {
+	case "loss":
+		cfg.Loss = network.Bernoulli{P: 0.1}
+	case "crash":
+		cfg.Failures = &core.FailureConfig{
+			NodeFailureRate:    0.25,
+			FirstFailureAfter:  1,
+			FailureDurationMin: 5,
+			FailureDurationMax: 20,
+		}
+	default:
+		panic("unknown failure " + fl)
+	}
+	return cfg
 }
 
 // onTime: every correct node delivered by t=20.

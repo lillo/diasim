@@ -17,33 +17,47 @@ import (
 	"diasim/pkg/faults"
 	"diasim/pkg/metrics"
 	"diasim/pkg/outputs"
+	"diasim/pkg/topology"
 )
 
-// The three algorithms of the tutorial, in their reference version
-// (examples/broadcast). The initiator is N0, the value "hello"; Bracha is
-// configured for F = (n-1)/3.
-var algorithm = experiment.Algorithms("algorithm",
-	experiment.Option("naive", func(s experiment.Scenario) core.Algorithm {
-		return &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
-	}),
-	experiment.Option("reliable", func(s experiment.Scenario) core.Algorithm {
-		return &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
-	}),
-	experiment.Option("bracha", func(s experiment.Scenario) core.Algorithm {
-		return &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (s.Int("n") - 1) / 3}
-	}),
-)
+// run is the run of a scenario: the configuration of lesson 3, with the
+// values of the parameters read from the scenario. The initiator is N0, the
+// value "hello"; Bracha is configured for F = (n-1)/3. The faulty nodes are
+// the last f, never N0.
+func run(s experiment.Scenario) core.SimConfig {
+	ids := core.IDs("N", s.Int("n"))
+	cfg := core.SimConfig{
+		Nodes:    ids,
+		Topology: topology.FullMesh(ids),
+		Delay:    &core.SeededDelay{Min: 1, Max: 10},
+		MaxTime:  300,
+	}
 
-// The two failures: the last f nodes crash permanently at t=1, or they are
-// liars (they never include N0, the initiator).
-var failure = experiment.Faultloads("failure",
-	experiment.Option("crash", func(s experiment.Scenario, net faults.Net) faults.Faultload {
-		return faults.Crash(net.Last(s.Int("f")), 1)
-	}),
-	experiment.Option("liar", func(s experiment.Scenario, net faults.Net) faults.Faultload {
-		return faults.Byzantine(net.Last(s.Int("f")), adversary.Intercept(liar{Value: "evil"}))
-	}),
-)
+	switch a := s.String("algorithm"); a {
+	case "naive":
+		cfg.Algorithm = &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
+	case "reliable":
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
+	case "bracha":
+		cfg.Algorithm = &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (len(ids) - 1) / 3}
+	default:
+		panic("unknown algorithm " + a)
+	}
+
+	faulty := ids[len(ids)-s.Int("f"):]
+	switch fl := s.String("failure"); fl {
+	case "crash":
+		cfg.Failures = faults.Crash(faulty, 1)
+	case "liar":
+		cfg.Byzantine = &core.ByzantineConfig{
+			FixedByzantineNodes: faulty,
+			Adversary:           adversary.Intercept(liar{Value: "evil"}),
+		}
+	default:
+		panic("unknown failure " + fl)
+	}
+	return cfg
+}
 
 // liar is the liar of lesson 8, for the messages of the three algorithms:
 // every value its node sends becomes Value.
@@ -72,18 +86,12 @@ func campaign() experiment.Campaign {
 		Name: "lesson11",
 		Seed: 1,
 		Parameters: []experiment.Parameter{
-			algorithm,
-			failure,
+			experiment.Strings("algorithm", "naive", "reliable", "bracha"),
+			experiment.Strings("failure", "crash", "liar"),
 			experiment.Ints("n", 10),
 			experiment.Range("f", 0, 5),
 		},
-		Network:   experiment.Network{Size: "n"}, // a full mesh of n nodes
-		Algorithm: algorithm,
-		Faults:    failure,
-		Sim: experiment.Sim{
-			Delay:   func() core.DelayModel { return &core.SeededDelay{Min: 1, Max: 10} },
-			MaxTime: 300,
-		},
+		Build: run,
 		Measures: []experiment.Measure{
 			metrics.Validity("hello"),
 			metrics.AgreementOf(),

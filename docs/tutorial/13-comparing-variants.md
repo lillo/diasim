@@ -111,29 +111,44 @@ experiment.Campaign{
 	Name: "lesson13",
 	Seed: 1,
 	Parameters: []experiment.Parameter{
-		failure,
+		experiment.Strings("failure", "loss", "crash"),
 		experiment.Ints("n", 12),
 		experiment.Ints("retry", 4, 11),
 	},
-	Network: experiment.Network{Size: "n", Topology: experiment.Ring},
-	Algorithm: experiment.AlgorithmFunc(func(s experiment.Scenario) core.Algorithm {
-		return &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))}
-	}),
-	Faults: failure,
+	Build: run,
 	...
+}
+
+func run(s experiment.Scenario) core.SimConfig {
+	ids := core.IDs("N", s.Int("n"))
+	cfg := core.SimConfig{
+		Nodes:     ids,
+		Topology:  topology.Ring(ids),
+		Algorithm: &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))},
+		Delay:     &core.SeededDelay{Min: 1, Max: 5},
+		MaxTime:   1000,
+	}
+	switch fl := s.String("failure"); fl {
+	case "loss":
+		cfg.Loss = network.Bernoulli{P: 0.1}
+	case "crash":
+		cfg.Failures = &core.FailureConfig{NodeFailureRate: 0.25, ...}
+	default:
+		panic("unknown failure " + fl)
+	}
+	return cfg
 }
 ```
 
 What is new with respect to lesson 11:
 
-- The variant is a parameter with numbers as values, `retry`. The algorithm is
-  not chosen among options: it is always our `Flood`, built by a single
-  function, `experiment.AlgorithmFunc`, which reads the interval from the
-  scenario with `s.Int("retry")`.
-- `Topology: experiment.Ring` replaces the default full mesh.
-- The two failures are built with `faults.Lossy(network.Bernoulli{P: 0.1})`
-  and `faults.Failures(&core.FailureConfig{...})`, the random crashes of
-  lesson 4.
+- The variant is a parameter with numbers as values, `retry`, and its
+  value goes straight into a field of the algorithm:
+  `Retry: int64(s.Int("retry"))`. There is no `switch` on the algorithm:
+  it is always our `Flood`.
+- The topology is a ring, `topology.Ring(ids)`.
+- The two failures are a loss model (`cfg.Loss`, lesson 4) and random
+  crashes (`cfg.Failures` with a `core.FailureConfig`, lesson 4).
 
 `on_time` is a measure written for this campaign:
 

@@ -16,7 +16,7 @@ import (
 	"diasim/pkg/topology"
 )
 
-// scenario is the simulation a student would have written first: flooding
+// simulation is the simulation a student would have written first: flooding
 // on n nodes, the last f crash at t=1.
 func simulation(n, f int) core.SimConfig {
 	ids := core.IDs("N", n)
@@ -24,7 +24,7 @@ func simulation(n, f int) core.SimConfig {
 		Nodes: ids, Topology: topology.FullMesh(ids),
 		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 6},
-		Failures:  faults.Crash(faults.Net{IDs: ids}.Last(f), 1).Failures,
+		Failures:  faults.Crash(ids[n-f:], 1),
 		MaxTime:   500,
 	}
 }
@@ -204,24 +204,26 @@ func TestAnalyses(t *testing.T) {
 	}
 }
 
-// TestComposition: the pieces of a run, chosen by parameters.
-func TestComposition(t *testing.T) {
-	algorithm := experiment.Algorithms("algorithm",
-		experiment.Option("naive", func(p experiment.Scenario) core.Algorithm {
-			return &naiveflood.Algorithm{Initiator: "N0", Value: "v"}
-		}))
-	failure := experiment.Faultloads("failure",
-		experiment.Option("none", func(p experiment.Scenario, net faults.Net) faults.Faultload { return faults.None() }),
-		experiment.Option("crash", func(p experiment.Scenario, net faults.Net) faults.Faultload {
-			return faults.Crash(net.Last(p.Int("f")), 1)
-		}))
+// TestStringParameters: string parameters chosen in Build with a switch,
+// and the files a campaign writes.
+func TestStringParameters(t *testing.T) {
 	c := experiment.Campaign{
-		Name: "composed", Seed: 5,
-		Parameters:   []experiment.Parameter{algorithm, failure, experiment.Ints("n", 6), experiment.Ints("f", 2)},
-		Network:      experiment.Network{Size: "n", Topology: experiment.Ring},
-		Algorithm:    algorithm,
-		Faults:       failure,
-		Sim:          experiment.Sim{Delay: func() core.DelayModel { return &core.FixedDelay{Min: 1, Max: 1} }, MaxTime: 500},
+		Name: "switch", Seed: 5,
+		Parameters: []experiment.Parameter{experiment.Strings("failure", "none", "crash"), experiment.Ints("n", 6), experiment.Ints("f", 2)},
+		Build: func(s experiment.Scenario) core.SimConfig {
+			ids := core.IDs("N", s.Int("n"))
+			cfg := core.SimConfig{Nodes: ids, Topology: topology.Ring(ids),
+				Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
+				Delay:     &core.FixedDelay{Min: 1, Max: 1}, MaxTime: 500}
+			switch s.String("failure") {
+			case "none":
+			case "crash":
+				cfg.Failures = faults.Crash(ids[len(ids)-s.Int("f"):], 1)
+			default:
+				panic("unknown failure")
+			}
+			return cfg
+		},
 		Measures:     []experiment.Measure{everyone(), experiment.Messages()},
 		Replications: experiment.Replications{Min: 3},
 	}
@@ -230,8 +232,8 @@ func TestComposition(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	none := res.Cell(experiment.Scenario{"algorithm": "naive", "failure": "none", "n": 6, "f": 2})
-	crash := res.Cell(experiment.Scenario{"algorithm": "naive", "failure": "crash", "n": 6, "f": 2})
+	none := res.Cell(experiment.Scenario{"failure": "none", "n": 6, "f": 2})
+	crash := res.Cell(experiment.Scenario{"failure": "crash", "n": 6, "f": 2})
 	// Ring of 6: without faults 6 nodes forward once to 1 or 2 neighbours.
 	if none.Stats["everyone"].Prop.P != 1 || crash.Stats["everyone"].Prop.P != 1 {
 		t.Errorf("everyone: none %v, crash %v", none.Stats["everyone"].Prop.P, crash.Stats["everyone"].Prop.P)
@@ -246,8 +248,17 @@ func TestComposition(t *testing.T) {
 	}
 	var decl map[string]any
 	data, _ := os.ReadFile(filepath.Join(dir, "campaign.json"))
-	if json.Unmarshal(data, &decl) != nil || decl["name"] != "composed" || decl["runs"].(float64) != 6 {
+	if json.Unmarshal(data, &decl) != nil || decl["name"] != "switch" || decl["runs"].(float64) != 6 {
 		t.Errorf("campaign.json: %s", data)
+	}
+}
+
+// A campaign without Build is refused.
+func TestBuildRequired(t *testing.T) {
+	c := simple()
+	c.Build = nil
+	if _, err := c.Run(experiment.Options{}); err == nil || !strings.Contains(err.Error(), "Build") {
+		t.Errorf("err = %v, want a missing Build", err)
 	}
 }
 
