@@ -150,10 +150,10 @@ func main() {
 	fmt.Println("violations:", sim.Violations())
 
 	// N3 is down when the value arrives, and N2 crashes before
-	// retransmitting it: the counterexample of lesson 5.
+	// retransmitting it: the counterexample of lesson 5. Its trace is
+	// printed too.
 	fmt.Println()
 	cfg = config(ids, topology.Line(ids), 1)
-	cfg.LogOutput = io.Discard
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
 	cfg.Failures = core.Schedule{
 		{Node: "N3", At: 2, Until: 20},

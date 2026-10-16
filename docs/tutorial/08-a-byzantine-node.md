@@ -107,7 +107,8 @@ go run ./examples/tutorial/lesson08
 
 ### A Byzantine relay
 
-The first run is the line of six nodes, with unit delays, and N3 Byzantine:
+The first run is the line of six nodes, with unit delays, and N3 Byzantine.
+The program prints its trace, then what each node delivered:
 
 ```
 a Byzantine relay:
@@ -119,7 +120,7 @@ a Byzantine relay:
   N5  delivered [evil]
 ```
 
-In the trace:
+These are the lines of the trace that matter:
 
 ```
 t=0    WARN  NODE_BYZANTINE N3         node marked as Byzantine

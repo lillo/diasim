@@ -169,9 +169,9 @@ func fooled(sim *core.Simulator, ids []core.NodeID, value any) []core.NodeID {
 func main() {
 	ids := core.IDs("N", 6)
 
-	// A Byzantine relay: N3, on a line, forwards a value of its own.
+	// A Byzantine relay: N3, on a line, forwards a value of its own. Its
+	// trace is printed.
 	cfg := config(ids, topology.Line(ids), 1)
-	cfg.LogOutput = io.Discard
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1} // every message takes 1
 	cfg.Byzantine = &core.ByzantineConfig{
 		FixedByzantineNodes: []core.NodeID{"N3"},

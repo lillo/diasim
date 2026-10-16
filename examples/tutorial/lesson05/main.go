@@ -163,6 +163,44 @@ func main() {
 		}
 		fmt.Printf("%-4s: %3d runs out of 100 leave some node without the value, %4d messages per run\n", net.name, failed, sent/100)
 	}
+
+	// Crashes at random, with recovery, and losses: a quarter of the nodes
+	// crash once. The problem of lesson 6.
+	fmt.Println()
+	for _, net := range []struct {
+		name  string
+		build func([]core.NodeID) *topology.Graph
+	}{{"line", topology.Line}, {"ring", topology.Ring}, {"mesh", topology.FullMesh}} {
+		twice := 0
+		for seed := int64(1); seed <= 100; seed++ {
+			cfg := config(ids, net.build(ids), seed)
+			cfg.LogOutput = io.Discard
+			cfg.Loss = network.Bernoulli{P: 0.1}
+			cfg.Failures = &core.FailureConfig{
+				NodeFailureRate:    0.25,
+				FirstFailureAfter:  1,
+				FailureDurationMin: 5,
+				FailureDurationMax: 20,
+			}
+			sim := core.New(cfg)
+			sim.Run()
+			if len(deliveredTwice(sim, ids)) > 0 {
+				twice++
+			}
+		}
+		fmt.Printf("%-4s: %3d runs out of 100 with a node that delivers twice\n", net.name, twice)
+	}
+}
+
+// deliveredTwice returns the nodes that delivered more than once.
+func deliveredTwice(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
+	var out []core.NodeID
+	for _, id := range ids {
+		if len(outputs.Deliver.Values(sim, id)) > 1 {
+			out = append(out, id)
+		}
+	}
+	return out
 }
 
 // sends counts the messages sent in a run.

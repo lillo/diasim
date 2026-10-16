@@ -6,15 +6,17 @@ delivered, and delivers again; a node that crashes while waiting for an
 acknowledgement forgets the value and whom it was waiting for, and its
 neighbour may never get the value.
 
-These problems are quite common. Run the algorithm of lesson 5 on 100 seeds,
-with a quarter of the nodes crashing once and 10% of the messages lost, and
-count the runs with a node that delivers twice:
+These problems are quite common. The last part of the program of lesson 5
+runs its algorithm on 100 seeds, with a quarter of the nodes crashing once
+and 10% of the messages lost, and counts the runs with a node that delivers
+twice:
 
 ```
-line:   30 runs out of 100
-ring:   43 runs out of 100
-mesh:  100 runs out of 100
+line:  30 runs out of 100 with a node that delivers twice
+ring:  43 runs out of 100 with a node that delivers twice
+mesh: 100 runs out of 100 with a node that delivers twice
 ```
+
 Any node can deliver twice, not only the initiator. Here is how, step by
 step:
 
@@ -142,7 +144,8 @@ waiting.
 
 The second run is the scenario of lesson 5 where N3, N4 and N5 never got the
 value: N3 is down from t=2 to t=20, and N2 crashes at t=5 and recovers at
-t=6. Here is what happens to N2 and N3 (from the trace at level `INFO`):
+t=6. The program prints the trace of this run too; here are the lines about
+N2 and N3:
 
 ```
 t=2    INFO  OUTPUT         N2         deliver=hello

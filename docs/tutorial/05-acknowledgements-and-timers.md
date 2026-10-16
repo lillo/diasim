@@ -284,8 +284,19 @@ Our current solution leaves three problems open.
   with no recovery: N1 retransmits every 11 time units, and the run never
   ends. Do not try it without a bound: lesson 7 shows how to set one.
 
-The first two have the same cause: a crash erases the node's variables. We
-address them in lesson 6, and the third in lesson 7.
+The first problem is not a rare accident. The last part of `main` runs the
+algorithm on the same 100 seeds, with a quarter of the nodes crashing once,
+at random, and recovering, and with 10% of the messages lost. It counts the
+runs where some node delivers twice, with a helper `deliveredTwice`:
+
+```
+line:  30 runs out of 100 with a node that delivers twice
+ring:  43 runs out of 100 with a node that delivers twice
+mesh: 100 runs out of 100 with a node that delivers twice
+```
+
+The first two problems have the same cause: a crash erases the node's
+variables. We address them in lesson 6, and the third in lesson 7.
 
 ## Exercises
 
