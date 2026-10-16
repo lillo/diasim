@@ -83,7 +83,7 @@ go run ./examples/tutorial/lesson02
 ```
 
 ```
-t=0    INFO  RUN            SIMULATOR  seed=1 mode=sequential nodes=6 delay=SeededDelay{1,5}
+t=0    INFO  RUN            SIMULATOR  seed=1 nodes=6 delay=SeededDelay{1,5}
 t=0    INFO  SIM_START      SIMULATOR  nodes=6
 t=0    INFO  NODE_START     N0         node initialised
 t=0    INFO  OUTPUT         N0         deliver=hello
