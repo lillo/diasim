@@ -1,2 +1,6 @@
 # Results of campaigns and benchmarks: regenerated, not stored.
 /results/
+
+# Python: the virtual environment of the tutorial, caches.
+.venv/
+__pycache__/

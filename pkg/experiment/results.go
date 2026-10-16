@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
-	"sort"
 	"strings"
 
 	"diasim/pkg/stats"
@@ -33,20 +32,11 @@ type Cell struct {
 	Stats    map[string]Stat // the aggregate of each measure, by name
 }
 
-// Finding is the result of an analysis on a group of scenarios.
-type Finding struct {
-	Analysis string             // the analysis: "threshold success at 0.50", "coverage safe", ...
-	Group    string             // the parameters that identify the group: "algorithm=bracha n=31"
-	Text     string             // the finding, readable
-	Values   map[string]float64 // the numbers of the finding: "fstar", "theory", "gap", "coverage", "lo", "hi", "p", "pairs"
-}
-
 // Results are the runs and aggregates of a campaign.
 type Results struct {
 	Campaign *Campaign   // the declaration
 	Runs     []RunRecord // every run, by scenario (in design order) and replica
 	Cells    []Cell      // every scenario, in design order
-	Findings []Finding   // the findings of the analyses, in declaration order
 }
 
 func newResults(c *Campaign, pts []Scenario, runs []RunRecord) *Results {
@@ -62,9 +52,6 @@ func newResults(c *Campaign, pts []Scenario, runs []RunRecord) *Results {
 			cell.Stats[m.Name] = aggregate(m, byPoint[i], conf)
 		}
 		res.Cells = append(res.Cells, cell)
-	}
-	for _, a := range c.Analyses {
-		res.Findings = append(res.Findings, a.analyze(res)...)
 	}
 	return res
 }
@@ -213,8 +200,8 @@ func (res *Results) WriteSummaryCSV(w io.Writer) error {
 	return nil
 }
 
-// WriteSummary writes a readable summary: a table of the scenarios and the
-// findings of the analyses.
+// WriteSummary writes a readable summary: a table of the scenarios, one
+// column per measure.
 func (res *Results) WriteSummary(w io.Writer) error {
 	c := res.Campaign
 	fmt.Fprintf(w, "# %s\n\n%d scenarios, %d runs, confidence %.0f%%\n\n", c.Name, len(res.Cells), len(res.Runs), 100*c.Replications.confidence())
@@ -233,12 +220,6 @@ func (res *Results) WriteSummary(w io.Writer) error {
 			row = append(row, cell.Stats[m.Name].short())
 		}
 		fmt.Fprintf(w, "| %s |\n", strings.Join(row, " | "))
-	}
-	if len(res.Findings) > 0 {
-		fmt.Fprintf(w, "\n## Analyses\n\n")
-		for _, f := range res.Findings {
-			fmt.Fprintf(w, "- **%s** %s: %s\n", f.Analysis, f.Group, f.Text)
-		}
 	}
 	return nil
 }
@@ -280,7 +261,6 @@ func (res *Results) WriteCampaign(w io.Writer) error {
 		Parameters   []parameter  `json:"parameters"`
 		Measures     []measure    `json:"measures"`
 		Replications Replications `json:"replications"`
-		Analyses     []string     `json:"analyses"`
 		Scenarios    int          `json:"scenarios"`
 		Runs         int          `json:"runs"`
 		Commit       string       `json:"commit,omitempty"`
@@ -291,9 +271,6 @@ func (res *Results) WriteCampaign(w io.Writer) error {
 	}
 	for _, m := range c.Measures {
 		out.Measures = append(out.Measures, measure{m.Name, m.Kind.String()})
-	}
-	for _, a := range c.Analyses {
-		out.Analyses = append(out.Analyses, a.describe())
 	}
 	if info, ok := debug.ReadBuildInfo(); ok {
 		out.GoVersion = info.GoVersion
@@ -306,246 +283,4 @@ func (res *Results) WriteCampaign(w io.Writer) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	return enc.Encode(out)
-}
-
-// ── Analyses ─────────────────────────────────────────────────────────────────
-
-// Analysis is an analysis across the scenarios: Threshold,
-// Coverage or Paired.
-type Analysis interface {
-	analyze(res *Results) []Finding
-	describe() string
-}
-
-// groups splits the cells by every parameter except the given ones, in design
-// order.
-func (res *Results) groups(except ...string) (keys []string, groups map[string][]*Cell) {
-	skip := map[string]bool{}
-	for _, e := range except {
-		skip[e] = true
-	}
-	var order []string
-	for _, n := range res.Campaign.parameterNames() {
-		if !skip[n] {
-			order = append(order, n)
-		}
-	}
-	groups = map[string][]*Cell{}
-	for i := range res.Cells {
-		k := res.Cells[i].Scenario.format(order)
-		if _, ok := groups[k]; !ok {
-			keys = append(keys, k)
-		}
-		groups[k] = append(groups[k], &res.Cells[i])
-	}
-	return keys, groups
-}
-
-// Threshold finds the operational threshold f* of a parameter (Over): the
-// largest value up to which a proportion holds with confidence — its Wilson
-// lower bound is at least Level (default 0.95) at that value and at every
-// lower one — and, with Theory, the gap f* - f_th from the theoretical
-// threshold (a negative Theory means none for that group).
-//
-// The level says what f* means. At 0.95, "the property holds reliably": a
-// single failure in a hundred runs, for instance a slow run cut by the
-// horizon, lowers f*. At 0.5, "the property still holds in most runs": the
-// point where it collapses, which is what a theoretical threshold predicts.
-// A campaign may declare both.
-type Threshold struct {
-	Measure string               // a Proportion measure
-	Over    string               // an integer parameter, usually the number of faulty nodes
-	Level   float64              // the lower bound required (default 0.95)
-	Theory  func(p Scenario) int // the theoretical threshold of a group (optional; negative: none)
-}
-
-func (t Threshold) describe() string {
-	return fmt.Sprintf("threshold of %s over %s at %.2f", t.Measure, t.Over, t.level())
-}
-
-func (t Threshold) level() float64 {
-	if t.Level == 0 {
-		return 0.95
-	}
-	return t.Level
-}
-
-func (t Threshold) analyze(res *Results) []Finding {
-	keys, groups := res.groups(t.Over)
-	var out []Finding
-	for _, k := range keys {
-		cells := groups[k]
-		sort.SliceStable(cells, func(i, j int) bool { return cells[i].Scenario.Int(t.Over) < cells[j].Scenario.Int(t.Over) })
-		// Values where the measure does not apply (validity when the
-		// broadcaster is the faulty one) say nothing either way: skipped.
-		// Without any observation under faults there is no threshold.
-		faulty := false
-		for _, c := range cells {
-			if c.Scenario.Int(t.Over) > 0 && c.Stats[t.Measure].N > 0 {
-				faulty = true
-			}
-		}
-		if !faulty {
-			continue
-		}
-		fstar, found := 0, false
-		for _, c := range cells {
-			st := c.Stats[t.Measure]
-			if st.N == 0 {
-				continue
-			}
-			if st.Prop.Lo < t.level() {
-				break
-			}
-			fstar, found = c.Scenario.Int(t.Over), true
-		}
-		f := Finding{Analysis: fmt.Sprintf("threshold %s at %.2f", t.Measure, t.level()), Group: k, Values: map[string]float64{}}
-		if !found {
-			first := cells[0]
-			for _, c := range cells {
-				if c.Stats[t.Measure].N > 0 {
-					first = c
-					break
-				}
-			}
-			st := first.Stats[t.Measure]
-			f.Text = fmt.Sprintf("%s* undefined: at %s=%d the lower bound of %s is %.3f < %.2f (%d/%d runs)",
-				t.Over, t.Over, first.Scenario.Int(t.Over), t.Measure, st.Prop.Lo, t.level(), st.Prop.Successes, st.N)
-			f.Values["fstar"] = -1
-		} else {
-			f.Text = fmt.Sprintf("%s* = %d", t.Over, fstar)
-			f.Values["fstar"] = float64(fstar)
-		}
-		if t.Theory != nil && t.Theory(cells[0].Scenario) >= 0 {
-			th := t.Theory(cells[0].Scenario)
-			f.Values["theory"] = float64(th)
-			if found {
-				f.Values["gap"] = float64(fstar - th)
-				f.Text += fmt.Sprintf(", theory %d, gap %+d", th, fstar-th)
-			} else {
-				f.Text += fmt.Sprintf(", theory %d", th)
-			}
-		}
-		out = append(out, f)
-	}
-	return out
-}
-
-// Coverage is the fault coverage: the probability that a run with faults
-// (Over > 0) still satisfies the measure, pooling every value above 0.
-type Coverage struct {
-	Measure string // a Proportion measure
-	Over    string // an integer parameter; its values above 0 are the faulty ones
-}
-
-func (c Coverage) describe() string {
-	return fmt.Sprintf("coverage of %s over %s > 0", c.Measure, c.Over)
-}
-
-func (c Coverage) analyze(res *Results) []Finding {
-	keys, groups := res.groups(c.Over)
-	conf := res.Campaign.Replications.confidence()
-	var out []Finding
-	for _, k := range keys {
-		s, n := 0, 0
-		for _, cell := range groups[k] {
-			if cell.Scenario.Int(c.Over) > 0 {
-				st := cell.Stats[c.Measure]
-				s += st.Prop.Successes
-				n += st.Prop.N
-			}
-		}
-		if n == 0 {
-			continue // the measure does not apply to the runs with faults
-		}
-		w := stats.Wilson(s, n, conf)
-		out = append(out, Finding{Analysis: "coverage " + c.Measure, Group: k,
-			Text:   fmt.Sprintf("%.3f [%.3f, %.3f] (%d/%d runs with faults)", w.P, w.Lo, w.Hi, s, n),
-			Values: map[string]float64{"coverage": w.P, "lo": w.Lo, "hi": w.Hi}})
-	}
-	return out
-}
-
-// Paired compares two values A and B of a parameter on the same replicas: the
-// replica r of A and of B see the same random choices. Proportions: McNemar
-// on the discordant pairs; values and counts: Wilcoxon signed-rank on A-B.
-type Paired struct {
-	Measure   string // the measure compared
-	Parameter string // the parameter whose values are compared
-	A, B      any    // the two values
-}
-
-func (pc Paired) describe() string {
-	return fmt.Sprintf("paired %v vs %v on %s", pc.A, pc.B, pc.Measure)
-}
-
-func (pc Paired) analyze(res *Results) []Finding {
-	byPoint := map[string]map[int]RunRecord{}
-	order := res.Campaign.parameterNames()
-	for _, r := range res.Runs {
-		k := r.Scenario.format(order)
-		if byPoint[k] == nil {
-			byPoint[k] = map[int]RunRecord{}
-		}
-		byPoint[k][r.Replica] = r
-	}
-	keys, groups := res.groups(pc.Parameter)
-	var kind Kind
-	for _, m := range res.Campaign.Measures {
-		if m.Name == pc.Measure {
-			kind = m.Kind
-		}
-	}
-	var out []Finding
-	for _, k := range keys {
-		var pa, pb Scenario
-		for _, c := range groups[k] {
-			switch c.Scenario[pc.Parameter] {
-			case pc.A:
-				pa = c.Scenario
-			case pc.B:
-				pb = c.Scenario
-			}
-		}
-		if pa == nil || pb == nil {
-			continue
-		}
-		ra, rb := byPoint[pa.format(order)], byPoint[pb.format(order)]
-		f := Finding{Analysis: fmt.Sprintf("paired %v vs %v %s", pc.A, pc.B, pc.Measure), Group: k, Values: map[string]float64{}}
-		var diffs []float64
-		onlyA, onlyB, pairs, aBetter, bBetter := 0, 0, 0, 0, 0
-		for rep, a := range ra {
-			b, ok := rb[rep]
-			if !ok || a.Obs[pc.Measure].Missing || b.Obs[pc.Measure].Missing {
-				continue
-			}
-			pairs++
-			x, y := a.Obs[pc.Measure].Value, b.Obs[pc.Measure].Value
-			diffs = append(diffs, x-y)
-			if x > y {
-				aBetter++
-			} else if y > x {
-				bBetter++
-			}
-			if kind == Proportion {
-				if x == 1 && y == 0 {
-					onlyA++
-				} else if x == 0 && y == 1 {
-					onlyB++
-				}
-			}
-		}
-		if kind == Proportion {
-			p := stats.McNemar(onlyA, onlyB)
-			f.Text = fmt.Sprintf("%d pairs: only %v holds in %d, only %v in %d; McNemar p = %.4g", pairs, pc.A, onlyA, pc.B, onlyB, p)
-			f.Values["p"] = p
-		} else {
-			v, p := stats.Wilcoxon(diffs)
-			f.Text = fmt.Sprintf("%d pairs: %v higher in %d, %v higher in %d; Wilcoxon V = %g, p = %.4g", pairs, pc.A, aBetter, pc.B, bBetter, v, p)
-			f.Values["p"] = p
-		}
-		f.Values["pairs"] = float64(pairs)
-		out = append(out, f)
-	}
-	return out
 }

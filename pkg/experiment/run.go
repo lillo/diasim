@@ -1,8 +1,6 @@
 package experiment
 
 import (
-	"bufio"
-	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -202,65 +200,4 @@ func (c *Campaign) needMore(runs []RunRecord, i int) bool {
 		}
 	}
 	return false
-}
-
-// Reanalyze recomputes the aggregates and the analyses of a campaign from
-// the runs it wrote to dir (runs.jsonl), without running them again, and
-// rewrites summary.csv and summary.md. c must be the declaration that ran
-// the campaign — the same parameters and measures — but its analyses may
-// differ: this is how an analysis is added or changed after the fact.
-// runs.jsonl and campaign.json are left as they are.
-func (c *Campaign) Reanalyze(dir string) (*Results, error) {
-	f, err := os.Open(dir + "/runs.jsonl")
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-	pts := c.scenarios()
-	order := c.parameterNames()
-	index := map[string]int{}
-	for i, p := range pts {
-		index[p.format(order)] = i
-	}
-	var runs []RunRecord
-	sc := bufio.NewScanner(f)
-	sc.Buffer(make([]byte, 1<<20), 1<<26)
-	for line := 1; sc.Scan(); line++ {
-		var r RunRecord
-		if err := json.Unmarshal(sc.Bytes(), &r); err != nil {
-			return nil, fmt.Errorf("%s/runs.jsonl:%d: %v", dir, line, err)
-		}
-		i, ok := index[r.Scenario.format(order)]
-		if !ok {
-			return nil, fmt.Errorf("%s/runs.jsonl:%d: scenario %v is not in the design of campaign %s", dir, line, r.Scenario, c.Name)
-		}
-		for _, m := range c.Measures {
-			if _, ok := r.Obs[m.Name]; !ok {
-				return nil, fmt.Errorf("%s/runs.jsonl:%d: no measure %q: not the runs of this campaign", dir, line, m.Name)
-			}
-		}
-		r.Scenario, r.index = pts[i], i // the values with their declared types
-		runs = append(runs, r)
-	}
-	if err := sc.Err(); err != nil {
-		return nil, err
-	}
-	res := newResults(c, pts, runs)
-	for name, write := range map[string]func(io.Writer) error{
-		"summary.csv": res.WriteSummaryCSV,
-		"summary.md":  res.WriteSummary,
-	} {
-		out, err := os.Create(dir + "/" + name)
-		if err != nil {
-			return res, err
-		}
-		err = write(out)
-		if cerr := out.Close(); err == nil {
-			err = cerr
-		}
-		if err != nil {
-			return res, err
-		}
-	}
-	return res, nil
 }

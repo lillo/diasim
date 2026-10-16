@@ -13,15 +13,6 @@ func TestComparison(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	finding := func(analysis, group string) map[string]float64 {
-		for _, f := range res.Findings {
-			if f.Analysis == analysis && f.Group == group {
-				return f.Values
-			}
-		}
-		t.Fatalf("no finding %s for %s", analysis, group)
-		return nil
-	}
 	cell := func(failure string, retry int) experiment.Stat {
 		return res.Cell(experiment.Scenario{"failure": failure, "n": 12, "retry": retry}).Stats["on_time"]
 	}
@@ -31,13 +22,39 @@ func TestComparison(t *testing.T) {
 	if a.Lo > b.Hi {
 		t.Errorf("on_time under crashes: [%v, %v] and [%v, %v] do not overlap", a.Lo, a.Hi, b.Lo, b.Hi)
 	}
-	// ...the paired test can.
-	if p := finding("paired 4 vs 11 on_time", "failure=crash n=12")["p"]; p >= 0.01 {
-		t.Errorf("paired on_time under crashes: p = %v, want < 0.01", p)
+	// ...the pairs can: 15 pairs where only retry=4 is on time, 1 where only
+	// retry=11 is. And retry=4 sends more messages in every pair.
+	type pair struct{ onTime, messages [2]float64 }
+	pairs := map[string]map[int]*pair{"loss": {}, "crash": {}}
+	for _, r := range res.Runs {
+		p := pairs[r.Scenario.String("failure")][r.Replica]
+		if p == nil {
+			p = &pair{}
+			pairs[r.Scenario.String("failure")][r.Replica] = p
+		}
+		i := 0
+		if r.Scenario.Int("retry") == 11 {
+			i = 1
+		}
+		p.onTime[i], p.messages[i] = r.Obs["on_time"].Value, r.Obs["messages"].Value
 	}
-	for _, failure := range []string{"loss", "crash"} {
-		if p := finding("paired 4 vs 11 messages", "failure="+failure+" n=12")["p"]; p >= 0.01 {
-			t.Errorf("paired messages under %s: p = %v", failure, p)
+	only4, only11 := 0, 0
+	for _, p := range pairs["crash"] {
+		if p.onTime[0] == 1 && p.onTime[1] == 0 {
+			only4++
+		}
+		if p.onTime[0] == 0 && p.onTime[1] == 1 {
+			only11++
+		}
+	}
+	if only4 != 15 || only11 != 1 {
+		t.Errorf("on_time under crashes: only retry=4 in %d pairs, only retry=11 in %d; want 15 and 1", only4, only11)
+	}
+	for failure, ps := range pairs {
+		for r, p := range ps {
+			if p.messages[0] <= p.messages[1] {
+				t.Errorf("%s, replica %d: retry=4 sent %v messages, retry=11 %v", failure, r, p.messages[0], p.messages[1])
+			}
 		}
 	}
 }

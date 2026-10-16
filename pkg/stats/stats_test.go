@@ -79,23 +79,3 @@ func TestKaplanMeier(t *testing.T) {
 		t.Errorf("median with only censored observations")
 	}
 }
-
-func TestMcNemar(t *testing.T) {
-	near(t, "exact b=10 c=2", McNemar(10, 2), 158.0/4096, 1e-9)
-	near(t, "chi2 b=25 c=10", McNemar(25, 10), 0.017961, 1e-5)
-	near(t, "no discordant pairs", McNemar(0, 0), 1, 0)
-}
-
-// Reference: Hollander & Wolfe (1973), p. 29; R: wilcox.test(x, y, paired =
-// TRUE) gives V = 40, p-value = 0.03906.
-func TestWilcoxon(t *testing.T) {
-	x := []float64{1.83, 0.50, 1.62, 2.48, 1.68, 1.88, 1.55, 3.06, 1.30}
-	y := []float64{0.878, 0.647, 0.598, 2.05, 1.06, 1.29, 1.06, 3.14, 1.29}
-	d := make([]float64, len(x))
-	for i := range x {
-		d[i] = x[i] - y[i]
-	}
-	v, p := Wilcoxon(d)
-	near(t, "V", v, 40, 0)
-	near(t, "p", p, 0.03906, 1e-5)
-}

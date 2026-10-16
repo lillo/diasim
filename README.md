@@ -90,10 +90,10 @@ pkg/adversary/     ready-made adversaries: Silent, Corrupting, Equivocating, For
 
 pkg/network/       channel models: Bernoulli loss
 
-pkg/experiment/    declarative experiment campaigns: parameters, scenarios, measures, replications, analyses
+pkg/experiment/    declarative experiment campaigns: parameters, scenarios, measures, replications
 pkg/faults/        helpers that build crash schedules (core.Schedule)
 pkg/metrics/       standard measures on the outputs (validity, agreement, latency, first violation, ...)
-pkg/stats/         Wilson, Kaplan–Meier, quantiles, McNemar, Wilcoxon
+pkg/stats/         the statistics of a running campaign: Wilson, Kaplan–Meier, quantiles
 
 pkg/trace/         JSON Lines traces, a view grouped by step, filters
 
@@ -109,6 +109,8 @@ docs/tutorial/     the tutorial: from a first algorithm to experiment campaigns
 
 internal/campaigns/ the reference campaigns, with their regression test
 
+pydiasim/          Python package to analyse the results of a campaign with pandas
+
 cmd/               runnable programs
   example/         guided demos of flooding under various failures
   benchmark/       scalability benchmark: sequential vs parallel engine
@@ -120,6 +122,9 @@ cmd/               runnable programs
 ## Requirements & quick start
 
 - **Go 1.22** or newer. No external dependencies (standard library only).
+- To analyse campaigns (and for lessons 13–15 of the tutorial): **Python
+  3.10** or newer, with `pip install -e ./pydiasim` (it installs pandas,
+  scipy and statsmodels).
 
 ```bash
 # clone
@@ -429,11 +434,12 @@ replayed.
 
 A student develops an algorithm with a single simulation — `core.New`, `Run`,
 the trace — and, once it works, builds a campaign on top of it with package
-`experiment`. The campaign is *declared*: what varies (the parameters), what is
-measured, what is analysed. A scenario is a choice of one value for every
-parameter; the runner builds the simulator of every run, runs every scenario
-with independent replications on all cores, aggregates each measure with the
-right statistic and writes the results.
+`experiment`. The campaign is *declared*: what varies (the parameters) and what
+is measured. A scenario is a choice of one value for every parameter; the
+runner builds the simulator of every run, runs every scenario with independent
+replications on all cores, summarises each measure with the right statistic
+and writes every run to disk. The analysis is then done on the runs, in
+Python, with `pydiasim`.
 
 ```go
 c := experiment.Campaign{
@@ -449,11 +455,6 @@ c := experiment.Campaign{
         experiment.Messages(),                       // count -> mean with interval
     },
     Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
-    Analyses: []experiment.Analysis{
-        experiment.Threshold{Measure: "agreement", Over: "f",
-            Theory: func(s experiment.Scenario) int { return (s.Int("n") - 1) / 3 }}, // f* and the gap
-        experiment.Coverage{Measure: "agreement", Over: "f"},
-    },
 }
 res, _ := c.Run(experiment.Options{Out: "results/my-broadcast"})
 res.Print(os.Stdout)
@@ -469,15 +470,31 @@ sim := c.One(experiment.Scenario{"n": 31, "f": 10}, 37) // reopen one run, with 
   adversary, delay model — is new for every run and never shared, since runs
   execute in parallel. The results do not depend on the number of workers.
 - **Replications** vary `Replication` with the same `Seed`, so the same replica
-  of two variants sees the same random choices: `Paired` analyses (McNemar,
-  Wilcoxon) are valid. `experiment.Seeds(...)` reproduces campaigns run with
+  of two variants sees the same random choices, and the variants can be
+  compared run by run. `experiment.Seeds(...)` reproduces campaigns run with
   explicit seeds.
 - **Results**: `runs.jsonl` (one record per run), `summary.csv`, `summary.md`,
   `campaign.json` (the declaration and the code version).
 
 The reference campaigns of DIASIM are declared this way (`internal/campaigns`,
-see below). A finished campaign can be analysed again from its `runs.jsonl`,
-without running it: `Campaign.Reanalyze` (`-reanalyze DIR` in the commands).
+see below).
+
+**Analysis.** `pydiasim` reads `runs.jsonl` and `campaign.json` into a pandas
+DataFrame, one row per run, and has helpers for the common analyses; the
+statistics come from statsmodels and scipy:
+
+```python
+import pydiasim as ds
+
+runs = ds.load("results/my-broadcast")
+ds.threshold(runs, "agreement", over="f", level=0.5)   # f*, from the Wilson intervals
+ds.coverage(runs, "agreement", over="f")              # the runs with faults, pooled
+ds.compare(runs, "agreement", "algorithm", "a", "b")  # paired: McNemar or Wilcoxon
+```
+
+Anything else is pandas on the same DataFrame; the analysis reads only the
+files of the campaign, so it can change without running anything again. See
+`pydiasim/README.md`.
 
 ## Algorithms included
 
@@ -507,7 +524,7 @@ and `campaign.json` into `results/`.
 ```bash
 go run ./cmd/broadcast             # quick campaign -> results/broadcast-quick/
 go run ./cmd/election -full        # full campaign  -> results/election/
-go run ./cmd/election -full -reanalyze results/election   # recompute the summary
+python pydiasim/examples/election.py results/election   # thresholds, coverage, paired comparison
 go run ./cmd/benchmark             # sequential vs parallel engine -> results/benchmark.csv
 ```
 
@@ -522,7 +539,8 @@ What the measures mean:
   election for Bully, the replication of the client's values for Raft. It is
   a liveness measure: safety is `safe` (the committed logs of the correct
   nodes are consistent), to be read with it;
-- **thresholds**: f* at 0.5 is where a property collapses, comparable with
+- **analysis** (`pydiasim/examples/broadcast.py`, `election.py`): f* at
+  0.5 is where a property collapses, comparable with
   the theoretical threshold ((n−1)/2 for Raft under crashes, (n−1)/3 for
   Bracha); f* at 0.95 is up to where it holds reliably within the horizon.
   Coverage pools the runs with faults; the paired comparison sets Raft with
@@ -559,7 +577,9 @@ go test ./...
   coalition reaches a third of the nodes).
 - `pkg/stats`, `pkg/experiment`, `pkg/metrics` — statistics against published
   reference values; the campaign runner (design, determinism across workers,
-  sequential stopping, analyses, reanalysis, reopening a run); the measures.
+  sequential stopping, reopening a run); the measures.
+- `pydiasim/tests` (`pytest`) — loading the runs, the analyses, and the same
+  intervals as the Go campaign on the runs of lesson 15.
 - `internal/campaigns` — **regression on the reference scenarios**: 252 runs
   of the two campaigns, compared by trace fingerprint (`go test
   ./internal/campaigns`; regenerate with `-update` only for intended changes).

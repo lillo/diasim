@@ -6,30 +6,36 @@ import (
 	"diasim/pkg/experiment"
 )
 
-// The thresholds the lesson reads.
-func TestThresholds(t *testing.T) {
+// The lower ends the lesson reads: where each row drops below 0.5.
+func TestLowerEnds(t *testing.T) {
 	c := campaign()
 	res, err := c.Run(experiment.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := map[string]float64{
-		"algorithm=naive failure=crash n=10":    5,
-		"algorithm=naive failure=liar n=10":     1,
-		"algorithm=reliable failure=crash n=10": 5,
-		"algorithm=reliable failure=liar n=10":  1,
-		"algorithm=bracha failure=crash n=10":   3,
-		"algorithm=bracha failure=liar n=10":    3,
-	}
-	if len(res.Findings) != len(want) {
-		t.Fatalf("%d findings, want %d", len(res.Findings), len(want))
-	}
-	for _, f := range res.Findings {
-		if f.Values["fstar"] != want[f.Group] {
-			t.Errorf("%s: f* = %v, want %v", f.Group, f.Values["fstar"], want[f.Group])
+	// fstar is the largest f up to which the lower end of validity is at
+	// least 0.5, as thresholds.py computes it.
+	fstar := func(algorithm, failure string) int {
+		last := -1
+		for f := 0; f <= 5; f++ {
+			s := experiment.Scenario{"algorithm": algorithm, "failure": failure, "n": 10, "f": f}
+			if res.Cell(s).Stats["validity"].Prop.Lo < 0.5 {
+				break
+			}
+			last = f
 		}
-		if _, ok := f.Values["theory"]; ok && f.Values["gap"] != 0 {
-			t.Errorf("%s: gap %v, want 0", f.Group, f.Values["gap"])
+		return last
+	}
+	for _, tc := range []struct {
+		algorithm, failure string
+		want               int
+	}{
+		{"naive", "crash", 5}, {"naive", "liar", 1},
+		{"reliable", "crash", 5}, {"reliable", "liar", 1},
+		{"bracha", "crash", 3}, {"bracha", "liar", 3},
+	} {
+		if got := fstar(tc.algorithm, tc.failure); got != tc.want {
+			t.Errorf("%s, %s: f* = %d, want %d", tc.algorithm, tc.failure, got, tc.want)
 		}
 	}
 }

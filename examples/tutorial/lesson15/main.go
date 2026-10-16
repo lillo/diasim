@@ -1,6 +1,6 @@
 // Lesson 15 of the tutorial (docs/tutorial/15-comparing-variants.md): the
-// reliable flooding of lesson 6 with two retransmission intervals, compared
-// on the same runs.
+// reliable flooding of lesson 6 with two retransmission intervals, run on
+// the same random choices. The paired comparison is in compare.py.
 package main
 
 import (
@@ -130,11 +130,6 @@ func campaign() experiment.Campaign {
 			experiment.Messages(),
 		},
 		Replications: experiment.Replications{Min: 200},
-		Analyses: []experiment.Analysis{
-			experiment.Paired{Measure: "on_time", Parameter: "retry", A: 4, B: 11},
-			experiment.Paired{Measure: "latency_100", Parameter: "retry", A: 4, B: 11},
-			experiment.Paired{Measure: "messages", Parameter: "retry", A: 4, B: 11},
-		},
 	}
 }
 

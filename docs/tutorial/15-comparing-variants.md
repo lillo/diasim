@@ -221,61 +221,79 @@ The two separate rows of the table could not show the difference, because
 each mixes two sources of variation: the luck of each run, and the effect
 of the variant. The pairs remove the first.
 
-## The paired comparison in DIASIM
+## The paired comparison in pydiasim
 
-DIASIM computes this for you, as an analysis (lesson 13). The campaign
-declares one for each measure to compare:
+The program writes its runs to `results/lesson15`, and the comparison is
+computed from them with pydiasim, as the thresholds of lesson 13.
+`compare.py` compares the two variants on three measures:
 
-```go
-Analyses: []experiment.Analysis{
-	experiment.Paired{Measure: "on_time", Parameter: "retry", A: 4, B: 11},
-	experiment.Paired{Measure: "latency_100", Parameter: "retry", A: 4, B: 11},
-	experiment.Paired{Measure: "messages", Parameter: "retry", A: 4, B: 11},
-},
+```python
+import pydiasim as ds
+
+runs = ds.load("results/lesson15")
+for measure in ["on_time", "latency_100", "messages"]:
+    print(f"## {measure}, retry=4 (a) against retry=11 (b)")
+    print(ds.compare(runs, measure, "retry", 4, 11).to_string(), "\n")
 ```
 
-`experiment.Paired` compares two values, `A` and `B`, of a parameter. It
-pairs replication r of A with replication r of B, for every r, and does so
-separately for each value of the other parameters: here, once under losses
-and once under crashes. `res.Print` shows its findings after the table:
+`ds.compare(runs, measure, "retry", 4, 11)` compares two values of the
+parameter `retry`, 4 (called `a`) and 11 (called `b`). It pairs replication
+r of `a` with replication r of `b`, for every r, and does so separately for
+each value of the other parameters: here, once under losses and once under
+crashes. For a yes/no measure it applies McNemar's test.
+
+```bash
+go run ./examples/tutorial/lesson15
+python examples/tutorial/lesson15/compare.py
+```
 
 ```
-- **paired 4 vs 11 on_time** failure=crash n=12: 200 pairs: only 4 holds in 15, only 11 in 1; McNemar p = 0.0005188
+## on_time, retry=4 (a) against retry=11 (b)
+            pairs  only_a  only_b             p
+failure n                                      
+loss    12    200      55       0  5.551115e-17
+crash   12    200      15       1  5.187988e-04 
 ```
 
-These are the numbers we found above: 15 pairs where only `retry=4` met the
-deadline, 1 where only `retry=11` did, and the p-value.
+The row `crash` has the numbers we found above: 15 pairs where only
+`retry=4` met the deadline, 1 where only `retry=11` did, and the p-value,
+0.0005 (`5.187988e-04` is 5.19 × 10⁻⁴). With losses the difference is even
+clearer: 55 to 0.
 
 ### Comparing numbers
 
 For a measure that is a number, such as the messages, each pair gives a
-difference: the value of A minus the value of B. If the variants were
+difference: the value of `a` minus the value of `b`. If the variants were
 equally good, the differences would be positive and negative about equally
 often, and by similar amounts. The **Wilcoxon signed-rank test** (F.
 Wilcoxon, 1945) checks this, and gives a p-value with the same meaning as
-above.
+above. `ds.compare` applies it to the measures that are not yes/no:
 
 ```
-- **paired 4 vs 11 latency_100** failure=loss n=12: 200 pairs: 4 higher in 0, 11 higher in 123; Wilcoxon V = 0, p = 5.68e-22
-- **paired 4 vs 11 messages** failure=loss n=12: 200 pairs: 4 higher in 200, 11 higher in 0; Wilcoxon V = 20100, p = 1.299e-34
+## latency_100, retry=4 (a) against retry=11 (b)
+            pairs  a_higher  b_higher             p
+failure n                                          
+loss    12    200         0       123  5.610111e-22
+crash   12    200        20       128  2.303075e-20 
+
+## messages, retry=4 (a) against retry=11 (b)
+            pairs  a_higher  b_higher             p
+failure n                                          
+loss    12    200       200         0  1.289220e-34
+crash   12    200       200         0  1.283859e-34
 ```
 
-With losses, `retry=4` is never slower than `retry=11` on the same run: it
-is faster in 123 pairs, and equal in the other 77. Those are the runs where
-no loss hit the path of the value, so the interval never mattered. And it
-sends more messages in every one of the 200 pairs. (`V` is a number the
-test computes on the way to the p-value; you can ignore it.)
+`a_higher` counts the pairs where `a` has the larger value, `b_higher`
+those where `b` has it. With losses, `retry=4` is never slower than
+`retry=11` on the same run: it is faster in 123 pairs, and equal in the
+other 77. Those are the runs where no loss hit the path of the value, so
+the interval never mattered. And it sends more messages in every one of the
+200 pairs.
 
 ## Limits
 
-**Pairing fades.** Under crashes, the latency comparison says that
-`retry=4` is slower than `retry=11` in 20 pairs:
-
-```
-- **paired 4 vs 11 latency_100** failure=crash n=12: 200 pairs: 4 higher in 20, 11 higher in 128; Wilcoxon V = 700, p = 2.324e-20
-```
-
-Why would a faster retransmission ever be slower? Because the two runs of a
+**Pairing fades.** Under crashes, the latency comparison above says that
+`retry=4` is slower than `retry=11` in 20 pairs (`a_higher`). Why would a faster retransmission ever be slower? Because the two runs of a
 pair share their random choices only while the two variants send the same
 messages. Once `retry=4` sends an extra retransmission, every later message
 of that node gets another delay (lesson 10), and from then on the two runs
@@ -319,14 +337,14 @@ pairs and counts the four cases.
 ## Tests
 
 `main_test.go` runs the campaign and checks what this lesson reads: under
-crashes the two intervals of `on_time` overlap, and yet the paired test has
-p < 0.01; and the difference in messages is significant under both
-failures.
+crashes the two intervals of `on_time` overlap, and yet the pairs differ in
+15 cases to 1; and `retry=4` sends more messages in every pair.
 
 ## Exercises
 
-1. Add the value 7 to `retry`. Compare 7 and 11, then 4 and 7: where is the
-   difference in latency, and where in messages?
+1. Add the value 7 to `retry`. Compare 7 and 11, then 4 and 7
+   (`ds.compare(runs, measure, "retry", 7, 11)`): where is the difference
+   in latency, and where in messages?
 2. Lower the deadline to 15, then raise it to 30. How does the comparison
    of `on_time` change?
 3. Add the value 2000 to `retry`, beyond the horizon: no retransmission ever

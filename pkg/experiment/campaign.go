@@ -1,9 +1,9 @@
 // Package experiment runs experiment campaigns that are declared, not
-// programmed. A campaign says what varies (Parameters), how a run is built,
-// what is measured on every run (Measures) and what is analysed across runs
-// (Analyses); the package builds the design, runs every scenario with
-// independent replications on all cores, aggregates each measure with the
-// statistic that suits it and writes the results.
+// programmed. A campaign says what varies (Parameters), how a run is built
+// and what is measured on every run (Measures); the package builds the
+// design, runs every scenario with independent replications on all cores,
+// summarises each measure with the statistic that suits it and writes the
+// runs to disk, for the analysis.
 //
 // # From a simulation to a campaign
 //
@@ -27,11 +27,6 @@
 //			experiment.Messages(), // count -> mean with a t interval
 //		},
 //		Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
-//		Analyses: []experiment.Analysis{
-//			experiment.Threshold{Measure: "agreement", Over: "f", Level: 0.5,
-//				Theory: func(s experiment.Scenario) int { return (s.Int("n") - 1) / 3 }},
-//			experiment.Coverage{Measure: "agreement", Over: "f"},
-//		},
 //	}
 //	res, err := c.Run(experiment.Options{Out: "results/my-broadcast"})
 //	if err != nil {
@@ -54,7 +49,7 @@
 //
 // Replications vary core.SimConfig.Replication under the campaign's Seed,
 // so the replica r of two scenarios sees the same random choices: comparisons
-// between scenarios can be paired (Paired). Seeds instead runs one replica per
+// between scenarios can be paired, replica by replica. Seeds instead runs one replica per
 // explicit seed. With Max and HalfWidth, replicas are added to the scenarios
 // whose proportions are still too uncertain (sequential stopping). The
 // results do not depend on the number of workers.
@@ -74,32 +69,22 @@
 // summaries show n/a for a scenario where it never applies. Package metrics
 // holds the standard measures of broadcast and replication.
 //
-// # Analyses
-//
-//   - Threshold: the operational threshold f* of a parameter, with the gap
-//     from a theoretical threshold. At Level 0.5 it is where the property
-//     collapses, comparable with theory; at the default 0.95, up to where
-//     it holds reliably (within the horizon). A campaign may declare both.
-//   - Coverage: the probability that a run with faults still satisfies the
-//     measure, pooling every value above 0.
-//   - Paired: two values of a parameter on the same replicas — McNemar on the
-//     discordant pairs of a proportion, Wilcoxon signed-rank otherwise.
-//
 // # Results
 //
-// With Options.Out, Run writes runs.jsonl (one record per run, with every
-// observation), summary.csv (one row per scenario, every aggregate),
-// summary.md (a readable table and the findings of the analyses) and
-// campaign.json (the declaration and the code version). Reanalyze
-// recomputes the summaries from runs.jsonl without running anything, with
-// analyses added or changed; One reruns a single replica of a scenario with
-// its full trace, for debugging.
+// With Options.Out, Run writes runs.jsonl (one JSON record per run, with
+// every observation), summary.csv (one row per scenario, every aggregate),
+// summary.md (the table that Print shows) and campaign.json (the
+// declaration and the code version). The analysis of a campaign —
+// thresholds, coverage, paired comparisons, plots — is done on runs.jsonl
+// with standard statistical tools; the Python package pydiasim, in the
+// repository, reads it into a pandas DataFrame and has helpers for the
+// common analyses. One reruns a single replica of a scenario with its full
+// trace, for debugging.
 package experiment
 
 import (
 	"fmt"
 	"sort"
-	"strings"
 
 	"diasim/pkg/core"
 )
@@ -139,18 +124,6 @@ func (p Scenario) names() []string {
 	}
 	sort.Strings(ns)
 	return ns
-}
-
-// format renders the scenario in the given parameter order: "n=31 f=3".
-func (p Scenario) format(order []string) string {
-	var b strings.Builder
-	for i, name := range order {
-		if i > 0 {
-			b.WriteByte(' ')
-		}
-		fmt.Fprintf(&b, "%s=%v", name, p[name])
-	}
-	return b.String()
 }
 
 // Parameter is an independent variable of the campaign. The design is the
@@ -214,16 +187,18 @@ type Replications struct {
 	// Otherwise every replica r runs with the campaign's Seed and
 	// Replication r: the same replica of two scenarios sees the same random
 	// choices, which makes paired comparisons valid.
-	Seeds []int64
-	// Min replicas per scenario (default 10); Max, with HalfWidth > 0, keeps
-	// adding replicas to a scenario (in batches of Min) while some
-	// proportion's Wilson interval is wider than ±HalfWidth.
-	Min, Max int
+	Seeds []int64 `json:"seeds,omitempty"`
+	// Min replicas per scenario (default 10).
+	Min int `json:"min"`
+	// Max, with HalfWidth > 0, keeps adding replicas to a scenario (in
+	// batches of Min) while some proportion's Wilson interval is wider than
+	// ±HalfWidth, up to Max replicas.
+	Max int `json:"max,omitempty"`
 	// HalfWidth is the half-width of the intervals that stops adding
 	// replicas; 0 runs Min replicas per scenario.
-	HalfWidth float64
+	HalfWidth float64 `json:"half_width,omitempty"`
 	// Confidence of every interval (default 0.95).
-	Confidence float64
+	Confidence float64 `json:"confidence,omitempty"`
 }
 
 // Seeds is the replication scheme with explicit seeds.
@@ -259,8 +234,6 @@ type Campaign struct {
 	Measures []Measure
 	// Replications say how many runs each scenario gets.
 	Replications Replications
-	// Analyses are computed across the scenarios once the runs are done.
-	Analyses []Analysis
 }
 
 // scenarios enumerates the design in parameter order (the last parameter varies

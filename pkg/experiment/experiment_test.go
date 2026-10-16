@@ -150,60 +150,6 @@ func TestSeedsAndSequentialStopping(t *testing.T) {
 	}
 }
 
-func TestAnalyses(t *testing.T) {
-	c := experiment.Campaign{
-		Name: "thresholds", Seed: 3,
-		Parameters: []experiment.Parameter{experiment.Strings("variant", "strong", "weak"), experiment.Range("f", 0, 6)},
-		Build:      func(p experiment.Scenario) core.SimConfig { return simulation(4, 0) },
-		Measures: []experiment.Measure{
-			// strong holds up to f = 4, weak up to f = 2 and then half of the time
-			experiment.ProportionOf("ok", func(r experiment.Run) bool {
-				f := r.Scenario.Int("f")
-				if r.Scenario.String("variant") == "strong" {
-					return f <= 4
-				}
-				return f <= 2 || r.Replica%2 == 0
-			}),
-			experiment.ValueOf("cost", func(r experiment.Run) float64 {
-				if r.Scenario.String("variant") == "strong" {
-					return 10
-				}
-				return 5
-			}),
-		},
-		Replications: experiment.Replications{Min: 100},
-		Analyses: []experiment.Analysis{
-			experiment.Threshold{Measure: "ok", Over: "f", Theory: func(p experiment.Scenario) int { return 3 }},
-			experiment.Coverage{Measure: "ok", Over: "f"},
-			experiment.Paired{Measure: "ok", Parameter: "variant", A: "strong", B: "weak"},
-			experiment.Paired{Measure: "cost", Parameter: "variant", A: "strong", B: "weak"},
-		},
-	}
-	res, _ := c.Run(experiment.Options{})
-	got := map[string]string{}
-	for _, f := range res.Findings {
-		got[f.Analysis+" "+f.Group] = f.Text
-	}
-	want := map[string]string{
-		"threshold ok at 0.95 variant=strong": "f* = 4, theory 3, gap +1",
-		"threshold ok at 0.95 variant=weak":   "f* = 2, theory 3, gap -1",
-		"coverage ok variant=strong":          "0.667 [0.628, 0.703] (400/600 runs with faults)",
-		"coverage ok variant=weak":            "0.667 [0.628, 0.703] (400/600 runs with faults)",
-	}
-	for k, v := range want {
-		if got[k] != v {
-			t.Errorf("%s: %q, want %q", k, got[k], v)
-		}
-	}
-	paired := got["paired strong vs weak ok f=5"]
-	if !strings.Contains(paired, "only strong holds in 0, only weak in 50; McNemar p = 4.219e-12") {
-		t.Errorf("paired ok at f=5: %s", paired)
-	}
-	if !strings.Contains(got["paired strong vs weak cost f=0"], "strong higher in 100") {
-		t.Errorf("paired cost: %s", got["paired strong vs weak cost f=0"])
-	}
-}
-
 // TestStringParameters: string parameters chosen in Build with a switch,
 // and the files a campaign writes.
 func TestStringParameters(t *testing.T) {
@@ -295,68 +241,5 @@ func TestHorizonRequired(t *testing.T) {
 	}
 	if _, err := c.Run(experiment.Options{Workers: 1}); err == nil || !strings.Contains(err.Error(), "MaxTime") {
 		t.Errorf("no horizon: %v", err)
-	}
-}
-
-// Reanalyze rebuilds the summary from runs.jsonl: the same aggregates, and
-// the analyses of the declaration it is given.
-func TestReanalyze(t *testing.T) {
-	dir := t.TempDir()
-	c := simple()
-	res, err := c.Run(experiment.Options{Out: dir, Workers: 4})
-	if err != nil {
-		t.Fatal(err)
-	}
-	var before bytes.Buffer
-	res.WriteSummaryCSV(&before)
-
-	c2 := simple()
-	c2.Analyses = []experiment.Analysis{experiment.Threshold{Measure: "everyone", Over: "f", Level: 0.5}}
-	res2, err := c2.Reanalyze(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var after bytes.Buffer
-	res2.WriteSummaryCSV(&after)
-	if before.String() != after.String() {
-		t.Errorf("aggregates differ:\n%s\n%s", before.String(), after.String())
-	}
-	if len(res2.Findings) != 2 || !strings.HasPrefix(res2.Findings[0].Analysis, "threshold everyone at 0.50") {
-		t.Errorf("findings %+v", res2.Findings)
-	}
-	md, _ := os.ReadFile(filepath.Join(dir, "summary.md"))
-	if !strings.Contains(string(md), "threshold everyone at 0.50") {
-		t.Errorf("summary.md not rewritten")
-	}
-	// The runs of another campaign are refused.
-	c3 := simple()
-	c3.Measures = append(c3.Measures, experiment.Steps())
-	if _, err := c3.Reanalyze(dir); err == nil {
-		t.Errorf("runs without the measure steps accepted")
-	}
-}
-
-// A threshold skips the values where its measure does not apply, and is not
-// reported when the measure applies only without faults.
-func TestThresholdSkipsInapplicable(t *testing.T) {
-	c := simple()
-	c.Parameters = []experiment.Parameter{experiment.Ints("n", 9), experiment.Range("f", 0, 4)}
-	c.Replications = experiment.Replications{Min: 20}
-	c.Measures = []experiment.Measure{
-		// holds everywhere it applies, does not apply at f = 2
-		experiment.ProportionWhere("gappy", func(r experiment.Run) (bool, bool) { return true, r.Scenario.Int("f") != 2 }),
-		// applies only without faults
-		experiment.ProportionWhere("faultless", func(r experiment.Run) (bool, bool) { return true, r.Scenario.Int("f") == 0 }),
-	}
-	c.Analyses = []experiment.Analysis{
-		experiment.Threshold{Measure: "gappy", Over: "f", Level: 0.5},
-		experiment.Threshold{Measure: "faultless", Over: "f", Level: 0.5},
-	}
-	res, err := c.Run(experiment.Options{Workers: 2})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(res.Findings) != 1 || res.Findings[0].Text != "f* = 4" {
-		t.Errorf("findings %+v", res.Findings)
 	}
 }

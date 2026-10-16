@@ -7,7 +7,7 @@ import (
 )
 
 // The reference campaigns, declared with package experiment. Each has one
-// declaration — the same measures and analyses — at two scales:
+// declaration — the same measures — at two scales:
 //   - quick (the default): n = 31 and ten fixed seeds, a few minutes, to
 //     see the shape of the results and to check a change;
 //   - full (Mode.Full): several n, independent replications with sequential
@@ -99,24 +99,8 @@ func BroadcastCampaign(m Mode) experiment.Campaign {
 		experiment.Messages(),
 		experiment.ProportionOf("terminated", terminated),
 	}
-	bracha := func(s experiment.Scenario) int {
-		if s.String("algorithm") == "bracha" {
-			return (s.Int("n") - 1) / 3
-		}
-		return -1
-	}
-	// The thresholds are on validity: beyond Bracha's F nobody delivers, so
-	// agreement and totality hold vacuously and have no threshold. Two
-	// levels: where validity collapses (0.5, comparable with the theory)
-	// and up to where it holds reliably (0.95). Agreement and totality are
-	// summarised by their coverage; the attacks of this campaign do not
-	// break them (the coordinated SplitBrain does, see pkg/adversary).
-	c.Analyses = []experiment.Analysis{
-		experiment.Threshold{Measure: "validity", Over: "f", Theory: bracha, Level: 0.5},
-		experiment.Threshold{Measure: "validity", Over: "f", Theory: bracha},
-		experiment.Coverage{Measure: "agreement", Over: "f"},
-		experiment.Coverage{Measure: "totality", Over: "f"},
-	}
+	// The analysis is in pydiasim/examples/broadcast.py: the thresholds of
+	// validity and the coverage of agreement and totality.
 	return c
 }
 
@@ -185,22 +169,8 @@ func ElectionCampaign(m Mode) experiment.Campaign {
 		experiment.Messages(),
 		experiment.ProportionOf("terminated", terminated),
 	}
-	quorum := func(s experiment.Scenario) int {
-		if s.String("failure") == "crash_permanent" && s.String("algorithm") != "bully" {
-			return (s.Int("n") - 1) / 2
-		}
-		return -1
-	}
-	// Two thresholds: where success collapses (0.5, comparable with the
-	// theory) and up to where it holds reliably within the horizon (0.95:
-	// near the quorum limit Raft is slower, and runs cut by the horizon
-	// count as failures).
-	c.Analyses = []experiment.Analysis{
-		experiment.Threshold{Measure: "success", Over: "f", Theory: quorum, Level: 0.5},
-		experiment.Threshold{Measure: "success", Over: "f", Theory: quorum},
-		experiment.Coverage{Measure: "success", Over: "f"},
-		experiment.Coverage{Measure: "safe", Over: "f"},
-		experiment.Paired{Measure: "success", Parameter: "algorithm", A: "raft_pvcq", B: "raft"},
-	}
+	// The analysis is in pydiasim/examples/election.py: the thresholds and
+	// the coverage of success, the coverage of safe, and the paired
+	// comparison of Raft with and without Pre-Vote and CheckQuorum.
 	return c
 }

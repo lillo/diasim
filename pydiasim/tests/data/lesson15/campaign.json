@@ -1,0 +1,50 @@
+{
+  "name": "lesson15",
+  "seed": 1,
+  "parameters": [
+    {
+      "name": "failure",
+      "values": [
+        "loss",
+        "crash"
+      ]
+    },
+    {
+      "name": "n",
+      "values": [
+        12
+      ]
+    },
+    {
+      "name": "retry",
+      "values": [
+        4,
+        11
+      ]
+    }
+  ],
+  "measures": [
+    {
+      "name": "validity",
+      "kind": "proportion"
+    },
+    {
+      "name": "latency_100",
+      "kind": "time"
+    },
+    {
+      "name": "on_time",
+      "kind": "proportion"
+    },
+    {
+      "name": "messages",
+      "kind": "count"
+    }
+  ],
+  "replications": {
+    "min": 200
+  },
+  "scenarios": 4,
+  "runs": 800,
+  "go_version": "go1.27.2"
+}

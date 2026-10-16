@@ -142,18 +142,20 @@ other three.
    situations?
 3. A single number for "how well does it do with faults" is the
    **coverage**: the fraction of all the runs with f > 0 where a measure
-   held. DIASIM computes it as an analysis:
+   held. Run the campaign with f from 1 to 5 (`experiment.Range("f", 1,
+   5)`), and with `experiment.Options{Out: "results/lesson14"}` so that it
+   writes its runs. Then compute the coverage with pydiasim (lesson 13):
 
-   ```go
-   Analyses: []experiment.Analysis{
-   	experiment.Coverage{Measure: "safe", Over: "f"},
-   },
+   ```python
+   import pydiasim as ds
+
+   runs = ds.load("results/lesson14")
+   print(ds.coverage(runs, "safe", over="f"))
    ```
 
-   Run the campaign with f from 1 to 5 (`experiment.Range("f", 1, 5)`) and
-   print the findings as in lesson 13. What is the coverage of `safe`
-   under liars? And of `agreement`? What would it be with f from 1 to 3?
-   Can a coverage describe an algorithm, or only a campaign?
+   What is the coverage of `safe` under liars? And of `agreement`? What
+   would it be with f from 1 to 3? Can a coverage describe an algorithm, or
+   only a campaign?
 
 Next: [15. Comparing variants](15-comparing-variants.md) — is one version
 of an algorithm better than another?

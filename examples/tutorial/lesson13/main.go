@@ -1,6 +1,6 @@
 // Lesson 13 of the tutorial (docs/tutorial/13-how-many-faults.md): up to
-// how many faulty nodes each algorithm works, read from a grid and computed
-// by an analysis.
+// how many faulty nodes each algorithm works, read from a grid. The
+// thresholds are computed from the runs by thresholds.py.
 package main
 
 import (
@@ -77,8 +77,7 @@ func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *ra
 }
 
 // campaign is the campaign of lesson 11 with validity as its only measure,
-// the replications of lesson 12, and an analysis: the threshold of
-// validity over f.
+// and the replications of lesson 12.
 func campaign() experiment.Campaign {
 	return experiment.Campaign{
 		Name: "lesson13",
@@ -92,19 +91,7 @@ func campaign() experiment.Campaign {
 		Build:        run,
 		Measures:     []experiment.Measure{metrics.Validity("hello")},
 		Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
-		Analyses: []experiment.Analysis{
-			experiment.Threshold{Measure: "validity", Over: "f", Level: 0.5, Theory: brachaF},
-		},
 	}
-}
-
-// brachaF is the theoretical threshold of validity: Bracha's F, (n-1)/3;
-// none (-1) for the two floodings.
-func brachaF(s experiment.Scenario) int {
-	if s.String("algorithm") == "bracha" {
-		return (s.Int("n") - 1) / 3
-	}
-	return -1
 }
 
 // grid prints one number of validity for every scenario: one row for each
@@ -139,9 +126,4 @@ func main() {
 	grid(res, func(st experiment.Stat) float64 { return st.Prop.P })
 	fmt.Println("\n## Lower end of its interval")
 	grid(res, func(st experiment.Stat) float64 { return st.Prop.Lo })
-
-	fmt.Println("\n## Thresholds")
-	for _, f := range res.Findings {
-		fmt.Printf("%s: %s\n", f.Group, f.Text)
-	}
 }

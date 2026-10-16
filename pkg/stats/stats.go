@@ -1,5 +1,7 @@
-// Package stats has the statistics of DIASIM's experiment campaigns
-// (package experiment uses it to aggregate measures and run analyses):
+// Package stats has the statistics that package experiment needs while a
+// campaign runs: the summary of each measure, and the sequential stopping
+// rule. The analysis of a campaign after the runs uses standard statistical
+// tools on runs.jsonl (see package experiment).
 //
 //   - proportions: Wilson computes the Wilson score interval (E. B.
 //     Wilson, 1927), which stays inside [0, 1] and keeps its coverage near
@@ -13,11 +15,7 @@
 //   - times with censoring: KaplanMeier estimates the survival function
 //     S(t) = P(T > t) when some runs end before the event (E. L. Kaplan and
 //     P. Meier, 1958), with Greenwood's variance and the log-log transform
-//     for the pointwise intervals; Survival.Median and Survival.At read it;
-//   - paired comparisons on the same replications: McNemar on the
-//     discordant pairs of two binary outcomes (exact binomial for few
-//     pairs), Wilcoxon signed-rank on the differences of two numbers (exact
-//     for small samples without ties).
+//     for the pointwise intervals; Survival.Median and Survival.At read it.
 //
 // Everything is in the standard library: no dependency.
 package stats
@@ -310,110 +308,4 @@ func (sv Survival) Median() (float64, bool) {
 		}
 	}
 	return 0, false
-}
-
-// ── Paired comparisons ───────────────────────────────────────────────────────
-
-// McNemar tests whether two paired binary outcomes differ: b is the number
-// of pairs where only A succeeded, c where only B did. It returns the
-// two-sided p-value: exact (binomial) when b+c < 25, chi-square with
-// continuity correction otherwise.
-func McNemar(b, c int) float64 {
-	n := b + c
-	if n == 0 {
-		return 1
-	}
-	if n < 25 {
-		k := b
-		if c < k {
-			k = c
-		}
-		p := 0.0
-		for i := 0; i <= k; i++ {
-			p += binom(n, i)
-		}
-		p = 2 * p / math.Pow(2, float64(n))
-		return math.Min(1, p)
-	}
-	x := math.Abs(float64(b-c)) - 1
-	chi := x * x / float64(n)
-	return math.Erfc(math.Sqrt(chi / 2))
-}
-
-func binom(n, k int) float64 {
-	lg := func(v float64) float64 { r, _ := math.Lgamma(v); return r }
-	return math.Round(math.Exp(lg(float64(n+1)) - lg(float64(k+1)) - lg(float64(n-k+1))))
-}
-
-// Wilcoxon is the signed-rank test on paired differences (A - B on the same
-// replications): it returns V, the sum of the ranks of the positive
-// differences, and the two-sided p-value — exact when there are at most 25
-// non-zero differences and no ties, normal approximation otherwise. Zero
-// differences are dropped.
-func Wilcoxon(diffs []float64) (v float64, p float64) {
-	var d []float64
-	for _, x := range diffs {
-		if x != 0 {
-			d = append(d, x)
-		}
-	}
-	n := len(d)
-	if n == 0 {
-		return 0, 1
-	}
-	idx := make([]int, n)
-	for i := range idx {
-		idx[i] = i
-	}
-	sort.Slice(idx, func(i, j int) bool { return math.Abs(d[idx[i]]) < math.Abs(d[idx[j]]) })
-	ranks := make([]float64, n)
-	ties := false
-	tieCorr := 0.0
-	for i := 0; i < n; {
-		j := i
-		for j+1 < n && math.Abs(d[idx[j+1]]) == math.Abs(d[idx[i]]) {
-			j++
-		}
-		r := float64(i+j+2) / 2
-		for k := i; k <= j; k++ {
-			ranks[idx[k]] = r
-		}
-		if j > i {
-			ties = true
-			t := float64(j - i + 1)
-			tieCorr += t*t*t - t
-		}
-		i = j + 1
-	}
-	for i, x := range d {
-		if x > 0 {
-			v += ranks[i]
-		}
-	}
-	nn := float64(n)
-	mean := nn * (nn + 1) / 4
-	if !ties && n <= 25 {
-		// exact: number of subsets of {1..n} with each rank sum
-		max := n * (n + 1) / 2
-		count := make([]float64, max+1)
-		count[0] = 1
-		for r := 1; r <= n; r++ {
-			for s := max; s >= r; s-- {
-				count[s] += count[s-r]
-			}
-		}
-		total := math.Pow(2, nn)
-		lo, hi := v, nn*(nn+1)/2-v
-		if lo > hi {
-			lo, hi = hi, lo
-		}
-		tail := 0.0
-		for s := 0; s <= int(lo); s++ {
-			tail += count[s]
-		}
-		return v, math.Min(1, 2*tail/total)
-	}
-	sd := math.Sqrt(nn*(nn+1)*(2*nn+1)/24 - tieCorr/48)
-	zv := (math.Abs(v-mean) - 0.5) / sd
-	return v, math.Erfc(zv / math.Sqrt2)
 }

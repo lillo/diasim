@@ -13,9 +13,8 @@ import (
 // Main is the command line of a reference campaign. By default it runs the
 // quick campaign; with -full the full one. The results (runs.jsonl,
 // summary.csv, summary.md, campaign.json) go to -out, by default
-// results/<campaign> (results/<campaign>-quick for the quick one).
-// -reanalyze DIR recomputes the summary of a finished campaign from its
-// runs.jsonl without running it.
+// results/<campaign> (results/<campaign>-quick for the quick one). The
+// analysis of the results is in pydiasim/examples.
 func Main(campaign func(Mode) experiment.Campaign) {
 	full := flag.Bool("full", false, "run the full campaign (several n, independent replications with sequential stopping)")
 	ns := flag.String("n", "7,13,31,61", "sizes of the full campaign")
@@ -24,7 +23,6 @@ func Main(campaign func(Mode) experiment.Campaign) {
 	half := flag.Float64("halfwidth", 0.05, "half-width of the intervals that stops adding replicas (full campaign)")
 	out := flag.String("out", "", "directory of the results (default: results/<campaign>, results/<campaign>-quick)")
 	workers := flag.Int("workers", 0, "parallel runs (default: every core)")
-	reanalyze := flag.String("reanalyze", "", "recompute summary.csv and summary.md of the campaign in this directory from its runs.jsonl, without running it (same -full and -n as the run)")
 	flag.Parse()
 
 	m := Mode{Full: *full, Min: *min, Max: *max, HalfWidth: *half}
@@ -37,16 +35,6 @@ func Main(campaign func(Mode) experiment.Campaign) {
 		m.Ns = append(m.Ns, n)
 	}
 	c := campaign(m)
-	if *reanalyze != "" {
-		res, err := c.Reanalyze(*reanalyze)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, err)
-			os.Exit(1)
-		}
-		res.Print(os.Stdout)
-		fmt.Printf("\nSummary of %d runs rewritten in %s\n", len(res.Runs), *reanalyze)
-		return
-	}
 	dir := *out
 	if dir == "" {
 		dir = "results/" + c.Name

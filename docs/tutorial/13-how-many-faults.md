@@ -7,7 +7,7 @@ which promise nothing?
 
 The answer to each question is a single number: the **threshold** of the
 algorithm. This lesson finds it first by eye, from a small grid of numbers,
-and then with DIASIM.
+and then computes it from the runs of the campaign, in Python.
 
 The code is in
 [`examples/tutorial/lesson13/`](../../examples/tutorial/lesson13). The
@@ -100,63 +100,87 @@ implementation tolerates exactly what the theory says; a negative gap would
 point to a bug, or to an assumption of the theory that the runs do not
 satisfy.
 
-## Computing it with DIASIM
+## Computing it from the runs
 
-DIASIM applies the rule for you. The rule is an **analysis**: a computation
-over the results of all the scenarios, made after the runs. The campaign
-declares its analyses in the field `Analyses`:
+A campaign writes what every measure observed on every run to `runs.jsonl`
+(lesson 11): the program of this lesson writes it to `results/lesson13`.
+The threshold, like any other analysis after the runs, is computed from
+this file. DIASIM does this part in Python, the usual language for data
+analysis, with the package **pydiasim**, which is in the repository. It
+reads the runs of a campaign into a table, and it has a few functions for
+the analyses that come back in every campaign; the statistics come from
+standard Python libraries (statsmodels and scipy).
 
-```go
-Analyses: []experiment.Analysis{
-	experiment.Threshold{Measure: "validity", Over: "f", Level: 0.5, Theory: brachaF},
-},
+### Installing pydiasim
+
+You need Python 3.10 or newer. From the root of the repository, create a
+virtual environment, an isolated set of Python packages for this project,
+and install pydiasim in it:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e ./pydiasim
 ```
 
-`experiment.Threshold` finds the threshold:
+`pip` also installs the libraries pydiasim needs. You do this once; in a
+new terminal, only the second line is needed again, to activate the
+environment.
 
-- `Measure: "validity"`: of the measure `validity`, which must be yes/no;
-- `Over: "f"`: as the parameter `f` grows;
-- `Level: 0.5`: the level of the rule;
-- `Theory: brachaF`: a function that gives the theoretical threshold of a
-  scenario, to compute the gap. It is optional.
+### The script
 
-The analysis groups the scenarios that differ only in `f`: here, one group
-for each algorithm and kind of failure, the rows of the grid. It finds f\*
-in each group.
+`thresholds.py` computes the thresholds:
 
-`brachaF` returns Bracha's F, (n − 1)/3, and −1 for the floodings, which
-have no theoretical threshold:
+```python
+import pydiasim as ds
 
-```go
-func brachaF(s experiment.Scenario) int {
-	if s.String("algorithm") == "bracha" {
-		return (s.Int("n") - 1) / 3
-	}
-	return -1
-}
+runs = ds.load("results/lesson13")
+t = ds.threshold(runs, "validity", over="f", level=0.5).reset_index()
+
+# Bracha's theoretical threshold is F = (n - 1) / 3; the floodings have none.
+t["theory"] = ((t["n"] - 1) // 3).where(t["algorithm"] == "bracha").astype("Int64")
+t["gap"] = t["fstar"] - t["theory"]
+print(t.to_string(index=False))
 ```
 
-The results of the analyses are called **findings**, and are in
-`res.Findings`. The program prints each with its group:
+Line by line:
 
-```go
-for _, f := range res.Findings {
-	fmt.Printf("%s: %s\n", f.Group, f.Text)
-}
+- `ds.load("results/lesson13")` reads the runs of the campaign into a
+  table, a **DataFrame** of the pandas library: one row per run, with one
+  column for each parameter (`algorithm`, `failure`, `n`, `f`) and one for
+  each measure (`validity`, 1 or 0).
+- `ds.threshold(runs, "validity", over="f", level=0.5)` applies the rule:
+  for the measure `validity`, as the parameter `f` grows, at the level
+  0.5. It groups the runs that differ only in `f`: here, one group for each
+  algorithm and kind of failure, the rows of the grid. For each group it
+  computes the interval at each f, and finds f\*. The result is a table
+  with one row per group; `reset_index()` turns the columns of the group
+  into ordinary columns.
+- The next line adds a column `theory`: (n − 1)/3 where the algorithm is
+  Bracha, and nothing (`<NA>`) elsewhere. `where` keeps a value only where
+  the condition holds; `astype("Int64")` keeps the column as integers.
+- `t["gap"]` is the difference between the measured and the theoretical
+  threshold.
+
+```bash
+go run ./examples/tutorial/lesson13
+python examples/tutorial/lesson13/thresholds.py
 ```
 
 ```
-## Thresholds
-algorithm=naive failure=crash n=10: f* = 5
-algorithm=naive failure=liar n=10: f* = 1
-algorithm=reliable failure=crash n=10: f* = 5
-algorithm=reliable failure=liar n=10: f* = 1
-algorithm=bracha failure=crash n=10: f* = 3, theory 3, gap +0
-algorithm=bracha failure=liar n=10: f* = 3, theory 3, gap +0
+algorithm failure  n  fstar  largest  theory  gap
+    naive   crash 10      5        5    <NA> <NA>
+    naive    liar 10      1        5    <NA> <NA>
+ reliable   crash 10      5        5    <NA> <NA>
+ reliable    liar 10      1        5    <NA> <NA>
+   bracha   crash 10      3        5       3    0
+   bracha    liar 10      3        5       3    0
 ```
 
-These are the thresholds we found by eye. For Bracha, the gap is 0 under
-crashes and under liars: our implementation keeps the promise of the
+These are the thresholds we found by eye. The column `largest` is the
+largest f the campaign ran: when `fstar` equals it, as for the floodings
+under crashes, the threshold is "at least 5". For Bracha, the gap is 0
+under crashes and under liars: our implementation keeps the promise of the
 theory. This is how a campaign checks an implementation against the theory.
 
 The grid itself is printed by the function `grid` in `main.go`. It reads
@@ -166,33 +190,25 @@ one number of its statistic of validity: `Prop.P`, the fraction, or
 
 ## Tests
 
-`main_test.go` runs the campaign and checks the six thresholds above, and
-that Bracha's gap is 0.
+`main_test.go` runs the campaign and checks, on the lower ends of the
+grid, the six thresholds above.
 
 ## Exercises
 
 1. At the level 0.95, the threshold says up to where a property holds
-   *reliably*, not just in most runs. Which thresholds change, and why?
-   You do not need to run the campaign again: the program writes its runs
-   to `results/lesson13`, and an analysis can be recomputed from them. Add
-   to the end of `main`:
-
-   ```go
-   c.Analyses = []experiment.Analysis{
-   	experiment.Threshold{Measure: "validity", Over: "f", Level: 0.95, Theory: brachaF},
-   }
-   res, err = c.Reanalyze("results/lesson13")
-   ```
-
-   and print the findings again. `c.Reanalyze` reads the runs in the
-   directory and recomputes the statistics and the analyses, without
-   running anything. For a campaign that takes hours, this matters.
-2. Set the replications to `experiment.Replications{Min: 50}` and the
-   level to 0.95. What do the findings say for Bracha? (Recall exercise 1
-   of lesson 12.)
-3. In `run`, configure Bracha for F = 2 instead of (n − 1)/3, and make
-   `brachaF` return 2 for Bracha. What are Bracha's thresholds now, under
-   crashes and under liars? Is the gap still 0?
+   *reliably*, not just in most runs. Change the level in `thresholds.py`
+   and run it again. Which thresholds change, and why? You do not need to
+   run the campaign again: the analysis reads the runs that are already in
+   `results/lesson13`. For a campaign that takes hours, this matters.
+2. Set the replications to `experiment.Replications{Min: 50}` in
+   `main.go`, run it, and compute the thresholds at the level 0.95. What
+   does the table say for Bracha? (Recall exercise 1 of lesson 12.)
+3. In `run`, configure Bracha for F = 2 instead of (n − 1)/3, and change
+   the theory in `thresholds.py` to 2 for Bracha. What are Bracha's
+   thresholds now, under crashes and under liars? Is the gap still 0?
+4. `runs` is an ordinary pandas DataFrame. Print
+   `runs.groupby(["algorithm", "failure", "f"])["validity"].mean()`: what
+   do you get, and where did you see these numbers before?
 
 Next: [14. A number that lies](14-a-number-that-lies.md) — what Bracha does
 beyond its threshold, and a measure that hides it.
