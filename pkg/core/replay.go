@@ -91,7 +91,7 @@ func DecisionsFrom(recs []Record) (*Decisions, error) {
 	return d, nil
 }
 
-// replayer serves the recorded delays to the commit phase of both engines.
+// replayer serves the recorded delays to the commit phase.
 type replayer struct {
 	d        *Decisions
 	used     atomic.Int64
@@ -112,31 +112,6 @@ func (rp *replayer) delay(from, to NodeID, k int64, payload any) (int64, string)
 	}
 	rp.used.Add(1)
 	return rec.Delay, ""
-}
-
-// lookahead is, for every link, the smallest recorded delay on it (1 for a
-// link that carried no message): the parallel engine's lookahead in a
-// replay.
-func (rp *replayer) lookahead(topo TopologyReader, nodes []NodeID) map[[2]NodeID]int64 {
-	la := make(map[[2]NodeID]int64)
-	for _, from := range nodes {
-		for _, to := range topo.Neighbors(from) {
-			la[[2]NodeID{from, to}] = 1
-		}
-	}
-	min := make(map[[2]NodeID]int64)
-	for k, d := range rp.d.Delays {
-		key := [2]NodeID{k.From, k.To}
-		if m, ok := min[key]; !ok || d.Delay < m {
-			min[key] = d.Delay
-		}
-	}
-	for k, m := range min {
-		if _, ok := la[k]; ok && m > 1 {
-			la[k] = m
-		}
-	}
-	return la
 }
 
 // diverge records the first divergence; it reports whether this one is it.
@@ -178,7 +153,7 @@ func (s *Simulator) Divergence() string {
 
 // runHeader describes the run in the trace: what is needed to reproduce it.
 func (s *Simulator) runHeader() string {
-	h := fmt.Sprintf("seed=%d mode=%s nodes=%d delay=%s", s.cfg.Seed, modeName(s.cfg.Mode), len(s.cfg.Nodes), describeDelay(s.cfg.Delay))
+	h := fmt.Sprintf("seed=%d nodes=%d delay=%s", s.cfg.Seed, len(s.cfg.Nodes), describeDelay(s.cfg.Delay))
 	if s.cfg.Replication != 0 {
 		h += fmt.Sprintf(" replication=%d", s.cfg.Replication)
 	}
@@ -196,13 +171,6 @@ func (s *Simulator) runHeader() string {
 		}
 	}
 	return h
-}
-
-func modeName(m ExecutionMode) string {
-	if m == "" {
-		return string(ModeSequential)
-	}
-	return string(m)
 }
 
 func describeDelay(d DelayModel) string {

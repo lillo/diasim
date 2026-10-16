@@ -19,8 +19,8 @@ const (
 	evCorrupt     eventType = "CORRUPT" // a delayed corruption becomes effective
 )
 
-// event is an entry of the event queues. Simultaneous events are processed
-// in a canonical order that does not depend on the engine:
+// event is an entry of the event queue. Simultaneous events are processed
+// in a canonical order:
 //
 //  1. events scheduled by the simulator itself (start, scheduled and random
 //     failures and recoveries), in the order the simulator created them;
@@ -28,10 +28,6 @@ const (
 //     earlier first (CreatedAt); among those created at the same instant,
 //     by creating node (Origin, in ID order) and then in the order that node
 //     created them (SeqNum).
-//
-// Every quantity in the key is known to both engines, so each node sees the
-// same sequence of events in both: with the same delays and adversary
-// choices, the two engines run the same execution.
 type event struct {
 	Time   int64
 	Type   eventType

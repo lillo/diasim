@@ -14,8 +14,6 @@ import (
 	"github.com/lillo/diasim/pkg/trace"
 )
 
-var bothModes = []core.ExecutionMode{core.ModeSequential, core.ModeParallel}
-
 // linkDelays is a delay model with fixed delays per link, independent of the
 // random streams.
 type linkDelays map[[2]core.NodeID]int64
@@ -26,13 +24,13 @@ var ringDelays = linkDelays{{"A", "B"}: 2, {"A", "D"}: 1, {"D", "C"}: 3, {"B", "
 
 // ringRun is the flooding of the README example: a ring of four nodes, C
 // crashes at time 2.
-func ringRun(mode core.ExecutionMode, sinks ...core.Sink) *core.Simulator {
+func ringRun(sinks ...core.Sink) *core.Simulator {
 	ids := []core.NodeID{"A", "B", "C", "D"}
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topology.Ring(ids),
 		Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
 		Delay:     ringDelays, Seed: 7,
-		LogOutput: io.Discard, Mode: mode, Trace: sinks,
+		LogOutput: io.Discard, Trace: sinks,
 		Failures: core.Schedule{{Node: "C", At: 2}},
 	})
 	sim.Run()
@@ -42,7 +40,7 @@ func ringRun(mode core.ExecutionMode, sinks ...core.Sink) *core.Simulator {
 func TestJSONRoundTrip(t *testing.T) {
 	var buf bytes.Buffer
 	w := trace.NewJSONWriter(&buf)
-	sim := ringRun(core.ModeSequential, w)
+	sim := ringRun(w)
 	if err := w.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -87,28 +85,22 @@ t=4     C     ✗ D#1 from D dropped: node crashed
 `
 
 func TestWriteSteps(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			recs := ringRun(mode).Logger().Records()
-			var b strings.Builder
-			if err := trace.WriteSteps(&b, recs, trace.Filter{}); err != nil {
-				t.Fatal(err)
-			}
-			// The same execution gives the same view in both engines (but
-			// for the run header, which names the engine).
-			got := b.String()
-			if !strings.HasPrefix(got, "t=0           run: seed=7 mode="+string(mode)+" nodes=4 delay=trace_test.linkDelays\n") {
-				t.Errorf("run header: %s", strings.SplitN(got, "\n", 2)[0])
-			}
-			if got = strings.SplitN(got, "\n", 2)[1]; got != ringSteps {
-				t.Errorf("steps:\n%s\nwant:\n%s", got, ringSteps)
-			}
-		})
+	recs := ringRun().Logger().Records()
+	var b strings.Builder
+	if err := trace.WriteSteps(&b, recs, trace.Filter{}); err != nil {
+		t.Fatal(err)
+	}
+	got := b.String()
+	if !strings.HasPrefix(got, "t=0           run: seed=7 nodes=4 delay=trace_test.linkDelays\n") {
+		t.Errorf("run header: %s", strings.SplitN(got, "\n", 2)[0])
+	}
+	if got = strings.SplitN(got, "\n", 2)[1]; got != ringSteps {
+		t.Errorf("steps:\n%s\nwant:\n%s", got, ringSteps)
 	}
 }
 
 func TestFilters(t *testing.T) {
-	recs := ringRun(core.ModeSequential).Logger().Records()
+	recs := ringRun().Logger().Records()
 	show := func(f trace.Filter) string {
 		var b strings.Builder
 		trace.WriteSteps(&b, recs, f)
@@ -135,26 +127,22 @@ func TestFilters(t *testing.T) {
 }
 
 func TestDiscardTraceAndCounter(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			kept := trace.Counter{}
-			ringRun(mode, kept)
-			ids := []core.NodeID{"A", "B", "C", "D"}
-			counter := trace.Counter{}
-			sim := core.New(core.SimConfig{
-				Nodes: ids, Topology: topology.Ring(ids),
-				Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
-				Delay:     ringDelays, Seed: 7,
-				LogOutput: io.Discard, Mode: mode, Trace: []core.Sink{counter},
-				Failures: core.Schedule{{Node: "C", At: 2}}, DiscardTrace: true,
-			})
-			sim.Run()
-			if n := len(sim.Logger().Records()); n != 0 {
-				t.Errorf("DiscardTrace kept %d records", n)
-			}
-			if !reflect.DeepEqual(counter, kept) || counter[core.KindMsgDeliver] != 2 || counter[core.KindMsgDrop] != 2 {
-				t.Errorf("counts = %v, want %v with 2 deliveries and 2 drops", counter, kept)
-			}
-		})
+	kept := trace.Counter{}
+	ringRun(kept)
+	ids := []core.NodeID{"A", "B", "C", "D"}
+	counter := trace.Counter{}
+	sim := core.New(core.SimConfig{
+		Nodes: ids, Topology: topology.Ring(ids),
+		Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
+		Delay:     ringDelays, Seed: 7,
+		LogOutput: io.Discard, Trace: []core.Sink{counter},
+		Failures: core.Schedule{{Node: "C", At: 2}}, DiscardTrace: true,
+	})
+	sim.Run()
+	if n := len(sim.Logger().Records()); n != 0 {
+		t.Errorf("DiscardTrace kept %d records", n)
+	}
+	if !reflect.DeepEqual(counter, kept) || counter[core.KindMsgDeliver] != 2 || counter[core.KindMsgDrop] != 2 {
+		t.Errorf("counts = %v, want %v with 2 deliveries and 2 drops", counter, kept)
 	}
 }

@@ -28,13 +28,13 @@ func (devNull) Write(p []byte) (int, error) { return len(p), nil }
 
 func runFloodingBenchmark(
 	ids []core.NodeID, topo core.TopologyReader,
-	mode core.ExecutionMode, seed int64,
+	seed int64,
 ) (wallTime time.Duration, steps int, ok bool) {
 	sim := core.New(core.SimConfig{
 		Nodes: ids, Topology: topo,
 		Algorithm: &ackflood.Algorithm{Initiator: ids[0], Value: "bench"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: seed,
-		LogOutput: devNull{}, Mode: mode,
+		LogOutput: devNull{},
 	})
 	wallStart := time.Now()
 	steps = sim.Run()
@@ -45,7 +45,7 @@ func runFloodingBenchmark(
 
 func runRaftBenchmark(
 	ids []core.NodeID, topo core.TopologyReader,
-	mode core.ExecutionMode, seed int64, numValues int,
+	seed int64, numValues int,
 ) (wallTime time.Duration, steps int, ok bool) {
 	values := make([]any, numValues)
 	for i := range values {
@@ -57,7 +57,7 @@ func runRaftBenchmark(
 		StopWhen:  raft.Done(ids, values), // a Raft leader never stops sending heartbeats
 		MaxTime:   100000,                 // in case it never gets there (ok is then false)
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: seed,
-		LogOutput: devNull{}, Mode: mode,
+		LogOutput: devNull{},
 	})
 	wallStart := time.Now()
 	steps = sim.Run()
@@ -69,24 +69,23 @@ func runRaftBenchmark(
 func writeHeader(w *csv.Writer) {
 	w.Write([]string{
 		"experiment", "algorithm", "topology", "nodes", "values",
-		"mode", "seed", "repetition", "wall_time_us", "steps", "ok",
+		"seed", "repetition", "wall_time_us", "steps", "ok",
 	})
 }
 
 func writeRow(w *csv.Writer, experiment, algo, topo string, nodes, values int,
-	mode core.ExecutionMode, seed int64, rep int,
+	seed int64, rep int,
 	wallTime time.Duration, steps int, ok bool) {
 	w.Write([]string{
 		experiment, algo, topo,
 		strconv.Itoa(nodes), strconv.Itoa(values),
-		string(mode), strconv.FormatInt(seed, 10), strconv.Itoa(rep),
+		strconv.FormatInt(seed, 10), strconv.Itoa(rep),
 		strconv.FormatInt(wallTime.Microseconds(), 10),
 		strconv.Itoa(steps), strconv.FormatBool(ok),
 	})
 }
 
 func main() {
-	modes := []core.ExecutionMode{core.ModeSequential, core.ModeParallel}
 	repetitions := 10
 	seeds := make([]int64, repetitions)
 	for i := range seeds {
@@ -127,7 +126,7 @@ func main() {
 	exp3Values := []int{10, 25, 50, 100, 200, 500, 1000}
 
 	// ── Count total ──────────────────────────────────────────────────────
-	total := (len(exp1Nodes) + len(exp2Nodes) + len(exp3Values)) * len(modes) * repetitions
+	total := (len(exp1Nodes) + len(exp2Nodes) + len(exp3Values)) * repetitions
 	done := 0
 
 	// ══════════════════════════════════════════════════════════════════════
@@ -139,18 +138,16 @@ func main() {
 	for _, n := range exp1Nodes {
 		ids := makeNodeIDs(n)
 		topo := topology.FullMesh(ids)
-		for _, mode := range modes {
-			for rep, seed := range seeds {
-				wallTime, steps, ok := runFloodingBenchmark(ids, topo, mode, seed)
-				writeRow(w, "flooding_nodes", "flooding", "fullmesh",
-					n, 0, mode, seed, rep, wallTime, steps, ok)
-				done++
-				pct := float64(done) / float64(total) * 100
-				fmt.Printf("\r  [%5.1f%%] flooding n=%-5d %-12s rep=%d  wall=%12s  steps=%-8d ok=%v",
-					pct, n, mode, rep, wallTime.Round(time.Microsecond), steps, ok)
-			}
-			fmt.Println()
+		for rep, seed := range seeds {
+			wallTime, steps, ok := runFloodingBenchmark(ids, topo, seed)
+			writeRow(w, "flooding_nodes", "flooding", "fullmesh",
+				n, 0, seed, rep, wallTime, steps, ok)
+			done++
+			pct := float64(done) / float64(total) * 100
+			fmt.Printf("\r  [%5.1f%%] flooding n=%-5d rep=%d  wall=%12s  steps=%-8d ok=%v",
+				pct, n, rep, wallTime.Round(time.Microsecond), steps, ok)
 		}
+		fmt.Println()
 	}
 
 	// ══════════════════════════════════════════════════════════════════════
@@ -162,18 +159,16 @@ func main() {
 	for _, n := range exp2Nodes {
 		ids := makeNodeIDs(n)
 		topo := topology.FullMesh(ids)
-		for _, mode := range modes {
-			for rep, seed := range seeds {
-				wallTime, steps, ok := runRaftBenchmark(ids, topo, mode, seed, exp2Values)
-				writeRow(w, "raft_nodes", "raft", "fullmesh",
-					n, exp2Values, mode, seed, rep, wallTime, steps, ok)
-				done++
-				pct := float64(done) / float64(total) * 100
-				fmt.Printf("\r  [%5.1f%%] raft     n=%-5d v=%-4d %-12s rep=%d  wall=%12s  steps=%-8d ok=%v",
-					pct, n, exp2Values, mode, rep, wallTime.Round(time.Microsecond), steps, ok)
-			}
-			fmt.Println()
+		for rep, seed := range seeds {
+			wallTime, steps, ok := runRaftBenchmark(ids, topo, seed, exp2Values)
+			writeRow(w, "raft_nodes", "raft", "fullmesh",
+				n, exp2Values, seed, rep, wallTime, steps, ok)
+			done++
+			pct := float64(done) / float64(total) * 100
+			fmt.Printf("\r  [%5.1f%%] raft     n=%-5d v=%-4d rep=%d  wall=%12s  steps=%-8d ok=%v",
+				pct, n, exp2Values, rep, wallTime.Round(time.Microsecond), steps, ok)
 		}
+		fmt.Println()
 	}
 
 	// ══════════════════════════════════════════════════════════════════════
@@ -186,18 +181,16 @@ func main() {
 	topo := topology.FullMesh(ids)
 
 	for _, nv := range exp3Values {
-		for _, mode := range modes {
-			for rep, seed := range seeds {
-				wallTime, steps, ok := runRaftBenchmark(ids, topo, mode, seed, nv)
-				writeRow(w, "raft_values", "raft", "fullmesh",
-					exp3Nodes, nv, mode, seed, rep, wallTime, steps, ok)
-				done++
-				pct := float64(done) / float64(total) * 100
-				fmt.Printf("\r  [%5.1f%%] raft     n=%-5d v=%-4d %-12s rep=%d  wall=%12s  steps=%-8d ok=%v",
-					pct, exp3Nodes, nv, mode, rep, wallTime.Round(time.Microsecond), steps, ok)
-			}
-			fmt.Println()
+		for rep, seed := range seeds {
+			wallTime, steps, ok := runRaftBenchmark(ids, topo, seed, nv)
+			writeRow(w, "raft_values", "raft", "fullmesh",
+				exp3Nodes, nv, seed, rep, wallTime, steps, ok)
+			done++
+			pct := float64(done) / float64(total) * 100
+			fmt.Printf("\r  [%5.1f%%] raft     n=%-5d v=%-4d rep=%d  wall=%12s  steps=%-8d ok=%v",
+				pct, exp3Nodes, nv, rep, wallTime.Round(time.Microsecond), steps, ok)
 		}
+		fmt.Println()
 	}
 
 	fmt.Printf("\nResults written to %s\n", path)

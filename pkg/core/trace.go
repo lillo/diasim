@@ -112,7 +112,7 @@ func ParseKind(name string) Kind {
 }
 
 // MsgID identifies a message: its sender and its position among the
-// messages that sender has sent (from 1). It is the same in both engines.
+// messages that sender has sent (from 1).
 type MsgID struct {
 	// From is the sender.
 	From NodeID
@@ -297,9 +297,8 @@ func (e LogEntry) String() string {
 		e.Time, e.Level, e.Kind, node, e.Details)
 }
 
-// A Sink receives every record of a run, in the order they are produced
-// (in the parallel engine the records of different nodes interleave in a
-// nondeterministic order). Calls are serialized.
+// A Sink receives every record of a run, in the order they are produced.
+// Calls are serialized.
 type Sink interface {
 	Emit(r Record)
 }

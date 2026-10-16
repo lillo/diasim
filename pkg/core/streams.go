@@ -26,8 +26,8 @@ import (
 //   - a change that makes one component draw more or fewer numbers (another
 //     delay model, an algorithm that uses Node.Rand more) leaves the choices
 //     of the other components unchanged;
-//   - each node draws from its own streams in its own order, so the two
-//     engines make the same random choices and run the same execution;
+//   - each node draws from its own streams in its own order, so its
+//     choices do not depend on the order in which nodes are run;
 //   - Seed is the seed of the run and Replication numbers its independent
 //     repetitions (the ns-3 model: same seed, different run numbers).
 //
@@ -114,7 +114,7 @@ func (ns *nodeStreams) get(slot **rand.Rand, component string, id NodeID) *rand.
 // Rand returns the node's own random stream, for randomized algorithms
 // (gossip targets, randomized timeouts, coins). It is reproducible,
 // independent of every other node's and of the simulator's own choices,
-// the same in both engines, and continues across restarts.
+// and continues across restarts.
 func (n *Node) Rand() *rand.Rand { return n.rnd.get(&n.rnd.algorithm, streamAlgorithm, n.id) }
 
 func (n *Node) delayRand() *rand.Rand { return n.rnd.get(&n.rnd.delays, streamDelays, n.id) }

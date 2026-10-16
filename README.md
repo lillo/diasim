@@ -26,7 +26,7 @@ and liars, fix it, and measure it in experiment campaigns.
 - [Requirements & quick start](#requirements--quick-start)
 - [Writing an algorithm](#writing-an-algorithm)
 - [Configuring a simulation](#configuring-a-simulation)
-- [Execution modes: sequential and parallel](#execution-modes-sequential-and-parallel)
+- [Scale](#scale)
 - [Failure injection](#failure-injection)
 - [Traces, debugging and replay](#traces-debugging-and-replay)
 - [Experiment campaigns](#experiment-campaigns)
@@ -42,18 +42,16 @@ and liars, fix it, and measure it in experiment campaigns.
 - **Discrete-event core.** A single logical clock and a global event queue. Time
   advances only when an event is processed; there is no wall-clock time in the
   model. Simultaneous events are processed in a canonical order (see
-  [Design notes](#design-notes)) that both engines follow.
+  [Design notes](#design-notes)).
 - **Compute–commit execution.** An algorithm handler never acts directly: calls
   to `Send` and `SetTimer` only record *intentions* in a private buffer. The
   simulator's commit phase decides, centrally, whether and when each intention
-  becomes a real effect. This is what keeps the algorithm interface identical
-  across execution modes and what makes failure injection external to the
+  becomes a real effect. This is what makes failure injection external to the
   algorithms.
 - **Separation of algorithm and execution.** An algorithm describes *what* a node
   does when something happens to it; it says nothing about *when* things happen or
   what happens on failure. All of that is the simulator's responsibility.
-- **Determinism.** Same configuration + same seed ⇒ same run. The parallel engine
-  runs the same execution as the sequential one (see below).
+- **Determinism.** Same configuration + same seed ⇒ same run.
 
 ## Repository layout
 
@@ -71,13 +69,11 @@ pkg/core/          the simulator core
   adversary.go     the Adversary interface and its puppets
   control.go       what the adversary sees and does (View, Control, Fate, Budget)
   threat.go        ThreatModel (incl. Dolev-Yao), LossModel
-  adversary_runtime.go  the adversary at work (sequential engine)
+  adversary_runtime.go  the adversary at work
   simulator.go     SimConfig, New(), failure scheduling
-  commit.go        semantics of a node event, shared by both engines
+  commit.go        semantics of a node event
   event.go         events, their canonical order, the event queue
-  sequential.go    sequential engine
-  parallel.go      CMB-based parallel engine (barrier synchronization)
-  lp.go            Logical Process, unbounded inbox, barrier loop
+  sequential.go    the engine: event loop, compute and commit
   trace.go         the trace: typed records, sinks, text log
   replay.go        decision record and replay
 
@@ -113,7 +109,7 @@ pydiasim/          Python package to analyse the results of a campaign with pand
 
 cmd/               runnable programs
   example/         guided demos of flooding under various failures
-  benchmark/       scalability benchmark: sequential vs parallel engine
+  benchmark/       performance benchmark: flooding and Raft on full meshes
   broadcast/       reference campaign: naive flooding, flooding with ACK, Bracha
   election/        reference campaign: Bully, Raft, Raft with Pre-Vote/CheckQuorum
   trace/           shows a saved trace grouped by step, with filters
@@ -274,9 +270,8 @@ Everything is set through `SimConfig`:
 | `Replication` | the number of an independent repetition: keep `Seed`, vary this |
 | `Failures` | the failure model: a `core.Schedule` of outages, or a random model such as `core.FailureConfig` (optional) |
 | `Byzantine` | Byzantine node set + adversary (optional) |
-| `Mode` | `ModeSequential` (default) or `ModeParallel` |
-| `BatchSize` | events computed together per timestamp (sequential engine) |
-| `MaxTime` | horizon: events after this logical time are not processed (both engines) |
+| `BatchSize` | events computed together per timestamp |
+| `MaxTime` | horizon: events after this logical time are not processed |
 | `StopOnRequest`, `StopWhen` | end the run when every live node called `RequestStop`, or when a predicate holds |
 | `Marks` | phase markers (start of an attack, ...) recorded in the trace |
 | `Trace`, `DiscardTrace` | further trace destinations (e.g. a JSON Lines file); do not keep the trace in memory |
@@ -297,33 +292,23 @@ derived from (`Seed`, `Replication`, component, node) with a mixing function:
 one stream per sending node for delays, one for the failure schedule, one for
 the choice of Byzantine nodes, one per Byzantine node for the adversary, one
 per node for `n.Rand()`. A component that draws more or fewer numbers does not
-change the others' choices, nearby seeds give unrelated streams, and each node
-draws in its own order, so the two engines make the same choices.
+change the others' choices, and nearby seeds give unrelated streams.
 
 `Run()` drives the whole simulation to completion and returns the number of
 steps processed. The full trace is retrievable in memory via `sim.Logger().Entries()`,
 which is how the verification helpers inspect a run without parsing text.
 
-## Execution modes: sequential and parallel
+## Scale
 
-The **sequential** engine is the default: a single thread, one event at a time,
-in compute–commit order. It is the right choice for correctness work and for
-algorithms whose per-event work is light.
+A run is sequential: a single thread, one event at a time, in compute–commit
+order. A campaign runs its runs in parallel, one per core
+(`pkg/experiment`), which is where DIASIM uses the machine's cores.
 
-The **parallel** engine (`Mode: core.ModeParallel`) runs each node as a *Logical
-Process* on its own goroutine, using conservative, barrier-synchronized parallel
-discrete-event simulation (the Chandy–Misra–Bryant discipline). Both engines
-share the semantics of a node event (`commit.go`) and the order of simultaneous
-events, and every node draws from its own random streams, so each node sees
-the same sequence of events: the two engines run **the same execution** — same
-trace, same final state — with every delay model and with Byzantine adversaries
-(`TestEnginesEquivalent`). Only the order in which the log lines of different
-processes are written differs.
-
-With lookahead 1 the barrier synchronizes every time unit, and a correct barrier
-leaves little room for parallelism: on flooding and on Raft, from 5 to 1000
-nodes, the parallel engine is currently no faster than the sequential one (0.8
-to 1.05 times its speed). See `cmd/benchmark`.
+On a sparse random graph (average degree 8), naive flooding with the trace
+discarded takes 1.7 s and 0.6 GB with 10⁵ nodes, and 26 s and 6.5 GB with
+10⁶ nodes (8 million events), on an 8-core machine. Most of the time goes to
+the event queue and to lookups by node name, most of the memory to the
+topology and to the events in flight: these are the next things to improve.
 
 ## Failure injection
 
@@ -388,9 +373,6 @@ Ready-made adversaries in `pkg/adversary`:
 | `NetEclipse` | owns the victim's links: it talks only to puppets (needs `Drop`) |
 | `Replay` | delivers again the messages it sees (needs `Replay`) |
 
-Global adversaries run in the sequential engine; the parallel engine accepts
-only local ones (`core.LocalAdversary`, e.g. `adversary.Intercept`).
-
 ## Traces, debugging and replay
 
 The trace is a sequence of typed records (`core.Record`): every send, delivery,
@@ -425,7 +407,7 @@ t=21    N4    ✗ N0#12 from N0 dropped: node crashed
 own: the delay of each message, the failure schedule, the Byzantine nodes.
 `core.DecisionsFrom(records)` extracts them (also from a JSON file), and
 `SimConfig.Replay` runs again *the same execution* — with another seed,
-another delay model, in the other engine, or with a modified algorithm. If the
+another delay model, or with a modified algorithm. If the
 algorithm no longer sends the recorded messages, the run stops and
 `sim.Divergence()` says where. The Byzantine adversary's choices are not yet
 replayed.
@@ -525,7 +507,7 @@ and `campaign.json` into `results/`.
 go run ./cmd/broadcast             # quick campaign -> results/broadcast-quick/
 go run ./cmd/election -full        # full campaign  -> results/election/
 python pydiasim/examples/election.py results/election   # thresholds, coverage, paired comparison
-go run ./cmd/benchmark             # sequential vs parallel engine -> results/benchmark.csv
+go run ./cmd/benchmark             # flooding and Raft, wall time per run -> results/benchmark.csv
 ```
 
 What the measures mean:
@@ -546,8 +528,7 @@ What the measures mean:
   Coverage pools the runs with faults; the paired comparison sets Raft with
   Pre-Vote and CheckQuorum against plain Raft on the same replicas.
 
-The benchmark reports the median wall time over the repetitions and the
-speedup `median(sequential) / median(parallel)`.
+The benchmark reports the wall time of every run, over ten repetitions.
 
 ## Tests
 
@@ -556,18 +537,17 @@ go test ./...
 ```
 
 - `pkg/core/golden_test.go` — **golden regression tests**: every example, on
-  ring and full mesh, in five failure scenarios, in both engines; the complete
+  ring and full mesh, in five failure scenarios; the complete
   trace and the final state of every node are compared with
   `pkg/core/testdata/golden`. A refactoring must leave them unchanged; an
   intended change of behaviour regenerates them
   (`go test ./pkg/core -run TestGolden -update`) and the diff is reviewed.
-  `TestEnginesEquivalent` checks that the two engines run the same execution.
 - `pkg/core_test/semantics_test.go` — execution semantics: event order, crashed
   nodes run no code, clean restart, horizon, payload isolation.
 - `pkg/core_test/api_test.go` — the API for algorithm writers (state variables,
   Broadcast/Multicast, timers, outputs, notes, stop conditions, marks, the
   simulator's view).
-- `pkg/core/replay_test.go` — replay reproduces a run in both engines, also
+- `pkg/core/replay_test.go` — replay reproduces a run, also
   from a JSON file, and detects divergences. `TestOutputsMatchState` checks
   the examples' outputs against their state.
 - `pkg/trace/trace_test.go` — JSON round trip, the grouped view, filters.
@@ -584,8 +564,8 @@ go test ./...
   of the two campaigns, compared by trace fingerprint (`go test
   ./internal/campaigns`; regenerate with `-update` only for intended changes).
 - `examples/*/*/*_test.go` — each example's specification on its outputs,
-  inside and outside its assumptions; `pkg/core_test/parallel_test.go`,
-  `pkg/core_test/byzantine_test.go` — examples under failures.
+  inside and outside its assumptions; `pkg/core_test/byzantine_test.go` —
+  examples under failures.
 
 ## Design notes
 
@@ -593,14 +573,9 @@ go test ./...
   a canonical order: first those the simulator schedules itself (start,
   failures, recoveries), in creation order; then those created by nodes,
   earlier-created first, then by creating node ID, then in that node's creation
-  order. Every quantity in the key is known to both engines.
-- **The inbox** connecting two Logical Processes is a mutex-protected, *unbounded*
-  queue, so a sender never blocks — important for high-fan-out algorithms like a
-  Raft leader messaging every follower within one barrier cycle.
+  order.
 - **Timers** are logical-time only; a delay below one is clamped to one, so time
   always strictly advances. A named timer has a generation per node: starting or
   stopping it changes the generation, and a timer event fires only if it carries
   the current one. A node's restart count plays the same role across crashes.
-- **The logger** is safe to call from multiple goroutines: every Logical Process
-  writes to the same shared logger under the parallel engine.
 ```

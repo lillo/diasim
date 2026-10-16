@@ -1,9 +1,7 @@
 package core
 
-// The semantics of a node event is the same in both engines: the handler
-// runs (compute), then its outcome is logged and its actions are carried out
-// (commit). This file holds that shared semantics; the engines differ only
-// in how they order events and where they route the events they create.
+// The semantics of a node event: the handler runs (compute), then its
+// outcome is logged and its actions are carried out (commit).
 
 // runtimeBuffer collects the actions a handler records on its node.
 type runtimeBuffer struct{ actions []Action }

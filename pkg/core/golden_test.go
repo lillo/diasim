@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"testing"
 
@@ -33,10 +32,7 @@ import (
 //
 // and the diff of testdata/golden is reviewed and committed with it.
 //
-// In the sequential engine the trace is compared line by line. In the
-// parallel engine the entries of different logical processes are
-// interleaved nondeterministically, so the trace is compared as a sorted
-// multiset of entries.
+// The trace is compared line by line.
 
 var update = flag.Bool("update", false, "rewrite the golden files")
 
@@ -92,19 +88,16 @@ func TestGolden(t *testing.T) {
 				continue // Bracha, Bully and Raft assume a full mesh
 			}
 			for _, sc := range goldenScenarios {
-				for _, mode := range []core.ExecutionMode{core.ModeSequential, core.ModeParallel} {
-					name := fmt.Sprintf("%s_%s_%s_%s", algo, topo, sc.name, mode)
-					t.Run(name, func(t *testing.T) {
-						got := runGolden(algo, topo, sc, mode)
-						checkGolden(t, name, got)
-					})
-				}
+				name := fmt.Sprintf("%s_%s_%s", algo, topo, sc.name)
+				t.Run(name, func(t *testing.T) {
+					checkGolden(t, name, runGolden(algo, topo, sc))
+				})
 			}
 		}
 	}
 }
 
-func runGolden(algo, topo string, sc goldenScenario, mode core.ExecutionMode) string {
+func runGolden(algo, topo string, sc goldenScenario) string {
 	ids := goldenIDs(7)
 	g := topology.FullMesh(ids)
 	if topo == "ring" {
@@ -113,25 +106,18 @@ func runGolden(algo, topo string, sc goldenScenario, mode core.ExecutionMode) st
 	cfg := core.SimConfig{
 		Nodes: ids, Topology: g, Algorithm: goldenAlgorithms(ids)[algo],
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
-		LogOutput: io.Discard, Mode: mode, MaxTime: 300,
+		LogOutput: io.Discard, MaxTime: 300,
 	}
 	sc.apply(&cfg, ids)
 	sim := core.New(cfg)
 	steps := sim.Run()
 
-	lines := make([]string, 0)
-	for _, e := range sim.Logger().Entries() {
-		lines = append(lines, e.String())
-	}
-	if mode == core.ModeParallel {
-		sort.Strings(lines)
-	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "steps=%d\n", steps)
 	b.WriteString(core.DumpNodes(sim))
 	b.WriteString("--- trace\n")
-	for _, l := range lines {
-		b.WriteString(l)
+	for _, e := range sim.Logger().Entries() {
+		b.WriteString(e.String())
 		b.WriteByte('\n')
 	}
 	return b.String()
@@ -168,70 +154,6 @@ func checkGolden(t *testing.T, name, got string) {
 	}
 }
 
-// TestEnginesEquivalent: the two engines must run the same execution — the
-// same trace records, field by field (compared as a sorted multiset, since
-// the parallel engine interleaves the records of different nodes), and the
-// same final state — with every delay model, random ones included, and with
-// a Byzantine adversary: every node draws from its own random streams.
-func TestEnginesEquivalent(t *testing.T) {
-	delays := map[string]func() core.DelayModel{
-		"fixed":   func() core.DelayModel { return &core.FixedDelay{Min: 2, Max: 2} },
-		"perlink": func() core.DelayModel { return &core.PerLinkDelay{Min: 1, Max: 6} },
-		"seeded":  func() core.DelayModel { return &core.SeededDelay{Min: 1, Max: 6} },
-	}
-	for _, algo := range goldenOrder {
-		for _, dname := range []string{"fixed", "perlink", "seeded"} {
-			for _, sc := range goldenScenarios {
-				name := fmt.Sprintf("%s_%s_%s", algo, dname, sc.name)
-				t.Run(name, func(t *testing.T) {
-					run := func(mode core.ExecutionMode) (string, []string) {
-						ids := goldenIDs(7)
-						cfg := core.SimConfig{
-							Nodes: ids, Topology: topology.FullMesh(ids),
-							Algorithm: goldenAlgorithms(ids)[algo], Delay: delays[dname](),
-							Seed: 3, LogOutput: io.Discard, Mode: mode, MaxTime: 300,
-						}
-						sc.apply(&cfg, ids)
-						sim := core.New(cfg)
-						sim.Run()
-						// Every field of every record, including message IDs,
-						// delay keys and the event each record belongs to.
-						var lines []string
-						for _, r := range sim.Logger().Records() {
-							if r.Kind != core.KindRun { // names the engine
-								lines = append(lines, fmt.Sprintf("%+v", r))
-							}
-						}
-						sort.Strings(lines)
-						return core.DumpNodes(sim), lines
-					}
-					seqState, seqTrace := run(core.ModeSequential)
-					parState, parTrace := run(core.ModeParallel)
-					if seqState != parState {
-						t.Errorf("final states differ:\nsequential:\n%s\nparallel:\n%s", seqState, parState)
-					}
-					if strings.Join(seqTrace, "\n") != strings.Join(parTrace, "\n") {
-						for i := range seqTrace {
-							if i >= len(parTrace) || seqTrace[i] != parTrace[i] {
-								t.Fatalf("traces differ (%d vs %d entries) at sorted entry %d:\n seq: %s\n par: %s",
-									len(seqTrace), len(parTrace), i, seqTrace[i], safeIndex(parTrace, i))
-							}
-						}
-						t.Fatalf("traces differ: %d vs %d entries", len(seqTrace), len(parTrace))
-					}
-				})
-			}
-		}
-	}
-}
-
-func safeIndex(s []string, i int) string {
-	if i < len(s) {
-		return s[i]
-	}
-	return "<none>"
-}
-
 // TestOutputsMatchState cross-checks the outputs the examples declare (C1b)
 // with the final state the oracles read, in every golden scenario: the
 // delivered value, the committed sequence and the recognised leader. Nodes
@@ -240,56 +162,54 @@ func safeIndex(s []string, i int) string {
 func TestOutputsMatchState(t *testing.T) {
 	for _, algo := range goldenOrder {
 		for _, sc := range goldenScenarios {
-			for _, mode := range []core.ExecutionMode{core.ModeSequential, core.ModeParallel} {
-				t.Run(fmt.Sprintf("%s_%s_%s", algo, sc.name, mode), func(t *testing.T) {
-					ids := goldenIDs(7)
-					cfg := core.SimConfig{
-						Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: goldenAlgorithms(ids)[algo],
-						Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
-						LogOutput: io.Discard, Mode: mode, MaxTime: 300,
+			t.Run(fmt.Sprintf("%s_%s", algo, sc.name), func(t *testing.T) {
+				ids := goldenIDs(7)
+				cfg := core.SimConfig{
+					Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: goldenAlgorithms(ids)[algo],
+					Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
+					LogOutput: io.Discard, MaxTime: 300,
+				}
+				sc.apply(&cfg, ids)
+				sim := core.New(cfg)
+				sim.Run()
+				delivered := outputs.Deliver.Last(sim)
+				leaders := outputs.Leader.Last(sim)
+				for _, id := range ids {
+					if sim.RestartCount(id) > 0 {
+						continue
 					}
-					sc.apply(&cfg, ids)
-					sim := core.New(cfg)
-					sim.Run()
-					delivered := outputs.Deliver.Last(sim)
-					leaders := outputs.Leader.Last(sim)
-					for _, id := range ids {
-						if sim.RestartCount(id) > 0 {
-							continue
+					commits := outputs.Commit.Values(sim, id)
+					var state any
+					var ok bool
+					switch algo {
+					case "flooding_naive":
+						state, ok = naiveflood.ReceivedValue(sim, id)
+					case "flooding":
+						state, ok = ackflood.ReceivedValue(sim, id)
+					case "bracha":
+						if bracha.Delivered(sim, id) {
+							state, ok = bracha.DeliveredValue(sim, id)
 						}
-						commits := outputs.Commit.Values(sim, id)
-						var state any
-						var ok bool
-						switch algo {
-						case "flooding_naive":
-							state, ok = naiveflood.ReceivedValue(sim, id)
-						case "flooding":
-							state, ok = ackflood.ReceivedValue(sim, id)
-						case "bracha":
-							if bracha.Delivered(sim, id) {
-								state, ok = bracha.DeliveredValue(sim, id)
-							}
-						case "bully":
-							if l := bully.Leader(sim, id); l != "" && leaders[id] != l {
-								t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
-							}
-						case "raft", "raft_pvcq":
-							checkSeq(t, id, commits, raft.Committed(sim, id))
-							if l := raft.CurrentLeader(sim, id); l != "" && leaders[id] != l {
-								t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
-							}
+					case "bully":
+						if l := bully.Leader(sim, id); l != "" && leaders[id] != l {
+							t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
 						}
-						if got, out := delivered[id]; ok != out || got != state {
-							t.Errorf("%s: delivered output %v (%v), state %v (%v)", id, got, out, state, ok)
+					case "raft", "raft_pvcq":
+						checkSeq(t, id, commits, raft.Committed(sim, id))
+						if l := raft.CurrentLeader(sim, id); l != "" && leaders[id] != l {
+							t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
 						}
 					}
-					for _, v := range sim.Violations() {
-						if sim.RestartCount(v.Node) == 0 {
-							t.Errorf("violation on a node that never restarted: %+v", v)
-						}
+					if got, out := delivered[id]; ok != out || got != state {
+						t.Errorf("%s: delivered output %v (%v), state %v (%v)", id, got, out, state, ok)
 					}
-				})
-			}
+				}
+				for _, v := range sim.Violations() {
+					if sim.RestartCount(v.Node) == 0 {
+						t.Errorf("violation on a node that never restarted: %+v", v)
+					}
+				}
+			})
 		}
 	}
 }

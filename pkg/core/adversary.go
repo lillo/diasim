@@ -28,15 +28,6 @@ type Adversary interface {
 	OnInstant(ctl Control)
 }
 
-// LocalAdversary marks an adversary that uses only OnEvent and keeps no
-// state shared between puppets: each corrupted node acts on its own. The
-// parallel engine accepts only local adversaries (a global one would need a
-// synchronization at every instant).
-type LocalAdversary interface {
-	Adversary
-	Local()
-}
-
 // EventKind is the kind of a node event.
 type EventKind uint8
 

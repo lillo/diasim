@@ -111,12 +111,6 @@
 // StopOnRequest); [Simulator.EndReason] says which. Algorithms that never
 // stop their timers — heartbeats — need a horizon or a stop condition.
 //
-// Two engines run the same execution: the sequential one (the default) and
-// a parallel one (SimConfig.Mode = ModeParallel) based on conservative
-// parallel discrete-event simulation (Chandy–Misra–Bryant, with lookahead
-// from the delay model). The parallel engine does not support global
-// adversaries.
-//
 // # Randomness and reproducibility
 //
 // Every random choice comes from a stream derived from SimConfig.Seed and

@@ -342,29 +342,12 @@ func TestOnInstant(t *testing.T) {
 	expect(t, "instants", instants, []int64{0, 5, 7})
 }
 
-func TestParallelRejectsGlobalAdversary(t *testing.T) {
-	ids := nodeIDs("A", "B")
-	cfg := core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: idleAlgo{},
-		LogOutput: io.Discard, Mode: core.ModeParallel,
-		Byzantine: &core.ByzantineConfig{FixedByzantineNodes: nodeIDs("B"), Adversary: &scriptAdv{}}}
-	func() {
-		defer func() {
-			if r := recover(); r == nil || !strings.Contains(fmt.Sprint(r), "sequential engine") {
-				t.Errorf("parallel engine with a global adversary: %v", r)
-			}
-		}()
-		core.New(cfg).Run()
-	}()
-	cfg.Byzantine.Adversary = adversary.Intercept(adversary.Silent{})
-	core.New(cfg).Run() // a local adversary is fine
-}
-
 func TestLoss(t *testing.T) {
-	count := func(mode core.ExecutionMode, p float64) (int, string) {
+	count := func(p float64) (int, string) {
 		j := &journal{}
 		ids := nodeIDs("A", "B", "C", "D", "E", "F")
 		sim := core.New(core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: greeter(j),
-			Delay: &core.SeededDelay{Min: 1, Max: 4}, Seed: 8, LogOutput: io.Discard, Mode: mode,
+			Delay: &core.SeededDelay{Min: 1, Max: 4}, Seed: 8, LogOutput: io.Discard,
 			Loss: network.Bernoulli{P: p}})
 		sim.Run()
 		n := 0
@@ -375,15 +358,15 @@ func TestLoss(t *testing.T) {
 		}
 		return n, strings.Join(all, ",") + fmt.Sprint(len(recordsOf(sim, core.KindMsgDrop)))
 	}
-	if n, _ := count(core.ModeSequential, 0); n != 30 {
+	if n, _ := count(0); n != 30 {
 		t.Errorf("P=0: %d deliveries, want 30", n)
 	}
-	if n, _ := count(core.ModeSequential, 1); n != 0 {
+	if n, _ := count(1); n != 0 {
 		t.Errorf("P=1: %d deliveries, want 0", n)
 	}
-	n, seq := count(core.ModeSequential, 0.3)
-	_, par := count(core.ModeParallel, 0.3)
-	if n == 0 || n == 30 || seq != par {
-		t.Errorf("P=0.3: %d deliveries; engines agree: %v", n, seq == par)
+	n, first := count(0.3)
+	_, again := count(0.3)
+	if n == 0 || n == 30 || first != again {
+		t.Errorf("P=0.3: %d deliveries; the same losses when run again: %v", n, first == again)
 	}
 }

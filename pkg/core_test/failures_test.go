@@ -8,8 +8,7 @@ import (
 )
 
 // Tests of the failure model (SimConfig.Failures): a Schedule of outages,
-// several per node, merged when they overlap. Every test runs in both
-// engines.
+// several per node, merged when they overlap.
 
 // failuresOf lists the crashes, recoveries and link failures of a run.
 func failuresOf(sim *core.Simulator) []string {
@@ -44,34 +43,28 @@ func TestScheduleOutages(t *testing.T) {
 			[]string{"2 LINK_FAIL A→B", "5 LINK_RECOVER A→B"}, 0},
 	}
 	for _, tc := range cases {
-		for _, mode := range bothModes {
-			t.Run(tc.name+"/"+string(mode), func(t *testing.T) {
-				sim := runScripted(mode, nodeIDs("A", "B"), &scripted{}, func(c *core.SimConfig) {
-					c.Failures = tc.schedule
-				})
-				expect(t, "failures", failuresOf(sim), tc.want)
-				expect(t, "restarts of A", sim.RestartCount("A"), tc.restarts)
+		t.Run(tc.name, func(t *testing.T) {
+			sim := runScripted(nodeIDs("A", "B"), &scripted{}, func(c *core.SimConfig) {
+				c.Failures = tc.schedule
 			})
-		}
+			expect(t, "failures", failuresOf(sim), tc.want)
+			expect(t, "restarts of A", sim.RestartCount("A"), tc.restarts)
+		})
 	}
 }
 
 // A message sent on a failed link is lost.
 func TestLinkOutageDropsMessages(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			algo := &scripted{start: func(n *core.Node) {
-				if n.ID() == "A" {
-					n.SetTimer(1)
-					n.SetTimer(4)
-				}
-			}, tick: func(n *core.Node) { n.Send("B", "ping") }}
-			sim := runScripted(mode, nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
-				c.Failures = core.Schedule{{From: "A", To: "B", At: 1, Until: 3}}
-			})
-			expect(t, "B", logOf(sim, "B", "MSG_DELIVER"), []string{"5 MSG_DELIVER from=A payload=ping"})
-		})
-	}
+	algo := &scripted{start: func(n *core.Node) {
+		if n.ID() == "A" {
+			n.SetTimer(1)
+			n.SetTimer(4)
+		}
+	}, tick: func(n *core.Node) { n.Send("B", "ping") }}
+	sim := runScripted(nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{From: "A", To: "B", At: 1, Until: 3}}
+	})
+	expect(t, "B", logOf(sim, "B", "MSG_DELIVER"), []string{"5 MSG_DELIVER from=A payload=ping"})
 }
 
 func TestInvalidOutagePanics(t *testing.T) {
@@ -88,7 +81,7 @@ func TestInvalidOutagePanics(t *testing.T) {
 					t.Errorf("no panic")
 				}
 			}()
-			runScripted(core.ModeSequential, nodeIDs("A", "B"), &scripted{}, func(c *core.SimConfig) {
+			runScripted(nodeIDs("A", "B"), &scripted{}, func(c *core.SimConfig) {
 				c.Failures = core.Schedule{o}
 			})
 		})

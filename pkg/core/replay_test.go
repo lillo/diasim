@@ -17,8 +17,6 @@ import (
 
 // Tests of the decision record and of replay (roadmap item C6b).
 
-var bothModes = []core.ExecutionMode{core.ModeSequential, core.ModeParallel}
-
 func expect(t *testing.T, what string, got, want any) {
 	t.Helper()
 	if fmt.Sprint(got) != fmt.Sprint(want) {
@@ -26,12 +24,12 @@ func expect(t *testing.T, what string, got, want any) {
 	}
 }
 
-func replayConfig(algo core.Algorithm, mode core.ExecutionMode) core.SimConfig {
+func replayConfig(algo core.Algorithm) core.SimConfig {
 	ids := goldenIDs(7)
 	return core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algo,
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 11,
-		LogOutput: io.Discard, Mode: mode, MaxTime: 400,
+		LogOutput: io.Discard, MaxTime: 400,
 		Failures: &core.FailureConfig{NodeFailureRate: 0.3, LinkFailureRate: 0.1,
 			FailureDurationMin: 5, FailureDurationMax: 40, FirstFailureAfter: 2},
 	}
@@ -42,8 +40,8 @@ func raftAlgo() core.Algorithm {
 	return &raft.Algorithm{Initiator: ids[0], Values: []any{"v1", "v2", "v3"}}
 }
 
-// signature is a trace without its header (which names seed and engine),
-// as a sorted multiset of records.
+// signature is a trace without its header (which names the seed), as a
+// sorted multiset of records.
 func signature(recs []core.Record) []string {
 	var out []string
 	for _, r := range recs {
@@ -69,12 +67,10 @@ func sameTrace(t *testing.T, got, want []core.Record) {
 }
 
 // TestReplayReproducesRun: a run with random delays and random failures is
-// recorded in the sequential engine and replayed — with another seed and
-// another delay model, which the replay must ignore — in both engines. The
-// replay is the same execution. (Without replay the parallel engine draws
-// SeededDelay from other random streams.)
+// recorded and replayed with another seed and another delay model, which
+// the replay must ignore. The replay is the same execution.
 func TestReplayReproducesRun(t *testing.T) {
-	orig := core.New(replayConfig(raftAlgo(), core.ModeSequential))
+	orig := core.New(replayConfig(raftAlgo()))
 	orig.Run()
 	recorded := orig.Logger().Records()
 	d, err := core.DecisionsFrom(recorded)
@@ -84,19 +80,17 @@ func TestReplayReproducesRun(t *testing.T) {
 	if len(d.Delays) == 0 || len(d.Schedule) == 0 {
 		t.Fatalf("decisions: %d delays, %d failures", len(d.Delays), len(d.Schedule))
 	}
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			cfg := replayConfig(raftAlgo(), mode)
-			cfg.Seed, cfg.Delay, cfg.Failures, cfg.Replay = 999, &core.FixedDelay{Min: 3, Max: 3}, nil, d
-			sim := core.New(cfg)
-			sim.Run()
-			if why := sim.Divergence(); why != "" {
-				t.Fatalf("divergence: %s", why)
-			}
-			sameTrace(t, sim.Logger().Records(), recorded)
-			expect(t, "committed", fmt.Sprint(raft.Committed(sim, "N3")), fmt.Sprint(raft.Committed(orig, "N3")))
-		})
-	}
+	t.Run("replay", func(t *testing.T) {
+		cfg := replayConfig(raftAlgo())
+		cfg.Seed, cfg.Delay, cfg.Failures, cfg.Replay = 999, &core.FixedDelay{Min: 3, Max: 3}, nil, d
+		sim := core.New(cfg)
+		sim.Run()
+		if why := sim.Divergence(); why != "" {
+			t.Fatalf("divergence: %s", why)
+		}
+		sameTrace(t, sim.Logger().Records(), recorded)
+		expect(t, "committed", fmt.Sprint(raft.Committed(sim, "N3")), fmt.Sprint(raft.Committed(orig, "N3")))
+	})
 }
 
 // TestReplayFromJSON: the decisions survive the trip through a JSON Lines
@@ -104,7 +98,7 @@ func TestReplayReproducesRun(t *testing.T) {
 func TestReplayFromJSON(t *testing.T) {
 	var buf bytes.Buffer
 	w := trace.NewJSONWriter(&buf)
-	cfg := replayConfig(raftAlgo(), core.ModeSequential)
+	cfg := replayConfig(raftAlgo())
 	cfg.Trace = []core.Sink{w}
 	orig := core.New(cfg)
 	orig.Run()
@@ -117,7 +111,7 @@ func TestReplayFromJSON(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cfg = replayConfig(raftAlgo(), core.ModeSequential)
+	cfg = replayConfig(raftAlgo())
 	cfg.Seed, cfg.Replay = 5, d
 	sim := core.New(cfg)
 	sim.Run()
@@ -171,7 +165,7 @@ var tA = core.NewTimer("a")
 func TestReplayDetectsDivergence(t *testing.T) {
 	flood := func() core.Algorithm { return &ackflood.Algorithm{Initiator: "N0", Value: "x"} }
 	record := func(algo core.Algorithm) *core.Decisions {
-		cfg := replayConfig(algo, core.ModeSequential)
+		cfg := replayConfig(algo)
 		cfg.Failures = nil
 		sim := core.New(cfg)
 		sim.Run()
@@ -196,31 +190,36 @@ func TestReplayDetectsDivergence(t *testing.T) {
 		{"fewer messages", pingRun, func() core.Algorithm { return pinger{count: 3} }, "2 messages of the recorded run were never sent"},
 	}
 	for _, tc := range cases {
-		for _, mode := range bothModes {
-			t.Run(tc.name+"/"+string(mode), func(t *testing.T) {
-				cfg := replayConfig(tc.algo(), mode)
-				cfg.Failures, cfg.Replay = nil, tc.decision
-				sim := core.New(cfg)
-				sim.Run()
-				why := sim.Divergence()
-				if !strings.Contains(why, tc.want) {
-					t.Fatalf("divergence = %q, want it to mention %q", why, tc.want)
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := replayConfig(tc.algo())
+			cfg.Failures, cfg.Replay = nil, tc.decision
+			sim := core.New(cfg)
+			sim.Run()
+			why := sim.Divergence()
+			if !strings.Contains(why, tc.want) {
+				t.Fatalf("divergence = %q, want it to mention %q", why, tc.want)
+			}
+			var divs []string
+			var end core.Record
+			for _, r := range sim.Logger().Records() {
+				switch r.Kind {
+				case core.KindDivergence:
+					divs = append(divs, r.Text)
+				case core.KindSimEnd:
+					end = r
 				}
-				var divs []string
-				var end core.Record
-				for _, r := range sim.Logger().Records() {
-					switch r.Kind {
-					case core.KindDivergence:
-						divs = append(divs, r.Text)
-					case core.KindSimEnd:
-						end = r
-					}
-				}
-				expect(t, "DIVERGENCE records", divs, []string{why})
-				if tc.name != "fewer messages" && !strings.Contains(end.Details(), "stopped: divergence") {
-					t.Errorf("the run did not stop at the divergence: %s", end.Details())
-				}
-			})
-		}
+			}
+			expect(t, "DIVERGENCE records", divs, []string{why})
+			if tc.name != "fewer messages" && !strings.Contains(end.Details(), "stopped: divergence") {
+				t.Errorf("the run did not stop at the divergence: %s", end.Details())
+			}
+		})
 	}
+}
+
+func safeIndex(s []string, i int) string {
+	if i < len(s) {
+		return s[i]
+	}
+	return "<none>"
 }

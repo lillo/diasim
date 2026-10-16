@@ -7,20 +7,6 @@ import (
 	"sort"
 )
 
-// ExecutionMode selects between the sequential (default) event loop and the
-// parallel CMB-based engine with barrier synchronization.
-type ExecutionMode string
-
-// The execution modes. Both run the same execution (same trace, same final
-// state); the parallel one does not support global adversaries.
-const (
-	// ModeSequential processes the events with a single queue (default).
-	ModeSequential ExecutionMode = "sequential"
-	// ModeParallel runs one logical process per node, synchronized by
-	// barriers (conservative parallel discrete-event simulation).
-	ModeParallel ExecutionMode = "parallel"
-)
-
 // SimConfig is the configuration of a run. Only Nodes, Topology and
 // Algorithm are required; the zero value of every other field is a sensible
 // default (unit delays, no failures, no adversary, no horizon).
@@ -65,8 +51,7 @@ type SimConfig struct {
 	StopOnRequest bool
 	// StopWhen, if set, is evaluated after every instant, and the run ends
 	// when it returns true. It may read the simulator (Inspect, Outputs,
-	// IsCrashed, ...) but must not change it. With StopOnRequest or StopWhen
-	// the parallel engine synchronizes at every instant, which slows it.
+	// IsCrashed, ...) but must not change it.
 	StopWhen func(*Simulator) bool
 	// Marks are phase markers of the scenario (start of the warm-up, of an
 	// attack, ...), recorded in the trace at their time.
@@ -81,16 +66,14 @@ type SimConfig struct {
 	// the Byzantine nodes. Failures and the choice of Byzantine nodes in the
 	// configuration are ignored.
 	Replay *Decisions
-	// BatchSize is the number of simultaneous events of the sequential
-	// engine computed together before their effects are committed (default
-	// 1). It does not change the execution.
+	// BatchSize is the number of simultaneous events computed together
+	// before their effects are committed (default 1). It does not change
+	// the execution.
 	BatchSize int
-	// Mode selects the engine (default ModeSequential).
-	Mode ExecutionMode
 	// MaxTime, if > 0, is the simulation horizon: events scheduled after
 	// this logical time are not processed and the run ends ("max time").
 	// It is the one way to bound a run, with the same meaning for any
-	// number of nodes; both engines process exactly the same events.
+	// number of nodes.
 	// Without it a run goes on while there are events: algorithms that
 	// never stop their timers (heartbeats) need MaxTime or StopWhen.
 	MaxTime int64
@@ -318,12 +301,8 @@ func (s *Simulator) pushEvent(e *event) {
 	s.queue.Push(e)
 }
 
-// Run executes the simulation with the configured engine and returns the
-// number of events processed (steps). The parallel engine panics if the
-// adversary is not local (LocalAdversary).
+// Run executes the simulation and returns the number of events processed
+// (steps).
 func (s *Simulator) Run() int {
-	if s.cfg.Mode == ModeParallel {
-		return s.runParallel()
-	}
 	return s.runSequential()
 }

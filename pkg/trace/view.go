@@ -37,8 +37,7 @@ type step struct {
 // Steps groups a trace by step: each node event (a start, a delivery, a
 // timer) with the records it caused, and the simulator's own records
 // (failures, recoveries) on their own. Steps are ordered by time, then the
-// simulator's before the nodes', then by node and event: the same order for
-// the same execution in both engines.
+// simulator's before the nodes', then by node and event.
 func Steps(recs []core.Record) [][]core.Record {
 	byCause := map[[2]any]*step{}
 	var steps []*step

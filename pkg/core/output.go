@@ -124,7 +124,7 @@ type Emission struct {
 
 // Note adds an annotation to the trace, for debugging: unlike fmt.Println it
 // carries the time and the node, and keeps its place among the node's
-// actions in both engines.
+// actions.
 func (n *Node) Note(format string, args ...any) {
 	n.runtime.AddAction(Action{Type: actionNote, Payload: fmt.Sprintf(format, args...)})
 }

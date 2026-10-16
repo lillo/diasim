@@ -10,7 +10,7 @@ type DelayModel interface {
 // RandomDelay is a delay model that draws every delay at random. The
 // simulator calls RandomDelay with the sending node's own delay stream (see
 // streams.go), so that the delays do not depend on what other components
-// draw, and are the same in both engines.
+// draw.
 type RandomDelay interface {
 	DelayModel
 	RandomDelay(rng *rand.Rand, from, to NodeID, payload any) int64

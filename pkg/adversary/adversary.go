@@ -21,11 +21,10 @@
 //
 // # Local and global adversaries
 //
-// A local adversary (core.LocalAdversary) acts on each puppet on its own,
-// in OnEvent only: Intercept(...) and ForgeAndFlood. It runs in both
-// engines. A global adversary coordinates its puppets, watches the whole
-// run or acts on messages in flight (Start, OnSend, OnInstant): SplitBrain,
-// ChaseLeader, NetEclipse, Replay. It runs in the sequential engine only.
+// A local adversary acts on each puppet on its own, in OnEvent only:
+// Intercept(...) and ForgeAndFlood. A global adversary coordinates its
+// puppets, watches the whole run or acts on messages in flight (Start,
+// OnSend, OnInstant): SplitBrain, ChaseLeader, NetEclipse, Replay.
 //
 // # Strategies
 //
@@ -46,9 +45,7 @@
 //
 // # Writing an adversary
 //
-// Embed Base, override the methods the attack needs, and declare Local()
-// if it only uses OnEvent and keeps no state shared between puppets. In
-// OnEvent, Puppet.Honest returns what the correct algorithm would do; the
+// Embed Base and override the methods the attack needs. In OnEvent, Puppet.Honest returns what the correct algorithm would do; the
 // adversary performs it, changes it or replaces it. A puppet's own
 // messages are the adversary's to change; acting on the messages of correct
 // nodes (dropping, forging, tampering, replaying) is allowed only by the
@@ -97,8 +94,6 @@ type intercepting struct {
 	Base
 	ic Interceptor
 }
-
-func (intercepting) Local() {}
 
 func (a intercepting) OnEvent(p *core.Puppet, _ core.Event) {
 	for _, act := range p.Honest() {
@@ -159,9 +154,6 @@ type ForgeAndFlood struct {
 
 // lastFlood is the time of a corrupted node's last flood.
 var lastFlood = core.NewVarWith("adversary_lastFlood", func() int64 { return -1 })
-
-// Local marks ForgeAndFlood as a local adversary: it runs in both engines.
-func (ForgeAndFlood) Local() {}
 
 // OnEvent runs the honest algorithm, keeps its actions other than sends
 // (timers, state), and, if the puppet would send and has not flooded at

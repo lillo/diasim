@@ -15,7 +15,7 @@ import (
 
 // Tests of the API for algorithm writers (roadmap item C0): Now, typed state
 // variables, Broadcast and Multicast, declared timers, and the simulator's view
-// for oracles. Every test runs in both engines.
+// for oracles.
 
 // scripted is an algorithm whose handlers are given as functions.
 type scripted struct {
@@ -42,8 +42,7 @@ func (a *scripted) OnTick(n *core.Node) {
 	}
 }
 
-// journal records what handlers observe, per node (handlers of different
-// nodes run concurrently in the parallel engine).
+// journal records what handlers observe, per node.
 type journal struct {
 	mu sync.Mutex
 	m  map[core.NodeID][]string
@@ -64,10 +63,19 @@ func (j *journal) get(id core.NodeID) []string {
 	return append([]string(nil), j.m[id]...)
 }
 
-func runScripted(mode core.ExecutionMode, ids []core.NodeID, algo core.Algorithm, tweak func(*core.SimConfig)) *core.Simulator {
+// nodeIDs turns names into node IDs.
+func nodeIDs(names ...string) []core.NodeID {
+	ids := make([]core.NodeID, len(names))
+	for i, n := range names {
+		ids[i] = core.NodeID(n)
+	}
+	return ids
+}
+
+func runScripted(ids []core.NodeID, algo core.Algorithm, tweak func(*core.SimConfig)) *core.Simulator {
 	cfg := core.SimConfig{
 		Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algo,
-		Delay: &core.FixedDelay{Min: 1, Max: 1}, LogOutput: io.Discard, Mode: mode, MaxTime: 1000,
+		Delay: &core.FixedDelay{Min: 1, Max: 1}, LogOutput: io.Discard, MaxTime: 1000,
 	}
 	if tweak != nil {
 		tweak(&cfg)
@@ -101,29 +109,25 @@ func logOf(sim *core.Simulator, id core.NodeID, kinds ...string) []string {
 }
 
 func TestNow(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			ids := nodeIDs("A", "B")
-			j := &journal{}
-			algo := &scripted{
-				start: func(n *core.Node) {
-					j.add(n, "start")
-					if n.ID() == "A" {
-						n.Send("B", "hi")
-						n.SetTimer(7)
-					}
-				},
-				msg:  func(n *core.Node, m core.Message) { j.add(n, "msg") },
-				tick: func(n *core.Node) { j.add(n, "tick") },
+	ids := nodeIDs("A", "B")
+	j := &journal{}
+	algo := &scripted{
+		start: func(n *core.Node) {
+			j.add(n, "start")
+			if n.ID() == "A" {
+				n.Send("B", "hi")
+				n.SetTimer(7)
 			}
-			runScripted(mode, ids, algo, func(c *core.SimConfig) {
-				c.Delay = &core.FixedDelay{Min: 4, Max: 4}
-				c.Failures = core.Schedule{{Node: "B", At: 10, Until: 12}}
-			})
-			expect(t, "A", j.get("A"), []string{"0:start", "7:tick"})
-			expect(t, "B", j.get("B"), []string{"0:start", "4:msg", "12:start"})
-		})
+		},
+		msg:  func(n *core.Node, m core.Message) { j.add(n, "msg") },
+		tick: func(n *core.Node) { j.add(n, "tick") },
 	}
+	runScripted(ids, algo, func(c *core.SimConfig) {
+		c.Delay = &core.FixedDelay{Min: 4, Max: 4}
+		c.Failures = core.Schedule{{Node: "B", At: 10, Until: 12}}
+	})
+	expect(t, "A", j.get("A"), []string{"0:start", "7:tick"})
+	expect(t, "B", j.get("B"), []string{"0:start", "4:msg", "12:start"})
 }
 
 var (
@@ -134,43 +138,39 @@ var (
 )
 
 func TestVars(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			ids := nodeIDs("A", "B", "C")
-			j := &journal{}
-			algo := &scripted{
-				start: func(n *core.Node) {
-					j.add(n, "counter=%d has=%v label=%q", counter.Get(n), counter.Has(n), label.Get(n))
-					counter.Set(n, counter.Get(n)+1)
-					n.Broadcast("hello")
-				},
-				msg: func(n *core.Node, m core.Message) {
-					seen.Get(n)[m.From] = true // in place, no Set
-					counter.Set(n, counter.Get(n)+1)
-				},
-			}
-			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
-				c.Failures = core.Schedule{{Node: "C", At: 5, Until: 6}}
-			})
-			expect(t, "A at start", j.get("A"), []string{`0:counter=0 has=false label=""`})
-			a := sim.Inspect("A")
-			// Its start, then hello from B and C at 1, and from C again after
-			// its restart at 6.
-			expect(t, "counter", counter.Get(a), 4)
-			expect(t, "seen", seen.Get(a), map[core.NodeID]bool{"B": true, "C": true})
-			expect(t, "label set", label.Has(a), false)
-			// The restart cleared C's state; C counted only its new start.
-			expect(t, "C counter", counter.Get(sim.Inspect("C")), 1)
-			expect(t, "C seen", seen.Has(sim.Inspect("C")), false)
-			// An oracle reading an unset variable gets the initial value,
-			// without storing it.
-			expect(t, "C history", history.Get(sim.Inspect("C")), []string(nil))
-			expect(t, "C history stored", history.Has(sim.Inspect("C")), false)
-			// Unknown node: empty view.
-			expect(t, "unknown exists", sim.Inspect("Z").Exists(), false)
-			expect(t, "unknown counter", counter.Get(sim.Inspect("Z")), 0)
-		})
+	ids := nodeIDs("A", "B", "C")
+	j := &journal{}
+	algo := &scripted{
+		start: func(n *core.Node) {
+			j.add(n, "counter=%d has=%v label=%q", counter.Get(n), counter.Has(n), label.Get(n))
+			counter.Set(n, counter.Get(n)+1)
+			n.Broadcast("hello")
+		},
+		msg: func(n *core.Node, m core.Message) {
+			seen.Get(n)[m.From] = true // in place, no Set
+			counter.Set(n, counter.Get(n)+1)
+		},
 	}
+	sim := runScripted(ids, algo, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: "C", At: 5, Until: 6}}
+	})
+	expect(t, "A at start", j.get("A"), []string{`0:counter=0 has=false label=""`})
+	a := sim.Inspect("A")
+	// Its start, then hello from B and C at 1, and from C again after
+	// its restart at 6.
+	expect(t, "counter", counter.Get(a), 4)
+	expect(t, "seen", seen.Get(a), map[core.NodeID]bool{"B": true, "C": true})
+	expect(t, "label set", label.Has(a), false)
+	// The restart cleared C's state; C counted only its new start.
+	expect(t, "C counter", counter.Get(sim.Inspect("C")), 1)
+	expect(t, "C seen", seen.Has(sim.Inspect("C")), false)
+	// An oracle reading an unset variable gets the initial value,
+	// without storing it.
+	expect(t, "C history", history.Get(sim.Inspect("C")), []string(nil))
+	expect(t, "C history stored", history.Has(sim.Inspect("C")), false)
+	// Unknown node: empty view.
+	expect(t, "unknown exists", sim.Inspect("Z").Exists(), false)
+	expect(t, "unknown counter", counter.Get(sim.Inspect("Z")), 0)
 }
 
 func TestVarTypeMismatchPanics(t *testing.T) {
@@ -181,44 +181,40 @@ func TestVarTypeMismatchPanics(t *testing.T) {
 		core.NewVar[string]("counter").Set(n, "not an int")
 		counter.Get(n)
 	}}
-	runScripted(core.ModeSequential, ids, algo, nil)
+	runScripted(ids, algo, nil)
 	if s, _ := msg.(string); !strings.Contains(s, `"counter" holds a string, not a int`) {
 		t.Errorf("panic = %v", msg)
 	}
 }
 
 func TestBroadcastMulticast(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			ids := nodeIDs("A", "B", "C", "D", "E")
-			skip := []core.NodeID{"C", "E"}
-			algo := &scripted{start: func(n *core.Node) {
-				if n.ID() != "A" {
-					return
-				}
-				n.Broadcast("all")
-				n.Broadcast("but-B", "B")
-				n.Broadcast("but-C-E", skip...)
-				n.Multicast("quorum", "D", "B")
-			}}
-			// A ring: A's neighbours are B and E.
-			ring := topology.Ring(ids)
-			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
-				c.Topology = ring
-				c.Algorithm = algo
-			})
-			got := logOf(sim, "A", "MSG_SEND", "MSG_DROP")
-			want := []string{
-				"0 MSG_SEND to=B payload=all", "0 MSG_SEND to=E payload=all",
-				"0 MSG_SEND to=E payload=but-B",
-				"0 MSG_SEND to=B payload=but-C-E",
-				"0 MSG_SEND to=D payload=quorum", // D is not a neighbour: dropped
-				"0 MSG_SEND to=B payload=quorum",
-			}
-			expect(t, "sends of A", got, want)
-			expect(t, "drops at D", logOf(sim, "D", "MSG_DROP"), []string{"0 MSG_DROP from=A reason=not a neighbor"})
-		})
+	ids := nodeIDs("A", "B", "C", "D", "E")
+	skip := []core.NodeID{"C", "E"}
+	algo := &scripted{start: func(n *core.Node) {
+		if n.ID() != "A" {
+			return
+		}
+		n.Broadcast("all")
+		n.Broadcast("but-B", "B")
+		n.Broadcast("but-C-E", skip...)
+		n.Multicast("quorum", "D", "B")
+	}}
+	// A ring: A's neighbours are B and E.
+	ring := topology.Ring(ids)
+	sim := runScripted(ids, algo, func(c *core.SimConfig) {
+		c.Topology = ring
+		c.Algorithm = algo
+	})
+	got := logOf(sim, "A", "MSG_SEND", "MSG_DROP")
+	want := []string{
+		"0 MSG_SEND to=B payload=all", "0 MSG_SEND to=E payload=all",
+		"0 MSG_SEND to=E payload=but-B",
+		"0 MSG_SEND to=B payload=but-C-E",
+		"0 MSG_SEND to=D payload=quorum", // D is not a neighbour: dropped
+		"0 MSG_SEND to=B payload=quorum",
 	}
+	expect(t, "sends of A", got, want)
+	expect(t, "drops at D", logOf(sim, "D", "MSG_DROP"), []string{"0 MSG_DROP from=A reason=not a neighbor"})
 }
 
 var (
@@ -356,20 +352,18 @@ func TestTimers(t *testing.T) {
 		},
 	}
 	for _, tc := range cases {
-		for _, mode := range bothModes {
-			t.Run(tc.name+"/"+string(mode), func(t *testing.T) {
-				j := &journal{}
-				sim := runScripted(mode, nodeIDs("A", "B"), timerScript(j, tc.start, tc.tick), tc.tweak)
-				expect(t, "ticks of A", j.get("A"), tc.want)
-				expect(t, "discarded timers of A", logOf(sim, "A", "TIMER_DISCARD"), tc.wantLog)
-			})
-		}
+		t.Run(tc.name, func(t *testing.T) {
+			j := &journal{}
+			sim := runScripted(nodeIDs("A", "B"), timerScript(j, tc.start, tc.tick), tc.tweak)
+			expect(t, "ticks of A", j.get("A"), tc.want)
+			expect(t, "discarded timers of A", logOf(sim, "A", "TIMER_DISCARD"), tc.wantLog)
+		})
 	}
 }
 
 func TestTimerNamesInLog(t *testing.T) {
 	j := &journal{}
-	sim := runScripted(core.ModeSequential, nodeIDs("A"), timerScript(j, func(n *core.Node) {
+	sim := runScripted(nodeIDs("A"), timerScript(j, func(n *core.Node) {
 		tA.Start(n, 2)
 		n.SetTimer(3)
 	}, nil), nil)
@@ -380,31 +374,27 @@ func TestTimerNamesInLog(t *testing.T) {
 }
 
 func TestSimulatorView(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			ids := nodeIDs("A", "B", "C", "D")
-			sim := runScripted(mode, ids, idleAlgo{}, func(c *core.SimConfig) {
-				c.Failures = core.Schedule{{Node: "A", At: 2}, {Node: "B", At: 2, Until: 4}}
-				c.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"C"},
-					Adversary: adversary.Intercept(adversary.Silent{})}
-			})
-			type row struct {
-				crashed, byz, correct bool
-				restarts              uint64
-			}
-			got := map[core.NodeID]row{}
-			for _, id := range append(ids, "Z") {
-				got[id] = row{sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)}
-			}
-			expect(t, "view", got, map[core.NodeID]row{
-				"A": {true, false, false, 0},
-				"B": {false, false, true, 1},
-				"C": {false, true, false, 0},
-				"D": {false, false, true, 0},
-				"Z": {false, false, false, 0},
-			})
-		})
+	ids := nodeIDs("A", "B", "C", "D")
+	sim := runScripted(ids, idleAlgo{}, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: "A", At: 2}, {Node: "B", At: 2, Until: 4}}
+		c.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"C"},
+			Adversary: adversary.Intercept(adversary.Silent{})}
+	})
+	type row struct {
+		crashed, byz, correct bool
+		restarts              uint64
 	}
+	got := map[core.NodeID]row{}
+	for _, id := range append(ids, "Z") {
+		got[id] = row{sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)}
+	}
+	expect(t, "view", got, map[core.NodeID]row{
+		"A": {true, false, false, 0},
+		"B": {false, false, true, 1},
+		"C": {false, true, false, 0},
+		"D": {false, false, true, 0},
+		"Z": {false, false, false, 0},
+	})
 }
 
 // ── Outputs, notes, stop conditions, marks (C1b) ─────────────────────────────
@@ -416,132 +406,116 @@ var (
 )
 
 func TestOutputs(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			ids := nodeIDs("A", "B", "C")
-			algo := &scripted{
-				start: func(n *core.Node) {
-					mood.Emit(n, "calm")
-					if n.ID() == "A" {
-						n.Broadcast("v")
-						slot.EmitFor(n, "s1", 7)
-						slot.EmitFor(n, "s2", 8)
-					}
-				},
-				msg: func(n *core.Node, m core.Message) {
-					slot.Emit(n, 1)
-					n.Note("got %v from %s", m.Payload, m.From)
-					trail.Emit(n, "x")
-					trail.Emit(n, "y")
-					mood.Emit(n, "busy")
-				},
+	ids := nodeIDs("A", "B", "C")
+	algo := &scripted{
+		start: func(n *core.Node) {
+			mood.Emit(n, "calm")
+			if n.ID() == "A" {
+				n.Broadcast("v")
+				slot.EmitFor(n, "s1", 7)
+				slot.EmitFor(n, "s2", 8)
 			}
-			sim := runScripted(mode, ids, algo, nil)
-			expect(t, "slot", slot.Last(sim), map[core.NodeID]int{"B": 1, "C": 1})
-			expect(t, "slot s2", slot.LastFor(sim, "s2"), map[core.NodeID]int{"A": 8})
-			expect(t, "mood", mood.Last(sim), map[core.NodeID]string{"A": "calm", "B": "busy", "C": "busy"})
-			expect(t, "trail of B", trail.Values(sim, "B"), []string{"x", "y"})
-			var b []string
-			for _, e := range sim.Emissions("B") {
-				b = append(b, fmt.Sprintf("%d %s %s %v", e.Time, e.Name, e.Instance, e.Value))
-			}
-			expect(t, "emissions of B", b, []string{"0 mood  calm", "1 slot  1", "1 trail  x", "1 trail  y", "1 mood  busy"})
-			expect(t, "violations", len(sim.Violations()), 0)
-			expect(t, "trace of B", logOf(sim, "B", "OUTPUT", "NOTE"), []string{
-				"0 OUTPUT mood=calm", "1 OUTPUT slot=1", "1 NOTE got v from A",
-				"1 OUTPUT trail=x", "1 OUTPUT trail=y", "1 OUTPUT mood=busy",
-			})
-			expect(t, "semantics", fmt.Sprint(slot.Semantics(), trail.Semantics(), mood.Semantics()), "once sequence current")
-		})
+		},
+		msg: func(n *core.Node, m core.Message) {
+			slot.Emit(n, 1)
+			n.Note("got %v from %s", m.Payload, m.From)
+			trail.Emit(n, "x")
+			trail.Emit(n, "y")
+			mood.Emit(n, "busy")
+		},
 	}
+	sim := runScripted(ids, algo, nil)
+	expect(t, "slot", slot.Last(sim), map[core.NodeID]int{"B": 1, "C": 1})
+	expect(t, "slot s2", slot.LastFor(sim, "s2"), map[core.NodeID]int{"A": 8})
+	expect(t, "mood", mood.Last(sim), map[core.NodeID]string{"A": "calm", "B": "busy", "C": "busy"})
+	expect(t, "trail of B", trail.Values(sim, "B"), []string{"x", "y"})
+	var b []string
+	for _, e := range sim.Emissions("B") {
+		b = append(b, fmt.Sprintf("%d %s %s %v", e.Time, e.Name, e.Instance, e.Value))
+	}
+	expect(t, "emissions of B", b, []string{"0 mood  calm", "1 slot  1", "1 trail  x", "1 trail  y", "1 mood  busy"})
+	expect(t, "violations", len(sim.Violations()), 0)
+	expect(t, "trace of B", logOf(sim, "B", "OUTPUT", "NOTE"), []string{
+		"0 OUTPUT mood=calm", "1 OUTPUT slot=1", "1 NOTE got v from A",
+		"1 OUTPUT trail=x", "1 OUTPUT trail=y", "1 OUTPUT mood=busy",
+	})
+	expect(t, "semantics", fmt.Sprint(slot.Semantics(), trail.Semantics(), mood.Semantics()), "once sequence current")
 }
 
 func TestOutputViolations(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			algo := &scripted{start: func(n *core.Node) {
-				slot.Emit(n, 1)
-				slot.Emit(n, 2)         // Once: twice
-				slot.EmitFor(n, "i", 1) // other instances are independent
-				slot.EmitFor(n, "j", 1)
-				slot.EmitFor(n, "j", 2) // twice for instance j
-				trail.Emit(n, "a")      // Sequence and Current: no constraint
-				trail.Emit(n, "a")
-				mood.Emit(n, "x")
-				mood.Emit(n, "x")
-			}}
-			sim := runScripted(mode, nodeIDs("A"), algo, nil)
-			var got []string
-			for _, v := range sim.Violations() {
-				got = append(got, v.Text)
-			}
-			expect(t, "violations", got, []string{
-				"slot output more than once",
-				"slot output more than once (instance j)",
-			})
-			expect(t, "trace", len(logOf(sim, "A", "VIOLATION")), 2)
-		})
+	algo := &scripted{start: func(n *core.Node) {
+		slot.Emit(n, 1)
+		slot.Emit(n, 2)         // Once: twice
+		slot.EmitFor(n, "i", 1) // other instances are independent
+		slot.EmitFor(n, "j", 1)
+		slot.EmitFor(n, "j", 2) // twice for instance j
+		trail.Emit(n, "a")      // Sequence and Current: no constraint
+		trail.Emit(n, "a")
+		mood.Emit(n, "x")
+		mood.Emit(n, "x")
+	}}
+	sim := runScripted(nodeIDs("A"), algo, nil)
+	var got []string
+	for _, v := range sim.Violations() {
+		got = append(got, v.Text)
 	}
+	expect(t, "violations", got, []string{
+		"slot output more than once",
+		"slot output more than once (instance j)",
+	})
+	expect(t, "trace", len(logOf(sim, "A", "VIOLATION")), 2)
 }
 
 func TestStopOnRequest(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			ids := nodeIDs("A", "B", "C")
-			// Each node ticks every 3; A asks to stop at 6, B at 9; C at 3,
-			// but C restarts at 7 (clearing its request) and asks again at 13.
-			algo := &scripted{
-				start: func(n *core.Node) { n.SetTimer(3) },
-				tick: func(n *core.Node) {
-					switch {
-					case n.ID() == "A" && n.Now() == 6, n.ID() == "B" && n.Now() == 9,
-						n.ID() == "C" && (n.Now() == 3 || n.Now() == 13):
-						n.RequestStop()
-					}
-					n.SetTimer(3)
-				},
+	ids := nodeIDs("A", "B", "C")
+	// Each node ticks every 3; A asks to stop at 6, B at 9; C at 3,
+	// but C restarts at 7 (clearing its request) and asks again at 13.
+	algo := &scripted{
+		start: func(n *core.Node) { n.SetTimer(3) },
+		tick: func(n *core.Node) {
+			switch {
+			case n.ID() == "A" && n.Now() == 6, n.ID() == "B" && n.Now() == 9,
+				n.ID() == "C" && (n.Now() == 3 || n.Now() == 13):
+				n.RequestStop()
 			}
-			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
-				c.StopOnRequest = true
-				c.Failures = core.Schedule{{Node: "C", At: 5, Until: 7}}
-			})
-			recs := sim.Logger().Records()
-			end := recs[len(recs)-1]
-			expect(t, "end", fmt.Sprintf("%v %d %s", end.Kind, end.Time, end.Text), "SIM_END 13 every node requested it")
-			for _, r := range recs {
-				if r.Time > 13 {
-					t.Fatalf("event after the stop: %+v", r)
-				}
-			}
-		})
+			n.SetTimer(3)
+		},
+	}
+	sim := runScripted(ids, algo, func(c *core.SimConfig) {
+		c.StopOnRequest = true
+		c.Failures = core.Schedule{{Node: "C", At: 5, Until: 7}}
+	})
+	recs := sim.Logger().Records()
+	end := recs[len(recs)-1]
+	expect(t, "end", fmt.Sprintf("%v %d %s", end.Kind, end.Time, end.Text), "SIM_END 13 every node requested it")
+	for _, r := range recs {
+		if r.Time > 13 {
+			t.Fatalf("event after the stop: %+v", r)
+		}
 	}
 }
 
 func TestStopWhenAndMarks(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			ids := nodeIDs("A", "B")
-			algo := &scripted{
-				start: func(n *core.Node) { tA.Every(n, 2) },
-				tick:  func(n *core.Node) { mood.Emit(n, fmt.Sprint(n.Now())) },
-			}
-			sim := runScripted(mode, ids, algo, func(c *core.SimConfig) {
-				c.StopWhen = func(s *core.Simulator) bool { return len(mood.Values(s, "B")) >= 4 }
-				c.Marks = []core.Mark{{Time: 4, Label: "attack"}, {Time: 0, Label: "warm-up"}, {Time: 50, Label: "never"}}
-			})
-			expect(t, "outputs of B", len(sim.Emissions("B")), 4)
-			var marks []string
-			for _, r := range sim.Logger().Records() {
-				if r.Kind == core.KindMark {
-					marks = append(marks, fmt.Sprintf("%d %s", r.Time, r.Name))
-				}
-			}
-			expect(t, "marks", marks, []string{"0 warm-up", "4 attack"})
-			recs := sim.Logger().Records()
-			// 2 starts, 2 marks, 4 ticks of each node
-			expect(t, "end", recs[len(recs)-1].Details(), "steps=12 stopped: StopWhen")
-		})
+	ids := nodeIDs("A", "B")
+	algo := &scripted{
+		start: func(n *core.Node) { tA.Every(n, 2) },
+		tick:  func(n *core.Node) { mood.Emit(n, fmt.Sprint(n.Now())) },
 	}
+	sim := runScripted(ids, algo, func(c *core.SimConfig) {
+		c.StopWhen = func(s *core.Simulator) bool { return len(mood.Values(s, "B")) >= 4 }
+		c.Marks = []core.Mark{{Time: 4, Label: "attack"}, {Time: 0, Label: "warm-up"}, {Time: 50, Label: "never"}}
+	})
+	expect(t, "outputs of B", len(sim.Emissions("B")), 4)
+	var marks []string
+	for _, r := range sim.Logger().Records() {
+		if r.Kind == core.KindMark {
+			marks = append(marks, fmt.Sprintf("%d %s", r.Time, r.Name))
+		}
+	}
+	expect(t, "marks", marks, []string{"0 warm-up", "4 attack"})
+	recs := sim.Logger().Records()
+	// 2 starts, 2 marks, 4 ticks of each node
+	expect(t, "end", recs[len(recs)-1].Details(), "steps=12 stopped: StopWhen")
 }
 
 // ── Random streams (C2) ──────────────────────────────────────────────────────
@@ -574,29 +548,25 @@ func (a *randomWalker) OnTick(n *core.Node) {
 
 func TestNodeRand(t *testing.T) {
 	ids := nodeIDs("A", "B", "C", "D")
-	run := func(mode core.ExecutionMode, seed int64, rep int, extra map[core.NodeID]int) (*journal, *core.Simulator) {
+	run := func(seed int64, rep int, extra map[core.NodeID]int) (*journal, *core.Simulator) {
 		j := &journal{}
-		sim := runScripted(mode, ids, &randomWalker{j: j, extra: extra}, func(c *core.SimConfig) {
+		sim := runScripted(ids, &randomWalker{j: j, extra: extra}, func(c *core.SimConfig) {
 			c.Seed, c.Replication, c.Delay = seed, rep, &core.SeededDelay{Min: 1, Max: 9}
 			c.Failures = &core.FailureConfig{NodeFailureRate: 0.5, FailureDurationMin: 3, FailureDurationMax: 6, FirstFailureAfter: 2}
 		})
 		return j, sim
 	}
-	base, baseSim := run(core.ModeSequential, 1, 0, nil)
-	par, _ := run(core.ModeParallel, 1, 0, nil)
-	for _, id := range ids {
-		expect(t, "same draws in both engines "+string(id), par.get(id), base.get(id))
-	}
+	base, baseSim := run(1, 0, nil)
 	if fmt.Sprint(base.get("A")) == fmt.Sprint(base.get("B")) {
 		t.Errorf("nodes A and B drew the same numbers: %v", base.get("A"))
 	}
-	other, _ := run(core.ModeSequential, 1, 1, nil)
+	other, _ := run(1, 1, nil)
 	if fmt.Sprint(other.get("A")) == fmt.Sprint(base.get("A")) {
 		t.Errorf("another replication drew the same numbers")
 	}
 	// Node A draws more: only A's own draws change; B's draws, the failure
 	// schedule and the delays of B's messages do not.
-	wasteful, wSim := run(core.ModeSequential, 1, 0, map[core.NodeID]int{"A": 3})
+	wasteful, wSim := run(1, 0, map[core.NodeID]int{"A": 3})
 	if fmt.Sprint(wasteful.get("A")) == fmt.Sprint(base.get("A")) {
 		t.Errorf("A's extra draws changed nothing")
 	}
@@ -610,7 +580,7 @@ func TestStreamsIsolateComponents(t *testing.T) {
 	ids := nodeIDs("A", "B", "C", "D", "E", "F")
 	var want string
 	for i, d := range []core.DelayModel{&core.FixedDelay{Min: 1, Max: 5}, &core.PerLinkDelay{Min: 1, Max: 5}, &core.SeededDelay{Min: 1, Max: 5}} {
-		sim := runScripted(core.ModeSequential, ids, idleAlgo{}, func(c *core.SimConfig) {
+		sim := runScripted(ids, idleAlgo{}, func(c *core.SimConfig) {
 			c.Seed, c.Delay = 4, d
 			c.Failures = &core.FailureConfig{NodeFailureRate: 0.5, LinkFailureRate: 0.2, FailureDurationMin: 3, FailureDurationMax: 9, FirstFailureAfter: 2}
 			c.Byzantine = &core.ByzantineConfig{ByzantineNodeRate: 0.34, Adversary: adversary.Intercept(adversary.Silent{})}
@@ -649,27 +619,23 @@ var (
 )
 
 // TestStableVars: stable variables survive a crash and the clean restart,
-// volatile ones do not; both read the same way, in both engines.
+// volatile ones do not; both read the same way.
 func TestStableVars(t *testing.T) {
-	for _, mode := range bothModes {
-		t.Run(string(mode), func(t *testing.T) {
-			j := &journal{}
-			algo := &scripted{start: func(n *core.Node) {
-				j.add(n, "durable=%d counter=%d journal=%v", durable.Get(n), counter.Get(n), journalS.Get(n))
-				durable.Set(n, durable.Get(n)+1)
-				counter.Set(n, counter.Get(n)+1)
-				journalS.Set(n, append(journalS.Get(n), fmt.Sprint("start@", n.Now())))
-			}}
-			sim := runScripted(mode, nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
-				c.Failures = core.Schedule{{Node: "A", At: 5, Until: 10}, {Node: "B", At: 5}}
-			})
-			expect(t, "A", j.get("A"), []string{
-				"0:durable=0 counter=0 journal=[]",
-				"10:durable=1 counter=0 journal=[start@0]",
-			})
-			expect(t, "stable read by an oracle", durable.Get(sim.Inspect("A")), 2)
-			expect(t, "volatile read by an oracle", counter.Get(sim.Inspect("A")), 1)
-			expect(t, "stable is stable", durable.Stable() && !counter.Stable(), true)
-		})
-	}
+	j := &journal{}
+	algo := &scripted{start: func(n *core.Node) {
+		j.add(n, "durable=%d counter=%d journal=%v", durable.Get(n), counter.Get(n), journalS.Get(n))
+		durable.Set(n, durable.Get(n)+1)
+		counter.Set(n, counter.Get(n)+1)
+		journalS.Set(n, append(journalS.Get(n), fmt.Sprint("start@", n.Now())))
+	}}
+	sim := runScripted(nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: "A", At: 5, Until: 10}, {Node: "B", At: 5}}
+	})
+	expect(t, "A", j.get("A"), []string{
+		"0:durable=0 counter=0 journal=[]",
+		"10:durable=1 counter=0 journal=[start@0]",
+	})
+	expect(t, "stable read by an oracle", durable.Get(sim.Inspect("A")), 2)
+	expect(t, "volatile read by an oracle", counter.Get(sim.Inspect("A")), 1)
+	expect(t, "stable is stable", durable.Stable() && !counter.Stable(), true)
 }
