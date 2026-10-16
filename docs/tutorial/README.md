@@ -43,8 +43,8 @@ also need Python 3.10 or newer, to analyse the runs of a campaign with
 pydiasim (lesson 13 shows how to install it).
 
 ```bash
-git clone https://github.com/lillo/DIASIM.git
-cd DIASIM
+git clone https://github.com/lillo/diasim.git
+cd diasim
 go run ./examples/tutorial/lesson01
 ```
 

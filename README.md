@@ -124,8 +124,8 @@ cmd/               runnable programs
 
 ```bash
 # clone
-git clone https://github.com/lillo/DIASIM.git
-cd DIASIM
+git clone https://github.com/lillo/diasim.git
+cd diasim
 
 # run the guided demos (flooding, with and without failures)
 go run ./cmd/example
