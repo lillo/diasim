@@ -16,7 +16,7 @@ example is a Go package with its own README, the package documentation
 
 [`tutorial/`](tutorial) holds the code of the
 [tutorial](../docs/tutorial/README.md): one `main` package per lesson,
-`tutorial/lesson01` to `tutorial/lesson13`, with the state of the code at
+`tutorial/lesson01` to `tutorial/lesson15`, with the state of the code at
 the end of that lesson and its tests. The algorithms there are the
 tutorial's own, written step by step; the packages above are their
 reference versions, which lessons 11–13 use in campaigns.

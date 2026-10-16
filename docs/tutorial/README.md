@@ -6,7 +6,8 @@ start by implementing a simple broadcast algorithm, flooding, and running it
 on a network without crashes or adversaries; then you add crashes, and make
 the algorithm reliable with acknowledgements and timers; then you add a
 Byzantine node and meet Bracha's algorithm; finally, you compare these three
-algorithms in an experiment campaign and learn to read the results.
+algorithms in an experiment campaign, learn to read the results, and
+compare two versions of an algorithm.
 
 Every lesson comes with its code, in `examples/tutorial/lessonNN/`. You can
 run the code and its tests with:
@@ -32,8 +33,10 @@ compare it with ours when you are stuck.
 | [9. Bracha](09-bracha.md) | tolerate F liars out of n > 3F | quorums and their thresholds, coalitions |
 | [10. Replaying a run](10-replaying-a-run.md) | reopen a run that went wrong | why the seed is not enough, replay, divergences |
 | [11. A campaign](11-a-campaign.md) | measure the three algorithms under crashes and liars | parameters, scenarios, replications, measures, package experiment |
-| [12. Reading the results](12-reading-the-results.md) | find Bracha's threshold, and a trap | confidence intervals, sequential stopping, thresholds, coverage, vacuous properties |
-| [13. Comparing variants](13-comparing-variants.md) | compare two retransmission intervals on the same runs | common random numbers, paired comparisons, p-values |
+| [12. How sure are we?](12-how-sure-are-we.md) | run one scenario 10, 100 and 1000 times | estimates, confidence intervals, sequential stopping |
+| [13. How many faults does it tolerate?](13-how-many-faults.md) | find the threshold of each algorithm, and Bracha's F | thresholds, levels, analyses, the gap from the theory |
+| [14. A number that lies](14-a-number-that-lies.md) | see Bracha agree beyond F, on nothing and on a lie | vacuous properties, safety and liveness |
+| [15. Comparing variants](15-comparing-variants.md) | compare two retransmission intervals on the same runs | common random numbers, paired comparisons, p-values |
 
 You need Go 1.22 or newer and a copy of the repository:
 

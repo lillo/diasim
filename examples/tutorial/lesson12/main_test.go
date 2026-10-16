@@ -6,39 +6,42 @@ import (
 	"diasim/pkg/experiment"
 )
 
-// The findings the lesson reads.
-func TestFindings(t *testing.T) {
-	c := campaign()
-	c.Analyses = append(c.Analyses,
-		experiment.Threshold{Measure: "validity", Over: "f", Theory: brachaF},
-		experiment.Coverage{Measure: "safe", Over: "f"},
-	)
+// More runs give a narrower interval around about the same fraction.
+func TestMoreRunsNarrowerInterval(t *testing.T) {
+	prev := 2.0
+	for _, runs := range []int{10, 100, 1000} {
+		p := validity("naive", 1, runs).Prop
+		if w := p.Hi - p.Lo; w >= prev {
+			t.Errorf("%d runs: width %.3f, not narrower than %.3f", runs, w, prev)
+		} else {
+			prev = w
+		}
+		if p.Lo > 0.69 || p.Hi < 0.69 {
+			t.Errorf("%d runs: [%.2f, %.2f] does not contain 0.69", runs, p.Lo, p.Hi)
+		}
+	}
+}
+
+// 100 runs out of 100 do not give certainty.
+func TestNoFailureIsNotCertainty(t *testing.T) {
+	p := validity("bracha", 3, 100).Prop
+	if p.Successes != 100 || p.Lo >= 1 || p.Lo < 0.95 {
+		t.Errorf("bracha, 3 liars: %d/100, lower end %.3f; want 100/100 and a lower end in [0.95, 1)", p.Successes, p.Lo)
+	}
+}
+
+// Sequential stopping gives more runs to the scenarios near 0.5.
+func TestSequentialStopping(t *testing.T) {
+	c := campaign("naive", experiment.Range("f", 0, 5),
+		experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05})
 	res, err := c.Run(experiment.Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	finding := func(analysis, group string) map[string]float64 {
-		for _, f := range res.Findings {
-			if f.Analysis == analysis && f.Group == group {
-				return f.Values
-			}
-		}
-		t.Fatalf("no finding %s for %s", analysis, group)
-		return nil
+	runs := func(f int) int {
+		return res.Cell(experiment.Scenario{"algorithm": "naive", "failure": "liar", "n": 10, "f": f}).Runs
 	}
-	for _, failure := range []string{"crash", "liar"} {
-		group := "algorithm=bracha failure=" + failure + " n=10"
-		for _, level := range []string{"0.50", "0.95"} {
-			if v := finding("threshold validity at "+level, group); v["fstar"] != 3 || v["gap"] != 0 {
-				t.Errorf("%s at %s: %v, want f* = 3, gap 0", group, level, v)
-			}
-		}
-	}
-	liar := "algorithm=bracha failure=liar n=10"
-	if v := finding("coverage agreement", liar); v["coverage"] != 1 {
-		t.Errorf("bracha, liars: agreement coverage %v, want 1", v["coverage"])
-	}
-	if v := finding("coverage safe", liar); v["coverage"] >= 1 {
-		t.Errorf("bracha, liars: safe coverage %v, want less than 1", v["coverage"])
+	if runs(0) != 100 || runs(2) <= 100 {
+		t.Errorf("runs: f=0 %d, want 100; f=2 %d, want more than 100", runs(0), runs(2))
 	}
 }

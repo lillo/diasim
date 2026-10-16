@@ -1,6 +1,5 @@
-// Lesson 12 of the tutorial (docs/tutorial/12-reading-the-results.md): the
-// campaign of lesson 11 with a safety measure, sequential stopping, and the
-// analyses that read it: thresholds and coverage.
+// Lesson 12 of the tutorial (docs/tutorial/12-how-sure-are-we.md): how
+// precise the fraction of a campaign is, and how many runs it needs.
 package main
 
 import (
@@ -19,10 +18,7 @@ import (
 	"diasim/pkg/topology"
 )
 
-// run is the run of a scenario: the configuration of lesson 3, with the
-// values of the parameters read from the scenario. The initiator is N0, the
-// value "hello"; Bracha is configured for F = (n-1)/3. The faulty nodes are
-// the last f, never N0.
+// run is the run of a scenario, as in lesson 11.
 func run(s experiment.Scenario) core.SimConfig {
 	ids := core.IDs("N", s.Int("n"))
 	cfg := core.SimConfig{
@@ -79,69 +75,60 @@ func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *ra
 	return []core.Action{a}
 }
 
-// campaign is the declaration of the campaign.
-func campaign() experiment.Campaign {
+// campaign is a campaign of lesson 11 with liars only, and validity as its
+// only measure: one algorithm, the values f of the number of liars, and
+// the replications.
+func campaign(algorithm string, f experiment.Parameter, reps experiment.Replications) experiment.Campaign {
 	return experiment.Campaign{
 		Name: "lesson12",
 		Seed: 1,
 		Parameters: []experiment.Parameter{
-			experiment.Strings("algorithm", "naive", "reliable", "bracha"),
-			experiment.Strings("failure", "crash", "liar"),
+			experiment.Strings("algorithm", algorithm),
+			experiment.Strings("failure", "liar"),
 			experiment.Ints("n", 10),
-			experiment.Range("f", 0, 5),
+			f,
 		},
-		Build: run,
-		Measures: []experiment.Measure{
-			metrics.Validity("hello"),
-			metrics.AgreementOf(),
-			metrics.Latency(0.95),
-			experiment.Messages(),
-			experiment.Terminated(),
-			metrics.BroadcastSafe("N0", "hello"),
-		},
-		Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
-		Analyses: []experiment.Analysis{
-			experiment.Threshold{Measure: "validity", Over: "f", Level: 0.5, Theory: brachaF},
-			experiment.Coverage{Measure: "agreement", Over: "f"},
-		},
+		Build:        run,
+		Measures:     []experiment.Measure{metrics.Validity("hello")},
+		Replications: reps,
 	}
 }
 
-// brachaF is the theoretical threshold of validity: Bracha's F, (n-1)/3;
-// none (-1) for the two floodings.
-func brachaF(s experiment.Scenario) int {
-	if s.String("algorithm") == "bracha" {
-		return (s.Int("n") - 1) / 3
+// validity runs a campaign with a single scenario and returns the
+// statistic of validity.
+func validity(algorithm string, f int, runs int) experiment.Stat {
+	c := campaign(algorithm, experiment.Ints("f", f), experiment.Replications{Min: runs})
+	res, err := c.Run(experiment.Options{})
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
-	return -1
+	return res.Cells[0].Stats["validity"]
 }
 
-// findings prints the findings of the analyses.
-func findings(res *experiment.Results) {
-	for _, f := range res.Findings {
-		fmt.Printf("%s, %s: %s\n", f.Analysis, f.Group, f.Text)
-	}
+// show prints the statistic of validity on one line.
+func show(st experiment.Stat) {
+	p := st.Prop
+	fmt.Printf("%5d runs: validity held in %4d, fraction %.2f, interval [%.2f, %.2f]\n",
+		p.N, p.Successes, p.P, p.Lo, p.Hi)
 }
 
 func main() {
-	c := campaign()
-	res, err := c.Run(experiment.Options{Out: "results/lesson12"})
+	fmt.Println("## Naive flooding, one liar")
+	for _, runs := range []int{10, 100, 1000} {
+		show(validity("naive", 1, runs))
+	}
+
+	fmt.Println("\n## Bracha, three liars")
+	show(validity("bracha", 3, 100))
+
+	fmt.Println("\n## Naive flooding, 0 to 5 liars, runs where they are needed")
+	c := campaign("naive", experiment.Range("f", 0, 5),
+		experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05})
+	res, err := c.Run(experiment.Options{})
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 	res.Print(os.Stdout)
-
-	// Two more analyses, on the same runs: nothing is run again.
-	c.Analyses = append(c.Analyses,
-		experiment.Threshold{Measure: "validity", Over: "f", Theory: brachaF},
-		experiment.Coverage{Measure: "safe", Over: "f"},
-	)
-	res, err = c.Reanalyze("results/lesson12")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	fmt.Println("\n## After Reanalyze")
-	findings(res)
 }

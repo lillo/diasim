@@ -1,163 +1,53 @@
-// Lesson 13 of the tutorial (docs/tutorial/13-comparing-variants.md): the
-// reliable flooding of lesson 6 with two retransmission intervals, compared
-// on the same runs.
+// Lesson 13 of the tutorial (docs/tutorial/13-how-many-faults.md): up to
+// how many faulty nodes each algorithm works, read from a grid and computed
+// by an analysis.
 package main
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
 
+	"diasim/examples/broadcast/ackflood"
+	"diasim/examples/broadcast/bracha"
+	"diasim/examples/broadcast/naiveflood"
+	"diasim/pkg/adversary"
 	"diasim/pkg/core"
 	"diasim/pkg/experiment"
+	"diasim/pkg/faults"
 	"diasim/pkg/metrics"
-	"diasim/pkg/network"
-	"diasim/pkg/outputs"
 	"diasim/pkg/topology"
 )
 
-// Msg carries the value, as in the previous lessons.
-type Msg struct{ Value any }
-
-// Ack acknowledges a Msg: the neighbour has the value.
-type Ack struct{}
-
-// String is how the trace shows the messages.
-func (m Msg) String() string { return fmt.Sprintf("FLOOD(%v)", m.Value) }
-func (Ack) String() string   { return "ACK" }
-
-var (
-	// On stable storage, they survive a crash: received, the node has
-	// delivered; value, what it delivered.
-	received = core.NewStableVar[bool]("received")
-	value    = core.NewStableVar[any]("value")
-	// pending: the neighbours that have not acknowledged the value yet.
-	pending = core.NewVarWith("pending", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
-)
-
-// retry fires every RetryInterval while some neighbour has not acknowledged.
-var retry = core.NewTimer("retry")
-
-// Flood is flooding with acknowledgements.
-type Flood struct {
-	Initiator core.NodeID // the node that broadcasts
-	Value     any         // what it broadcasts
-	Retry     int64       // the period of the retransmissions
-}
-
-// OnStart runs when a node starts, and again when it recovers from a crash.
-// The initiator delivers, unless it did before a crash; a node that has the
-// value, at the start or after a restart, sends it to every neighbour: after
-// a crash it no longer knows which of them acknowledged it.
-func (a *Flood) OnStart(n *core.Node) {
-	if n.ID() == a.Initiator && !received.Get(n) {
-		a.deliver(n, a.Value)
-	}
-	if received.Get(n) {
-		a.forward(n, "")
-	}
-}
-
-// OnMessage runs when a message is delivered to a node.
-func (a *Flood) OnMessage(n *core.Node, m core.Message) {
-	switch msg := m.Payload.(type) {
-	case Msg:
-		n.Send(m.From, Ack{}) // every copy, also a duplicate: its ACK may have been lost
-		if received.Get(n) {
-			return
-		}
-		a.deliver(n, msg.Value)
-		a.forward(n, m.From)
-	case Ack:
-		delete(pending.Get(n), m.From)
-		if len(pending.Get(n)) == 0 {
-			retry.Stop(n) // everybody has it: no more retransmissions
-		}
-	}
-}
-
-// OnTick runs when a timer fires: retransmit to the neighbours that have
-// not acknowledged.
-func (a *Flood) OnTick(n *core.Node) {
-	if !retry.Fired(n) {
-		return
-	}
-	// In neighbour order, not by ranging over the map: Go visits a map in a
-	// random order, and the run would not be reproducible (lesson 3).
-	for _, nb := range n.Neighbors() {
-		if pending.Get(n)[nb] {
-			n.Send(nb, Msg{Value: value.Get(n)})
-		}
-	}
-}
-
-// deliver records that the node has the value, and outputs it.
-func (a *Flood) deliver(n *core.Node, v any) {
-	received.Set(n, true)
-	value.Set(n, v)
-	outputs.Deliver.Emit(n, v)
-}
-
-// forward sends the value to every neighbour but except, and waits for
-// their acknowledgements.
-func (a *Flood) forward(n *core.Node, except core.NodeID) {
-	for _, nb := range n.Neighbors() {
-		if nb != except {
-			n.Send(nb, Msg{Value: value.Get(n)})
-			pending.Get(n)[nb] = true
-		}
-	}
-	if len(pending.Get(n)) > 0 {
-		retry.Every(n, a.Retry)
-	}
-}
-
-// campaign compares two retransmission intervals: 11, longer than the
-// longest round trip (lesson 5), and 4, shorter.
-func campaign() experiment.Campaign {
-	return experiment.Campaign{
-		Name: "lesson13",
-		Seed: 1,
-		Parameters: []experiment.Parameter{
-			experiment.Strings("failure", "loss", "crash"),
-			experiment.Ints("n", 12),
-			experiment.Ints("retry", 4, 11),
-		},
-		Build: run,
-		Measures: []experiment.Measure{
-			metrics.Validity("hello"),
-			metrics.Latency(1),
-			experiment.ProportionOf("on_time", onTime),
-			experiment.Messages(),
-		},
-		Replications: experiment.Replications{Min: 200},
-		Analyses: []experiment.Analysis{
-			experiment.Paired{Measure: "on_time", Parameter: "retry", A: 4, B: 11},
-			experiment.Paired{Measure: "latency_100", Parameter: "retry", A: 4, B: 11},
-			experiment.Paired{Measure: "messages", Parameter: "retry", A: 4, B: 11},
-		},
-	}
-}
-
-// run is the run of a scenario: flooding with the interval of the
-// scenario, on a ring, under losses or random crashes.
+// run is the run of a scenario, as in lesson 11.
 func run(s experiment.Scenario) core.SimConfig {
 	ids := core.IDs("N", s.Int("n"))
 	cfg := core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))},
-		Delay:     &core.SeededDelay{Min: 1, Max: 5},
-		MaxTime:   1000,
+		Nodes:    ids,
+		Topology: topology.FullMesh(ids),
+		Delay:    &core.SeededDelay{Min: 1, Max: 10},
+		MaxTime:  300,
 	}
+
+	switch a := s.String("algorithm"); a {
+	case "naive":
+		cfg.Algorithm = &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
+	case "reliable":
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
+	case "bracha":
+		cfg.Algorithm = &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (len(ids) - 1) / 3}
+	default:
+		panic("unknown algorithm " + a)
+	}
+
+	faulty := ids[len(ids)-s.Int("f"):]
 	switch fl := s.String("failure"); fl {
-	case "loss":
-		cfg.Loss = network.Bernoulli{P: 0.1}
 	case "crash":
-		cfg.Failures = &core.FailureConfig{
-			NodeFailureRate:    0.25,
-			FirstFailureAfter:  1,
-			FailureDurationMin: 5,
-			FailureDurationMax: 20,
+		cfg.Failures = faults.Crash(faulty, 1)
+	case "liar":
+		cfg.Byzantine = &core.ByzantineConfig{
+			FixedByzantineNodes: faulty,
+			Adversary:           adversary.Intercept(liar{Value: "evil"}),
 		}
 	default:
 		panic("unknown failure " + fl)
@@ -165,10 +55,76 @@ func run(s experiment.Scenario) core.SimConfig {
 	return cfg
 }
 
-// onTime: every correct node delivered by t=20.
-func onTime(r experiment.Run) bool {
-	t, done := metrics.DeliveryLatency(r.Sim, r.Nodes, 1)
-	return done && t <= 20
+// liar is the liar of lesson 8, for the messages of the three algorithms:
+// every value its node sends becomes Value.
+type liar struct{ Value any }
+
+func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *rand.Rand) []core.Action {
+	switch m := a.Payload.(type) {
+	case naiveflood.Msg:
+		m.Value = l.Value
+		a = a.WithPayload(m)
+	case ackflood.Msg:
+		if m.Kind == ackflood.Flood {
+			m.Value = l.Value
+			a = a.WithPayload(m)
+		}
+	case bracha.Msg:
+		m.Value = l.Value
+		a = a.WithPayload(m)
+	}
+	return []core.Action{a}
+}
+
+// campaign is the campaign of lesson 11 with validity as its only measure,
+// the replications of lesson 12, and an analysis: the threshold of
+// validity over f.
+func campaign() experiment.Campaign {
+	return experiment.Campaign{
+		Name: "lesson13",
+		Seed: 1,
+		Parameters: []experiment.Parameter{
+			experiment.Strings("algorithm", "naive", "reliable", "bracha"),
+			experiment.Strings("failure", "crash", "liar"),
+			experiment.Ints("n", 10),
+			experiment.Range("f", 0, 5),
+		},
+		Build:        run,
+		Measures:     []experiment.Measure{metrics.Validity("hello")},
+		Replications: experiment.Replications{Min: 100, Max: 1000, HalfWidth: 0.05},
+		Analyses: []experiment.Analysis{
+			experiment.Threshold{Measure: "validity", Over: "f", Level: 0.5, Theory: brachaF},
+		},
+	}
+}
+
+// brachaF is the theoretical threshold of validity: Bracha's F, (n-1)/3;
+// none (-1) for the two floodings.
+func brachaF(s experiment.Scenario) int {
+	if s.String("algorithm") == "bracha" {
+		return (s.Int("n") - 1) / 3
+	}
+	return -1
+}
+
+// grid prints one number of validity for every scenario: one row for each
+// algorithm and failure, one column for each f.
+func grid(res *experiment.Results, number func(experiment.Stat) float64) {
+	fmt.Printf("%-18s", "")
+	for f := 0; f <= 5; f++ {
+		fmt.Printf("%6s", fmt.Sprintf("f=%d", f))
+	}
+	fmt.Println()
+	for _, a := range []string{"naive", "reliable", "bracha"} {
+		for _, fl := range []string{"crash", "liar"} {
+			fmt.Printf("%-18s", a+", "+fl)
+			for f := 0; f <= 5; f++ {
+				c := res.Cell(experiment.Scenario{"algorithm": a, "failure": fl, "n": 10, "f": f})
+				fmt.Printf("  %.2f", number(c.Stats["validity"]))
+			}
+			fmt.Println()
+		}
+	}
 }
 
 func main() {
@@ -178,5 +134,14 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	res.Print(os.Stdout)
+
+	fmt.Println("## Fraction of the runs where validity held")
+	grid(res, func(st experiment.Stat) float64 { return st.Prop.P })
+	fmt.Println("\n## Lower end of its interval")
+	grid(res, func(st experiment.Stat) float64 { return st.Prop.Lo })
+
+	fmt.Println("\n## Thresholds")
+	for _, f := range res.Findings {
+		fmt.Printf("%s: %s\n", f.Group, f.Text)
+	}
 }

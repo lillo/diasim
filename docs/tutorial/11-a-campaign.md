@@ -290,8 +290,8 @@ Already at a glance the table answers our question:
   retransmits to the crashed nodes until the horizon.
 - **Bracha holds up to f = 3**, its F, under both crashes and liars, at the
   price of three rounds of messages (latency 20–28 instead of 6). From
-  f = 4 on its validity is 0 — while its agreement stays at 1.00. The next
-  lesson explains why that 1.00 is not good news.
+  f = 4 on its validity is 0 — while its agreement stays at 1.00. Lesson 14
+  explains why that 1.00 is not good news.
 
 ## Reopening a run
 
@@ -338,5 +338,5 @@ three liars.
 5. Look at `runs.jsonl` for the scenario (reliable, crash, f=1). What is
    `end_reason` for each run?
 
-Next: [12. Reading the results](12-reading-the-results.md) — how precise
-the numbers are, how many faults an algorithm tolerates, and a trap.
+Next: [12. How sure are we?](12-how-sure-are-we.md) — what the numbers in
+brackets mean, and how many runs you need.
