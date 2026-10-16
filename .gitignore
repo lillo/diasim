@@ -4,3 +4,6 @@
 # Python: the virtual environment of the tutorial, caches.
 .venv/
 __pycache__/
+
+# IDE project files.
+.idea/
