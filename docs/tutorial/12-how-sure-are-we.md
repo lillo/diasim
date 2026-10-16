@@ -136,6 +136,30 @@ run: the interval is narrow after 100 runs, and the scenario stops there.
 With liars, the fractions are between 0.27 and 0.68, and each scenario needs
 400 runs to reach ±0.05.
 
+## A Monte Carlo estimate, and its limit
+
+What a campaign does has a name: it is a **Monte Carlo estimate**. To learn
+the probability of an event, you repeat the random experiment many times
+and count how often the event happens. Here the experiment is a run, and
+its random choices are the delays, the crash times and the choices of the
+liars, all drawn from the seed and the number of the run.
+
+Two consequences follow.
+
+First, the estimate is about the random choices the campaign makes, and
+only about those. Delays between 1 and 10, the liars of lesson 8, the
+faulty nodes chosen as the campaign says: with other delays or another
+adversary, the probability can be different.
+
+Second, rare events stay invisible. Suppose an algorithm fails once in a
+million runs. With 100 runs, you will almost certainly see no failure at
+all, and the interval only says "at most 4%". When every run succeeds, the
+upper end of the probability of failure is about 4 divided by the number of
+runs. To claim "less than one in a million", you need about 4 million runs
+without a single failure. For events that rare, counting is not enough:
+targeted runs (lesson 3) and adversaries (lesson 8) look for the bad
+executions on purpose, instead of waiting to meet them by chance.
+
 ## The code
 
 The program declares one campaign, with three arguments:

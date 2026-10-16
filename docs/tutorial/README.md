@@ -33,7 +33,7 @@ compare it with ours when you are stuck.
 | [9. Bracha](09-bracha.md) | tolerate F liars out of n > 3F | quorums and their thresholds, coalitions |
 | [10. Replaying a run](10-replaying-a-run.md) | reopen a run that went wrong | why the seed is not enough, replay, divergences |
 | [11. A campaign](11-a-campaign.md) | measure the three algorithms under crashes and liars | parameters, scenarios, replications, measures, package experiment |
-| [12. How sure are we?](12-how-sure-are-we.md) | run one scenario 10, 100 and 1000 times | estimates, confidence intervals, sequential stopping |
+| [12. How sure are we?](12-how-sure-are-we.md) | run one scenario 10, 100 and 1000 times | estimates, confidence intervals, sequential stopping, Monte Carlo and rare events |
 | [13. How many faults does it tolerate?](13-how-many-faults.md) | find the threshold of each algorithm, and Bracha's F | thresholds, levels, the gap from the theory, analysing runs with pydiasim |
 | [14. A number that lies](14-a-number-that-lies.md) | see Bracha agree beyond F, on nothing and on a lie | vacuous properties, safety and liveness |
 | [15. Comparing variants](15-comparing-variants.md) | compare two retransmission intervals on the same runs | common random numbers, paired comparisons, p-values |
