@@ -79,3 +79,17 @@ func TestKaplanMeier(t *testing.T) {
 		t.Errorf("median with only censored observations")
 	}
 }
+
+// With 10 runs the survival reaches exactly 0.5 after 5 events, but the
+// product of the fractions is a rounding error above it: the median is
+// still the time of the fifth event.
+func TestKaplanMeierMedianAtExactHalf(t *testing.T) {
+	times := []float64{118, 119, 119, 120, 120, 121, 121, 123, 124, 228}
+	observed := make([]bool, len(times))
+	for i := range observed {
+		observed[i] = true
+	}
+	if m, ok := KaplanMeier(times, observed, 0.95).Median(); !ok || m != 120 {
+		t.Errorf("median = %v %v, want 120", m, ok)
+	}
+}

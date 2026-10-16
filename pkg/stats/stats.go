@@ -300,10 +300,13 @@ func (sv Survival) At(t float64) float64 {
 }
 
 // Median returns the first time at which S drops to 0.5 or below, and false
-// if it never does within the observations (too much censoring).
+// if it never does within the observations (too much censoring). S is a
+// product of fractions, so a value that is exactly 0.5 can come out a
+// rounding error above it (0.5000000000000001 with 10 runs): the
+// comparison allows for it.
 func (sv Survival) Median() (float64, bool) {
 	for _, st := range sv.Steps {
-		if st.S <= 0.5 {
+		if st.S <= 0.5+1e-9 {
 			return st.T, true
 		}
 	}
