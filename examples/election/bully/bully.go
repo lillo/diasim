@@ -63,6 +63,8 @@ func (Heartbeat) String() string   { return "HEARTBEAT" }
 var (
 	leader   = core.NewVar[core.NodeID]("bully_leader") // the leader the process recognises
 	electing = core.NewVar[bool]("bully_electing")      // an election of this process is running
+	// started survives a crash: a process that finds it set is restarting.
+	started = core.NewStableVar[bool]("bully_started")
 )
 
 var (
@@ -132,6 +134,12 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	if len(a.Cluster) == 0 {
 		panic("bully: Algorithm.Cluster must list the processes in increasing priority")
 	}
+	// A restarted process knows no leader: its output must say so, not
+	// keep the leader it knew before the crash.
+	if started.Get(n) {
+		outputs.Leader.Emit(n, "")
+	}
+	started.Set(n, true)
 	a.startElection(n)
 }
 
@@ -214,14 +222,18 @@ func (a *Algorithm) follow(n *core.Node, l core.NodeID) {
 
 // ── Oracles ──────────────────────────────────────────────────────────────────
 
-// Leader returns the leader process id recognises ("" if none).
+// Leader returns the leader process id recognises in its state ("" if
+// none): a white-box oracle, to check the outputs against the state. The
+// other oracles read the outputs.
 func Leader(sim *core.Simulator, id core.NodeID) core.NodeID { return leader.Get(sim.Inspect(id)) }
 
-// Leaders returns the correct processes that believe to be the leader.
+// Leaders returns the correct processes that recognise themselves as
+// leader in their output (outputs.Leader).
 func Leaders(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
+	last := outputs.Leader.Last(sim)
 	var out []core.NodeID
 	for _, id := range ids {
-		if sim.IsCorrect(id) && Leader(sim, id) == id {
+		if sim.IsCorrect(id) && last[id] == id {
 			out = append(out, id)
 		}
 	}
@@ -240,14 +252,16 @@ func HighestCorrect(sim *core.Simulator, cluster []core.NodeID) core.NodeID {
 }
 
 // Elected reports whether every correct process recognises the
-// highest-priority correct process as leader.
+// highest-priority correct process as leader, in its output
+// (outputs.Leader).
 func Elected(sim *core.Simulator, cluster []core.NodeID) bool {
 	h := HighestCorrect(sim, cluster)
 	if h == "" {
 		return false
 	}
+	last := outputs.Leader.Last(sim)
 	for _, id := range cluster {
-		if sim.IsCorrect(id) && Leader(sim, id) != h {
+		if sim.IsCorrect(id) && last[id] != h {
 			return false
 		}
 	}

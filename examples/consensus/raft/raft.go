@@ -198,6 +198,9 @@ var (
 	// lastApplied is volatile in the paper; here the state machine is the
 	// output stream, which is durable, so lastApplied is too.
 	lastApplied = core.NewStableVar[int]("raft_lastApplied")
+	// started marks a server that has started once: finding it set, the
+	// server is restarting. Not in the paper; it serves the outputs.
+	started = core.NewStableVar[bool]("raft_started")
 
 	// Volatile state on all servers.
 	commitIndex = core.NewVar[int]("raft_commitIndex")
@@ -309,6 +312,12 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	roleOf.Set(n, follower)
 	commitIndex.Set(n, lastApplied.Get(n))
 	leaderID.Set(n, "")
+	// A restarted server knows no leader: its output must say so, not keep
+	// the leader it knew before the crash.
+	if started.Get(n) {
+		outputs.Leader.Emit(n, "")
+	}
+	started.Set(n, true)
 	a.resetElectionTimer(n)
 	if n.ID() == a.Initiator && len(a.Values) > 0 {
 		retry.Every(n, a.retryInterval())
@@ -687,22 +696,25 @@ func key(v any) string { return fmt.Sprintf("%T:%v", v, v) }
 // Committed returns the values node id applied, in order.
 func Committed(sim *core.Simulator, id core.NodeID) []any { return outputs.Commit.Values(sim, id) }
 
-// CurrentLeader returns the leader node id recognises ("" if none).
+// CurrentLeader returns the leader node id recognises in its state ("" if
+// none): a white-box oracle, to check the outputs against the state.
 func CurrentLeader(sim *core.Simulator, id core.NodeID) core.NodeID {
 	return leaderID.Get(sim.Inspect(id))
 }
 
-// LeaderID returns the first live node, in the given order, that is leader.
+// LeaderID returns the first live node, in the given order, that recognises
+// itself as leader in its output (outputs.Leader).
 func LeaderID(sim *core.Simulator, ids []core.NodeID) core.NodeID {
+	last := outputs.Leader.Last(sim)
 	for _, id := range ids {
-		if !sim.IsCrashed(id) && roleOf.Get(sim.Inspect(id)) == leader && sim.Inspect(id).Exists() {
+		if !sim.IsCrashed(id) && last[id] == id {
 			return id
 		}
 	}
 	return ""
 }
 
-// HasLeader reports whether some live node is leader.
+// HasLeader reports whether some live node recognises itself as leader.
 func HasLeader(sim *core.Simulator, ids []core.NodeID) bool { return LeaderID(sim, ids) != "" }
 
 // Term returns node id's current term.

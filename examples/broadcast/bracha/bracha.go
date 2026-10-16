@@ -192,14 +192,15 @@ func DeliveredValue(sim *core.Simulator, id core.NodeID) (any, bool) {
 }
 
 // CountCorrectDeliveries returns how many correct processes delivered the
-// expected value, out of the correct processes.
+// expected value (equal in type and content), out of the correct
+// processes.
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expected any) (delivered, total int) {
 	for _, id := range ids {
 		if !sim.IsCorrect(id) {
 			continue
 		}
 		total++
-		if v, ok := DeliveredValue(sim, id); ok && comparable(v) && v == expected {
+		if v, ok := DeliveredValue(sim, id); ok && reflect.DeepEqual(v, expected) {
 			delivered++
 		}
 	}

@@ -2,24 +2,31 @@ steps=669
 node N0 status=ALIVE byzantine=false restarts=1
   bully_electing = false
   bully_leader = N6
+  stable bully_started = true
 node N1 status=ALIVE byzantine=false restarts=0
   bully_electing = false
   bully_leader = N6
+  stable bully_started = true
 node N2 status=ALIVE byzantine=false restarts=0
   bully_electing = false
   bully_leader = N6
+  stable bully_started = true
 node N3 status=ALIVE byzantine=false restarts=0
   bully_electing = false
   bully_leader = N6
+  stable bully_started = true
 node N4 status=ALIVE byzantine=false restarts=0
   bully_electing = false
   bully_leader = N6
+  stable bully_started = true
 node N5 status=ALIVE byzantine=false restarts=0
   bully_electing = false
   bully_leader = N6
+  stable bully_started = true
 node N6 status=ALIVE byzantine=false restarts=1
   bully_electing = false
   bully_leader = N6
+  stable bully_started = true
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=25
@@ -300,6 +307,7 @@ t=29   DEBUG TIMER_DISCARD  N3         reason=stopped timer=leaderLost
 t=29   DEBUG TIMER_DISCARD  N4         reason=stopped timer=leaderLost
 t=30   INFO  NODE_RECOVER   N6         node recovered
 t=30   INFO  NODE_START     N6         node initialised
+t=30   INFO  OUTPUT         N6         leader=
 t=30   INFO  OUTPUT         N6         leader=N6
 t=30   DEBUG MSG_SEND       N6         to=N0 payload=COORDINATOR
 t=30   DEBUG MSG_SCHED      N6         to=N0 deliverAt=40 payload=COORDINATOR
@@ -723,6 +731,7 @@ t=89   INFO  MSG_DELIVER    N3         from=N6 payload=HEARTBEAT
 t=89   DEBUG TIMER_SET      N3         fireAt=110 timer=leaderLost
 t=90   INFO  NODE_RECOVER   N0         node recovered
 t=90   INFO  NODE_START     N0         node initialised
+t=90   INFO  OUTPUT         N0         leader=
 t=90   DEBUG MSG_SEND       N0         to=N1 payload=ELECTION
 t=90   DEBUG MSG_SCHED      N0         to=N1 deliverAt=98 payload=ELECTION
 t=90   DEBUG MSG_SEND       N0         to=N2 payload=ELECTION

@@ -208,6 +208,28 @@ func TestBuildRequired(t *testing.T) {
 	}
 }
 
+// Two measures with the same name, or a measure named like a parameter, are
+// refused: the second would overwrite the first in the results.
+func TestMeasureNamesDistinct(t *testing.T) {
+	c := simple()
+	c.Measures = append(c.Measures, experiment.Messages())
+	if _, err := c.Run(experiment.Options{}); err == nil || !strings.Contains(err.Error(), `"messages" has the name of another measure`) {
+		t.Errorf("err = %v, want two measures named messages", err)
+	}
+	c = simple()
+	c.Measures = append(c.Measures, experiment.ValueOf("n", func(experiment.Run) float64 { return 0 }))
+	if _, err := c.Run(experiment.Options{}); err == nil || !strings.Contains(err.Error(), `"n" has the name of a parameter`) {
+		t.Errorf("err = %v, want a measure named like the parameter n", err)
+	}
+	renamed := experiment.Messages()
+	renamed.Name = "messages_again"
+	c = simple()
+	c.Measures = append(c.Measures, renamed)
+	if _, err := c.Run(experiment.Options{Workers: 2}); err != nil {
+		t.Errorf("renamed measure: %v", err)
+	}
+}
+
 // A measure that does not apply to a scenario (every observation missing) is
 // shown as n/a, not as an empty interval.
 func TestMeasureNotApplicable(t *testing.T) {

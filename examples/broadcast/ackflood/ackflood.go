@@ -32,6 +32,7 @@ package ackflood
 
 import (
 	"fmt"
+	"reflect"
 
 	"github.com/lillo/diasim/pkg/core"
 	"github.com/lillo/diasim/pkg/outputs"
@@ -204,14 +205,14 @@ func ReceivedValue(sim *core.Simulator, id core.NodeID) (any, bool) {
 }
 
 // CountCorrectDeliveries returns how many correct nodes delivered the
-// expected value, out of the correct nodes.
+// expected value (equal in type and content), out of the correct nodes.
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expected any) (delivered, total int) {
 	for _, id := range ids {
 		if !sim.IsCorrect(id) {
 			continue
 		}
 		total++
-		if v, ok := ReceivedValue(sim, id); ok && v == expected {
+		if v, ok := ReceivedValue(sim, id); ok && reflect.DeepEqual(v, expected) {
 			delivered++
 		}
 	}

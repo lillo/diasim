@@ -147,3 +147,39 @@ func TestReplicationMeasures(t *testing.T) {
 		t.Errorf("leader agreement %v", a)
 	}
 }
+
+// emitter delivers a fixed value on every node: N0 its own, the others Value.
+type emitter struct{ Own, Value any }
+
+func (e emitter) OnStart(n *core.Node) {
+	if n.ID() == "N0" {
+		outputs.Deliver.Emit(n, e.Own)
+		return
+	}
+	outputs.Deliver.Emit(n, e.Value)
+}
+func (emitter) OnMessage(*core.Node, core.Message) {}
+func (emitter) OnTick(*core.Node)                  {}
+
+// Values are compared by type and content: "1" is not 1, and values that
+// == cannot compare (slices) are compared by content, without a panic.
+func TestValuesByTypeAndContent(t *testing.T) {
+	ids := core.IDs("N", 3)
+	cfg := func(own, v any) core.SimConfig {
+		return core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: emitter{Own: own, Value: v}}
+	}
+	sim := run(cfg("1", 1))
+	if metrics.Agreement(sim, ids) {
+		t.Errorf(`"1" and 1 agree`)
+	}
+	if r := metrics.ValidityRate(sim, ids, "1"); r != 1.0/3 {
+		t.Errorf(`validity rate of "1" = %v, want 1/3`, r)
+	}
+	sim = run(cfg([]int{1, 2}, []int{1, 2}))
+	if !metrics.Agreement(sim, ids) || metrics.ValidityRate(sim, ids, []int{1, 2}) != 1 {
+		t.Errorf("equal slices: agreement %v, validity rate %v", metrics.Agreement(sim, ids), metrics.ValidityRate(sim, ids, []int{1, 2}))
+	}
+	if _, violated := metrics.BroadcastViolation(sim, ids, "N0", []int{1, 2}); violated {
+		t.Errorf("equal slices: a violation")
+	}
+}

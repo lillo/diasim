@@ -6,7 +6,9 @@ import (
 )
 
 // The measures as experiment.Measure, for campaigns. The name of each
-// measure (the column of the results) is in parentheses.
+// measure (the column of the results) is in parentheses. The broadcast and
+// the replication measures of safety share their names ("first_violation",
+// "safe"): to use both in one campaign, rename one by setting its Name.
 
 // Validity measures whether every correct node delivered v (a proportion,
 // "validity").

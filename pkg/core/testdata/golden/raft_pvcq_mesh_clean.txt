@@ -10,6 +10,7 @@ node N0 status=ALIVE byzantine=false restarts=0
   stable raft_currentTerm = 1
   stable raft_lastApplied = 4
   stable raft_log = [{1 <nil> true} {1 v1 false} {1 v2 false} {1 v3 false}]
+  stable raft_started = true
   stable raft_votedFor = N0
 node N1 status=ALIVE byzantine=false restarts=0
   raft_commitIndex = 4
@@ -20,6 +21,7 @@ node N1 status=ALIVE byzantine=false restarts=0
   stable raft_currentTerm = 1
   stable raft_lastApplied = 4
   stable raft_log = [{1 <nil> true} {1 v1 false} {1 v2 false} {1 v3 false}]
+  stable raft_started = true
   stable raft_votedFor = N0
 node N2 status=ALIVE byzantine=false restarts=0
   raft_commitIndex = 4
@@ -30,6 +32,7 @@ node N2 status=ALIVE byzantine=false restarts=0
   stable raft_currentTerm = 1
   stable raft_lastApplied = 4
   stable raft_log = [{1 <nil> true} {1 v1 false} {1 v2 false} {1 v3 false}]
+  stable raft_started = true
   stable raft_votedFor = N2
 node N3 status=ALIVE byzantine=false restarts=0
   raft_commitIndex = 4
@@ -40,6 +43,7 @@ node N3 status=ALIVE byzantine=false restarts=0
   stable raft_currentTerm = 1
   stable raft_lastApplied = 4
   stable raft_log = [{1 <nil> true} {1 v1 false} {1 v2 false} {1 v3 false}]
+  stable raft_started = true
   stable raft_votedFor = N0
 node N4 status=ALIVE byzantine=false restarts=0
   raft_commitIndex = 4
@@ -50,6 +54,7 @@ node N4 status=ALIVE byzantine=false restarts=0
   stable raft_currentTerm = 1
   stable raft_lastApplied = 4
   stable raft_log = [{1 <nil> true} {1 v1 false} {1 v2 false} {1 v3 false}]
+  stable raft_started = true
   stable raft_votedFor = N0
 node N5 status=ALIVE byzantine=false restarts=0
   raft_commitIndex = 4
@@ -60,6 +65,7 @@ node N5 status=ALIVE byzantine=false restarts=0
   stable raft_currentTerm = 1
   stable raft_lastApplied = 4
   stable raft_log = [{1 <nil> true} {1 v1 false} {1 v2 false} {1 v3 false}]
+  stable raft_started = true
   stable raft_votedFor = N5
 node N6 status=ALIVE byzantine=false restarts=0
   raft_commitIndex = 4
@@ -70,6 +76,7 @@ node N6 status=ALIVE byzantine=false restarts=0
   stable raft_currentTerm = 1
   stable raft_lastApplied = 4
   stable raft_log = [{1 <nil> true} {1 v1 false} {1 v2 false} {1 v3 false}]
+  stable raft_started = true
   stable raft_votedFor = N0
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 nodes=7 delay=SeededDelay{1,10} maxTime=300

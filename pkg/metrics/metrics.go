@@ -47,6 +47,10 @@
 //
 // The time measures are censored when the event never happens (Kaplan–Meier
 // in package experiment), never replaced by an arbitrary value.
+//
+// Values are compared by type and content: "1" and 1 are different values,
+// and values that Go cannot compare with == (slices, maps) are compared by
+// content instead of causing a panic.
 package metrics
 
 import (
@@ -56,6 +60,13 @@ import (
 	"github.com/lillo/diasim/pkg/core"
 	"github.com/lillo/diasim/pkg/outputs"
 )
+
+// valueKey identifies a value by its type and content, for comparing and
+// grouping values of any type.
+func valueKey(v any) string { return fmt.Sprintf("%T %#v", v, v) }
+
+// same reports whether two values are the same by type and content.
+func same(a, b any) bool { return valueKey(a) == valueKey(b) }
 
 // Correct returns the nodes, among the given ones, neither crashed nor
 // Byzantine at the end of the run.
@@ -94,7 +105,7 @@ func ValidityRate(sim *core.Simulator, nodes []core.NodeID, v any) float64 {
 	}
 	d, n := Deliveries(sim, nodes), 0
 	for _, id := range correct {
-		if got, ok := d[id]; ok && got == v {
+		if got, ok := d[id]; ok && same(got, v) {
 			n++
 		}
 	}
@@ -112,7 +123,7 @@ func AgreementRate(sim *core.Simulator, nodes []core.NodeID) float64 {
 	count := map[string]int{}
 	best := 0
 	for _, v := range d {
-		k := fmt.Sprintf("%v", v)
+		k := valueKey(v)
 		count[k]++
 		if count[k] > best {
 			best = count[k]
@@ -183,8 +194,8 @@ func BroadcastViolation(sim *core.Simulator, nodes []core.NodeID, broadcaster co
 	validity := sim.IsCorrect(broadcaster)
 	var seen string
 	for _, d := range ds {
-		k := fmt.Sprintf("%v", d.v)
-		if validity && d.v != v {
+		k := valueKey(d.v)
+		if validity && !same(d.v, v) {
 			note(d.t)
 		}
 		if seen == "" {
@@ -220,7 +231,7 @@ func matches(cv, values []any, ordered bool) bool {
 	}
 	if ordered {
 		for i, v := range values {
-			if cv[i] != v {
+			if !same(cv[i], v) {
 				return false
 			}
 		}
@@ -228,10 +239,10 @@ func matches(cv, values []any, ordered bool) bool {
 	}
 	have := map[string]bool{}
 	for _, v := range cv {
-		have[fmt.Sprintf("%v", v)] = true
+		have[valueKey(v)] = true
 	}
 	for _, v := range values {
-		if !have[fmt.Sprintf("%v", v)] {
+		if !have[valueKey(v)] {
 			return false
 		}
 	}
@@ -350,7 +361,7 @@ func LogViolation(sim *core.Simulator, nodes []core.NodeID) (float64, bool) {
 		pos := 0
 		for _, e := range sim.Emissions(id) {
 			if e.Name == outputs.Commit.Name() && e.Instance == "" {
-				evs = append(evs, ev{e.Time, pos, fmt.Sprintf("%v", e.Value)})
+				evs = append(evs, ev{e.Time, pos, valueKey(e.Value)})
 				pos++
 			}
 		}

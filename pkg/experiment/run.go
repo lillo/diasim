@@ -71,11 +71,13 @@ func (c *Campaign) execute(idx int, p Scenario, replica int) RunRecord {
 	return rec
 }
 
-// Run executes the campaign: every scenario with its
-// replications, in parallel on opt.Workers, then the aggregates and the
-// analyses; with opt.Out it writes the results there. It returns an error,
-// without running anything, if a run of the campaign has no horizon
-// (SimConfig.MaxTime) or has no Build.
+// Run executes the campaign: every scenario with its replications, in
+// parallel on opt.Workers, then the aggregates; with opt.Out it writes the
+// results there. It returns an error, without running anything, if the
+// campaign has no Build, if two of its measures, or a measure and a
+// parameter, have the same name (the second would overwrite the first in
+// the results: rename one by setting Measure.Name), or if a run has no
+// horizon (SimConfig.MaxTime).
 func (c *Campaign) Run(opt Options) (*Results, error) {
 	workers := opt.Workers
 	if workers <= 0 {
@@ -83,6 +85,16 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 	}
 	if c.Build == nil {
 		return nil, fmt.Errorf("experiment: campaign %s has no Build", c.Name)
+	}
+	names := map[string]string{}
+	for _, p := range c.Parameters {
+		names[p.ParameterName()] = "a parameter"
+	}
+	for _, m := range c.Measures {
+		if what, ok := names[m.Name]; ok {
+			return nil, fmt.Errorf("experiment: campaign %s: measure %q has the name of %s; rename it by setting its Name", c.Name, m.Name, what)
+		}
+		names[m.Name] = "another measure"
 	}
 	pts := c.scenarios()
 	for _, p := range pts {
