@@ -45,8 +45,8 @@
 //
 // [SimConfig] describes the run: nodes and topology, the algorithm, the
 // delay model, failures, Byzantine nodes and adversary, the horizon, where
-// the trace goes. The examples in github.com/lillo/diasim/examples are complete algorithms
-// with their tests.
+// the trace goes. The examples in github.com/lillo/diasim/examples are
+// complete algorithms with their tests.
 //
 // # Writing an algorithm
 //
@@ -68,8 +68,8 @@
 //
 // What an algorithm produces is declared with [NewOutput] — a delivery, a
 // decision, the recognised leader, the committed entries — with its
-// [Semantics] (Once, Sequence, Current); package github.com/lillo/diasim/pkg/outputs holds a
-// shared vocabulary. Outputs are what tests, oracles and the measures of
+// [Semantics] (Once, Sequence, Current); package
+// github.com/lillo/diasim/pkg/outputs holds a shared vocabulary. Outputs are what tests, oracles and the measures of
 // package metrics read: the observable behaviour, independent of how the
 // node stores its state. A second value of a Once output is recorded as a
 // [Violation].
@@ -140,8 +140,9 @@
 // drops, timers, outputs, failures, the adversary's actions), kept in
 // memory ([Simulator.Logger]), printed as text (SimConfig.LogOutput,
 // LogLevel) and sent to further sinks (SimConfig.Trace: package
-// github.com/lillo/diasim/pkg/trace writes JSON Lines and shows a run grouped by step). Each
-// record names the node and the event that caused it.
+// github.com/lillo/diasim/pkg/trace writes JSON Lines and shows a run
+// grouped by step). Each record names the node and the event that caused
+// it.
 //
 // After the run, [Simulator.Inspect] reads a node's state, Output methods
 // and [Simulator.Emissions] its outputs, [Simulator.Violations] the
@@ -153,8 +154,9 @@
 //
 // # Experiments
 //
-// A single simulation is the unit of package github.com/lillo/diasim/pkg/experiment, which
-// runs campaigns of them — factors, replications, measures and analyses —
-// with the measures of github.com/lillo/diasim/pkg/metrics and the statistics of
-// github.com/lillo/diasim/pkg/stats.
+// A single simulation is the unit of package
+// github.com/lillo/diasim/pkg/experiment, which runs campaigns of them —
+// parameters, scenarios, replications and measures — with the measures of
+// github.com/lillo/diasim/pkg/metrics; the Python package pydiasim, in the
+// repository, analyses their results.
 package core

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"strings"
-	"sync"
 )
 
 // The trace of a run is a sequence of typed records. A record is formatted
@@ -307,7 +306,6 @@ type Sink interface {
 // SimConfig.DiscardTrace), prints those at or above the configured level to
 // LogOutput, and passes every record to the sinks.
 type Logger struct {
-	mu    sync.Mutex
 	keep  bool
 	store recordStore
 	out   io.Writer // nil: no text output
@@ -323,8 +321,6 @@ func newLogger(w io.Writer, minLevel Level, keep bool, sinks []Sink) *Logger {
 }
 
 func (l *Logger) emit(r Record) {
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	if l.keep {
 		l.store.add(r)
 	}
@@ -338,8 +334,6 @@ func (l *Logger) emit(r Record) {
 
 // Records returns a copy of the records kept in memory.
 func (l *Logger) Records() []Record {
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	out := make([]Record, 0, l.store.len())
 	l.store.each(func(r *Record) { out = append(out, *r) })
 	return out
@@ -347,8 +341,6 @@ func (l *Logger) Records() []Record {
 
 // Entries returns the records kept in memory as text-log entries.
 func (l *Logger) Entries() []LogEntry {
-	l.mu.Lock()
-	defer l.mu.Unlock()
 	out := make([]LogEntry, 0, l.store.len())
 	l.store.each(func(r *Record) { out = append(out, r.Entry()) })
 	return out

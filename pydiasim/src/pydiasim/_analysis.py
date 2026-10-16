@@ -59,7 +59,7 @@ def threshold(runs, measure, over, level, by=None, confidence=None):
         if not (group[over] > 0).any():
             continue
         fstar = None
-        for value, lo in zip(group[over], group["lo"]):
+        for value, lo in zip(group[over], group["lo"], strict=True):
             if lo < level:
                 break
             fstar = value
@@ -148,7 +148,7 @@ def _groups(data, by):
         yield {}, data
         return
     for key, group in data.groupby(by, sort=False):
-        yield dict(zip(by, key)), group
+        yield dict(zip(by, key, strict=True)), group
 
 
 def _frame(rows, by, columns):

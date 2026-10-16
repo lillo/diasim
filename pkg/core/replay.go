@@ -3,8 +3,6 @@ package core
 import (
 	"fmt"
 	"runtime/debug"
-	"sync"
-	"sync/atomic"
 )
 
 // The decision record (roadmap item C6b). Every choice the simulator makes
@@ -94,10 +92,9 @@ func DecisionsFrom(recs []Record) (*Decisions, error) {
 // replayer serves the recorded delays to the commit phase.
 type replayer struct {
 	d        *Decisions
-	used     atomic.Int64
-	diverged atomic.Bool
-	mu       sync.Mutex
-	why      string
+	used     int64  // recorded messages sent so far
+	diverged bool   // the run has diverged
+	why      string // the first divergence
 }
 
 // delay returns the recorded delay of the K-th message on from→to, or why
@@ -110,15 +107,13 @@ func (rp *replayer) delay(from, to NodeID, k int64, payload any) (int64, string)
 	if p := fmt.Sprint(payload); p != rec.Payload {
 		return 0, fmt.Sprintf("message %d on %s→%s has payload %s, recorded %s", k, from, to, p, rec.Payload)
 	}
-	rp.used.Add(1)
+	rp.used++
 	return rec.Delay, ""
 }
 
 // diverge records the first divergence; it reports whether this one is it.
 func (rp *replayer) diverge(why string) bool {
-	rp.mu.Lock()
-	defer rp.mu.Unlock()
-	rp.diverged.Store(true)
+	rp.diverged = true
 	if rp.why != "" {
 		return false
 	}
@@ -129,10 +124,10 @@ func (rp *replayer) diverge(why string) bool {
 // finish checks, at the end of a run that did not diverge, that every
 // recorded message was sent.
 func (rp *replayer) finish() string {
-	if rp.diverged.Load() {
+	if rp.diverged {
 		return ""
 	}
-	if missing := int64(len(rp.d.Delays)) - rp.used.Load(); missing > 0 {
+	if missing := int64(len(rp.d.Delays)) - rp.used; missing > 0 {
 		why := fmt.Sprintf("%d messages of the recorded run were never sent", missing)
 		rp.diverge(why)
 		return why
@@ -146,8 +141,6 @@ func (s *Simulator) Divergence() string {
 	if s.replay == nil {
 		return ""
 	}
-	s.replay.mu.Lock()
-	defer s.replay.mu.Unlock()
 	return s.replay.why
 }
 

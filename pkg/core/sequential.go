@@ -52,7 +52,7 @@ func (s *Simulator) runSequential() int {
 				s.ended = "max time"
 				break
 			}
-			if s.replay != nil && s.replay.diverged.Load() {
+			if s.replay != nil && s.replay.diverged {
 				stopped = "divergence from the replayed run"
 				break
 			}

@@ -128,17 +128,6 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 	}
 }
 
-// missing returns the nodes that did not deliver.
-func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
-	var out []core.NodeID
-	for _, id := range ids {
-		if len(outputs.Deliver.Values(sim, id)) == 0 {
-			out = append(out, id)
-		}
-	}
-	return out
-}
-
 // liar is an interceptor: it rewrites the messages a Byzantine node sends.
 // It replaces the value in every Msg sent to the nodes in To (to every node,
 // if To is empty) with Value, and lets every other message through.

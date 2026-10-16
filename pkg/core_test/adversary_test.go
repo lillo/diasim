@@ -118,10 +118,6 @@ func TestPuppets(t *testing.T) {
 }
 
 func TestThreatModel(t *testing.T) {
-	type outcome struct {
-		heard   []string
-		refused int
-	}
 	// The adversary tries, on the message A→C, to drop, tamper with,
 	// duplicate it; and injects a forged message from A to D.
 	attack := func(fate core.Fate) *scriptAdv {
