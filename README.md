@@ -34,6 +34,7 @@ and liars, fix it, and measure it in experiment campaigns.
 - [Benchmarks and reproducing the data](#benchmarks-and-reproducing-the-data)
 - [Tests](#tests)
 - [Design notes](#design-notes)
+- [License](#license)
 
 ---
 
@@ -582,4 +583,8 @@ go test ./...
   always strictly advances. A named timer has a generation per node: starting or
   stopping it changes the generation, and a timer event fires only if it carries
   the current one. A node's restart count plays the same role across crashes.
-```
+
+## License
+
+DIASIM is released under the [MIT License](LICENSE), copyright Irene
+Scarpanti (original prototype) and the DIASIM contributors.
