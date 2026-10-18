@@ -182,7 +182,7 @@ go run ./cmd/broadcast             # quick campaign -> results/broadcast-quick/
 go run ./cmd/election -full        # full campaign  -> results/election/
 python pydiasim/examples/election.py results/election   # thresholds, coverage, paired comparison
 python -m pydiasim.report results/election --compare algorithm:raft_pvcq:raft
-go run ./cmd/benchmark             # flooding and Raft, wall time per run -> results/benchmark.csv
+go run ./cmd/benchmark             # time, events/s and peak memory per scenario -> results/benchmark.csv
 ```
 
 The measures: for **broadcast**, validity, agreement, totality, latency, time
