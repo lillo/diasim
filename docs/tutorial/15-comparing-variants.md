@@ -1,105 +1,38 @@
 # 15. Comparing variants
 
-A **variant** of an algorithm is a version that differs from it in one
-choice: a parameter, such as a timeout, or a mechanism that is added or
-removed. Designing an algorithm means making many such choices, and for
-each one the question is the same: *is this variant better than that one,
-and by how much?*
-
-This lesson answers it for a choice made in lesson 5: how long reliable
-flooding waits before retransmitting. You will see that comparing two
-separate tables of results is not always enough, and how to compare the two
-variants run by run instead.
+A **variant** of an algorithm differs from it in one choice: a parameter,
+or a mechanism added or removed. This lesson compares two retransmission
+intervals of the reliable flooding of lesson 6: `retry=11`, the interval of
+lesson 5, longer than any round trip, and `retry=4`, which recovers faster
+from a loss or a crash but also retransmits when the acknowledgement is
+still on its way. Both always deliver. We want to know whether `retry=4`
+is faster, whether the difference is statistically significant, and at what
+cost.
 
 The code is in
-[`examples/tutorial/lesson15/`](../../examples/tutorial/lesson15): the
-reliable flooding of lesson 6, with the retransmission interval as a field
-of the configuration, `Retry`, and a campaign that compares two values of
-it.
-
-## The question
-
-Lesson 5 set the retransmission interval to 11, longer than the longest
-round trip, so that no retransmission is wasted. A shorter interval, say 4,
-reacts faster when a message is lost or a node is down, but retransmits
-also when the acknowledgement is simply on its way. So the two variants
-are:
-
-- `Retry: 11`: fewer messages, slower recovery;
-- `Retry: 4`: more messages, faster recovery.
-
-Both always deliver the value: the question is not whether they work, but
-how much faster the second is, and at what price. And "faster" is about the
-runs with failures, where the timing changes from run to run.
+[`examples/tutorial/lesson15/`](../../examples/tutorial/lesson15).
 
 ## The campaign
 
-The campaign compares the two variants on a ring of 12 nodes, where a lost
-message must be retransmitted (there is no other short path around it),
-under two kinds of failure:
-
-| Parameter | Meaning | Values |
-|---|---|---|
-| `failure` | what goes wrong | `loss`: 10% of the messages are lost; `crash`: a quarter of the nodes crash at random and recover |
-| `n` | the number of nodes | 12 |
-| `retry` | the retransmission interval: the variant | 4, 11 |
-
-Each scenario runs 200 times. The measures:
-
-| Measure | Question, on one run |
-|---|---|
-| `validity` | did every correct node deliver the value? |
-| `latency_100` | by what time had *every* correct node delivered? |
-| `on_time` | had every correct node delivered by t=20 (a deadline)? |
-| `messages` | how many messages were sent? |
-
-In DIASIM:
+A ring of 12 nodes, so that a lost message must be retransmitted; two
+failures, `loss` (10% of the messages are lost) and `crash` (a quarter of
+the nodes crash at random and recover); 200 runs per scenario. The variant
+is a parameter whose value goes into a field of the algorithm:
 
 ```go
-experiment.Campaign{
-	Name: "lesson15",
-	Seed: 1,
-	Parameters: []experiment.Parameter{
-		experiment.Strings("failure", "loss", "crash"),
-		experiment.Ints("n", 12),
-		experiment.Ints("retry", 4, 11),
-	},
-	Build: run,
-	...
-}
-
-func run(s experiment.Scenario) core.SimConfig {
-	ids := core.IDs("N", s.Int("n"))
-	cfg := core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))},
-		Delay:     &core.SeededDelay{Min: 1, Max: 5},
-		MaxTime:   1000,
-	}
-	switch fl := s.String("failure"); fl {
-	case "loss":
-		cfg.Loss = network.Bernoulli{P: 0.1}
-	case "crash":
-		cfg.Failures = &core.FailureConfig{NodeFailureRate: 0.25, ...}
-	default:
-		panic("unknown failure " + fl)
-	}
-	return cfg
-}
+Parameters: []experiment.Parameter{
+	experiment.Strings("failure", "loss", "crash"),
+	experiment.Ints("n", 12),
+	experiment.Ints("retry", 4, 11),
+},
+...
+Algorithm: &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))},
 ```
 
-What is new with respect to lesson 11:
-
-- The variant is a parameter with numbers as values, `retry`, and its
-  value goes straight into a field of the algorithm:
-  `Retry: int64(s.Int("retry"))`. There is no `switch` on the algorithm:
-  it is always our `Flood`.
-- The topology is a ring, `topology.Ring(ids)`.
-- The two failures are a loss model (`cfg.Loss`, lesson 4) and random
-  crashes (`cfg.Failures` with a `core.FailureConfig`, lesson 4).
-
-`on_time` is a measure written for this campaign:
+The measures are `validity`, `latency_100` (the time by which every correct
+node delivered), `messages`, and `on_time`, every correct node delivered by
+a deadline t = 20, a yes/no measure built with `experiment.ProportionOf`
+from a function of the finished run:
 
 ```go
 experiment.ProportionOf("on_time", onTime)
@@ -110,19 +43,11 @@ func onTime(r experiment.Run) bool {
 }
 ```
 
-`experiment.ProportionOf` turns a function of a finished run into a yes/no
-measure. The function receives the run `r`: `r.Sim` is its simulator and
-`r.Nodes` its nodes. `metrics.DeliveryLatency(sim, nodes, 1)` returns the
-time by which all the correct nodes delivered, and whether that happened at
-all.
-
-## The two variants, side by side
+## Two rows of a table
 
 ```bash
 go run ./examples/tutorial/lesson15
 ```
-
-The program first prints the table of the campaign:
 
 ```
 | failure | n | retry | runs | validity | latency_100 | on_time | messages |
@@ -133,36 +58,20 @@ The program first prints the table of the campaign:
 | crash | 12 | 11 | 200 | 1.00 [0.98, 1.00] | median 27 (200/200) | 0.10 [0.07, 0.16] | 31.83 ± 0.41 |
 ```
 
-Both variants always deliver (validity 1). The shorter interval is faster
-and costs about twice the messages.
+`retry=4` is faster and sends about twice the messages. For `on_time` with
+losses, 68% against 41%, the confidence intervals are disjoint. With
+crashes, 17% against 10%, they overlap: from two independent estimates we
+cannot tell whether the difference is significant.
 
-With losses, `retry=4` meets the deadline in 68% of the runs, against 41%.
-The two intervals, [0.61, 0.74] and [0.34, 0.47], are far apart: the
-difference is clear.
+## Paired comparison
 
-With crashes, 17% against 10%. The intervals, [0.13, 0.23] and [0.07,
-0.16], overlap. From these two rows alone, the two variants could have the
-same probability of meeting the deadline, and the difference could be luck:
-in the runs of `retry=4`, the crashes may have happened at less harmful
-moments. To settle this, we need a better way to compare.
-
-## Same runs, different variant
-
-Recall from lesson 11 that every random choice of a run comes from the seed
-of the campaign and the number of the replication. So replication 7 of
-`retry=4` and replication 7 of `retry=11` start from the same random
-choices: the same nodes crash at the same times, and the messages get the
-same delays. The two runs differ because of the variant, and not because
-of luck. (This holds as long as the two variants send the same messages; we
-come back to it at the end.)
-
-So we can compare the two variants run by run: replication 0 of one with
-replication 0 of the other, replication 1 with replication 1, and so on.
-Two runs with the same replication number form a **pair**. Using the same
-random choices for both variants is called **common random numbers**.
-
-The program prints the first 20 pairs under crashes: for each, whether
-each variant met the deadline.
+The two rows come from different runs, with different crashes, and the
+variation of the crashes hides the effect of the variant. A **paired
+comparison** removes it. Every random choice of a run derives from the
+seed and the replication number (lesson 11), so replication r of both
+variants sees the same crashes and the same delays: this is called
+**common random numbers**. Two runs with the same r form a **pair**, and
+only the pairs where the variants differ say which one is better.
 
 ```
 ## On time, pair by pair, under crashes
@@ -191,41 +100,33 @@ replication  retry=4  retry=11
 all 200 pairs: both on time 20, neither 164, only retry=4 15, only retry=11 1
 ```
 
-In most pairs the two variants do the same: both meet the deadline, or
-neither does. Those pairs say nothing about which variant is better: in
-them, the crashes decided, not the variant. What matters are the pairs
-where the two differ. In the first 20 there are four, and in all four
-`retry=4` met the deadline and `retry=11` did not. Over all 200 pairs, the
-two differ in 16: in 15 `retry=4` won, in 1 `retry=11` won.
+Over 200 pairs the variants differ in 16: 15 won by `retry=4`, 1 by
+`retry=11`. (The view is printed by `pairs` in `main.go`, from `res.Runs`:
+`r.Replica` is the replication, `r.Obs["on_time"].Value` is 1 when the
+measure held.)
 
-## Could it be luck?
+## Significance
 
-Suppose the two variants were equally good. Then, in a pair where they
-differ, each would be equally likely to be the winner, like the toss of a
-fair coin. So the question is: if you toss a fair coin 16 times, how likely
-is a result as uneven as 15 to 1?
+16 pairs are few: is 15 to 1 **statistically significant**, or could it
+happen by chance with two equally good variants? For paired yes/no
+outcomes, the test is **McNemar's** (Q. McNemar, 1947). If the variants
+were equally good, each pair where they differ would be won by either with
+probability 1/2, like a coin toss; the test computes the probability of a
+result at least as uneven as 15 to 1 under that assumption, the
+**p-value**: here 0.0005. A p-value below 0.01 is usually taken as
+significant, so `retry=4` meets the deadline more often under crashes too.
+A count of 9 to 7 would have a p-value of 0.80: no conclusion.
 
-Very unlikely: the probability of a result at least that uneven, in either
-direction, is 0.0005, about 1 in 2000. So we conclude that the variants are
-not equally good: `retry=4` meets the deadline more often, also under
-crashes. Compare 9 to 7: a fair coin gives a result at least that uneven
-in 80% of the cases, so 9 to 7 would tell us nothing.
+For measures that are numbers, the paired test is the **Wilcoxon
+signed-rank test** (F. Wilcoxon, 1945), on the differences within the
+pairs.
 
-This calculation is **McNemar's test** (Q. McNemar, 1947). Its result,
-0.0005 here, is called the **p-value**: the probability of a result at
-least as uneven as the one observed, *if the two variants were equally
-good*. A small p-value, say below 0.01, means that the difference is
-unlikely to be luck.
+## In pydiasim
 
-The two separate rows of the table could not show the difference, because
-each mixes two sources of variation: the luck of each run, and the effect
-of the variant. The pairs remove the first.
-
-## The paired comparison in pydiasim
-
-The program writes its runs to `results/lesson15`, and the comparison is
-computed from them with pydiasim, as the thresholds of lesson 13.
-`compare.py` compares the two variants on three measures:
+The program writes its runs to `results/lesson15`. `ds.compare` pairs the
+runs of two values of a parameter, separately for each value of the other
+parameters, and applies McNemar's test to yes/no measures and Wilcoxon's to
+numbers:
 
 ```python
 import pydiasim as ds
@@ -236,14 +137,7 @@ for measure in ["on_time", "latency_100", "messages"]:
     print(ds.compare(runs, measure, "retry", 4, 11).to_string(), "\n")
 ```
 
-`ds.compare(runs, measure, "retry", 4, 11)` compares two values of the
-parameter `retry`, 4 (called `a`) and 11 (called `b`). It pairs replication
-r of `a` with replication r of `b`, for every r, and does so separately for
-each value of the other parameters: here, once under losses and once under
-crashes. For a yes/no measure it applies McNemar's test.
-
 ```bash
-go run ./examples/tutorial/lesson15
 python examples/tutorial/lesson15/compare.py
 ```
 
@@ -253,23 +147,7 @@ python examples/tutorial/lesson15/compare.py
 failure n                                      
 loss    12    200      55       0  5.551115e-17
 crash   12    200      15       1  5.187988e-04 
-```
 
-The row `crash` has the numbers we found above: 15 pairs where only
-`retry=4` met the deadline, 1 where only `retry=11` did, and the p-value,
-0.0005 (`5.187988e-04` is 5.19 × 10⁻⁴). With losses the difference is even
-clearer: 55 to 0.
-
-### Comparing numbers
-
-For a measure that is a number, such as the messages, each pair gives a
-difference: the value of `a` minus the value of `b`. If the variants were
-equally good, the differences would be positive and negative about equally
-often, and by similar amounts. The **Wilcoxon signed-rank test** (F.
-Wilcoxon, 1945) checks this, and gives a p-value with the same meaning as
-above. `ds.compare` applies it to the measures that are not yes/no:
-
-```
 ## latency_100, retry=4 (a) against retry=11 (b)
             pairs  a_higher  b_higher             p
 failure n                                          
@@ -283,83 +161,47 @@ loss    12    200       200         0  1.289220e-34
 crash   12    200       200         0  1.283859e-34
 ```
 
-`a_higher` counts the pairs where `a` has the larger value, `b_higher`
-those where `b` has it. With losses, `retry=4` is never slower than
-`retry=11` on the same run: it is faster in 123 pairs, and equal in the
-other 77. Those are the runs where no loss hit the path of the value, so
-the interval never mattered. And it sends more messages in every one of the
-200 pairs.
+The row `crash` of `on_time` is the count above. All the differences are
+significant: `retry=4` is faster (with losses, never slower on the same
+run) and sends more messages in every pair.
 
 ## Limits
 
-**Pairing fades.** Under crashes, the latency comparison above says that
-`retry=4` is slower than `retry=11` in 20 pairs (`a_higher`). Why would a faster retransmission ever be slower? Because the two runs of a
-pair share their random choices only while the two variants send the same
-messages. Once `retry=4` sends an extra retransmission, every later message
-of that node gets another delay (lesson 10), and from then on the two runs
-have different luck. Pairing reduces the effect of luck; it does not remove
-it.
-
-**A p-value is not a size.** A small p-value says that a difference is
-unlikely to be luck. It does not say that the difference is large, nor
-that it matters. The messages differ with p = 10⁻³⁴, and the difference is
-a factor of two. Meeting the deadline under crashes differs with
-p = 0.0005, and the difference is 7 percentage points. Whether 7 points
-are worth twice the messages is not a question of statistics: the campaign
-gives you the numbers, and you make the choice.
-
-**A large p-value does not prove the variants equal.** It only says that
-these runs cannot tell them apart. With more runs, a small difference may
-become visible.
-
-## The code of the pairs
-
-The pair view is printed by the function `pairs` in `main.go`. It reads
-`res.Runs`, which holds one record per run (lesson 11). For each record of
-the given failure and of the values 4 and 11 of `retry`, it notes whether
-`on_time` held, by variant and by replication:
-
-```go
-met := map[int]map[int]bool{4: {}, 11: {}} // retry -> replica -> on time
-for _, r := range res.Runs {
-	m := met[r.Scenario.Int("retry")] // nil for any other value of retry
-	if m != nil && r.Scenario.String("failure") == failure {
-		m[r.Replica] = r.Obs["on_time"].Value == 1
-	}
-}
-```
-
-`r.Replica` is the number of the replication, and `r.Obs["on_time"]` is
-what the measure observed on the run: for a yes/no measure, `Value` is 1
-when it held and 0 when it did not. The rest of `pairs` prints the first
-pairs and counts the four cases.
+- **Pairing fades.** Under crashes, `retry=4` is slower in 20 pairs: the two
+  runs of a pair share their random choices only while the variants send
+  the same messages, and after the first extra retransmission every later
+  message of that node gets another delay (lesson 10).
+- **Significance is not size.** The messages differ with p = 10⁻³⁴, by a
+  factor of two; `on_time` under crashes with p = 0.0005, by 7 percentage
+  points. Whether 7 points are worth twice the messages is a design choice,
+  not a statistical one.
+- **A large p-value does not prove the variants equal**: these runs cannot
+  tell them apart, and more runs might.
 
 ## Tests
 
 `main_test.go` runs the campaign and checks what this lesson reads: under
-crashes the two intervals of `on_time` overlap, and yet the pairs differ in
-15 cases to 1; and `retry=4` sends more messages in every pair.
+crashes the two intervals of `on_time` overlap, and yet the pairs differ 15
+to 1; and `retry=4` sends more messages in every pair.
 
 ## Exercises
 
-1. Add the value 7 to `retry`. Compare 7 and 11, then 4 and 7
-   (`ds.compare(runs, measure, "retry", 7, 11)`): where is the difference
-   in latency, and where in messages?
-2. Lower the deadline to 15, then raise it to 30. How does the comparison
-   of `on_time` change?
-3. Add the value 2000 to `retry`, beyond the horizon: no retransmission ever
-   happens, and the algorithm is almost naive flooding. Compare it with 11:
-   which measures differ, and is a paired test needed to see it?
-4. Set `Replications: experiment.Replications{Min: 50}`. Does the paired
-   test still find the difference of `on_time` under crashes? And the two
-   separate intervals?
+1. Add 7 to `retry`. Compare 7 with 11, then 4 with 7: where is the
+   difference in latency, and where in messages?
+2. Move the deadline to 15, then to 30. How does the comparison of
+   `on_time` change?
+3. Add 2000 to `retry`, beyond the horizon: no retransmission ever happens.
+   Compare it with 11: which measures differ, and do you need a paired test
+   to see it?
+4. Set `Replications: experiment.Replications{Min: 50}`. Is the difference
+   of `on_time` under crashes still significant with the paired test? Do the
+   two intervals still overlap?
 
 ## The end
 
-That is the end of the tutorial. You have written an algorithm, read its
-trace, tested it, broken it with crashes and liars, fixed it, replayed its
-failures, measured it, and compared two versions of it. The algorithms DIASIM includes —
-[`examples/`](../../examples) — and the reference campaigns —
-`go run ./cmd/broadcast`, `go run ./cmd/election` — are the next things to
-read; the package documentation (`go doc github.com/lillo/diasim/pkg/core`) is the
-reference.
+You have written an algorithm, read its trace, tested it, broken it with
+crashes and liars, fixed it, replayed its failures, measured it, and
+compared two versions of it. Next, read the algorithms in
+[`examples/`](../../examples) and the reference campaigns
+(`go run ./cmd/broadcast`, `go run ./cmd/election`); the reference is the
+package documentation, starting from `go doc ./pkg/core`.
