@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use DIASIM in your research, please cite it as below."
+title: "DIASIM: a deterministic simulator for distributed algorithms"
+type: software
+authors:
+  - family-names: Galletta
+    given-names: Letterio
+    affiliation: "IMT School for Advanced Studies Lucca"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+repository-code: "https://github.com/lillo/diasim"
+license: MIT
+keywords:
+  - distributed algorithms
+  - discrete-event simulation
+  - fault injection
+  - Byzantine fault tolerance
+  - dependability
