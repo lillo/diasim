@@ -41,8 +41,9 @@ def threshold(runs, measure, over, level, by=None, confidence=None):
     f* is the largest value of `over` such that, at that value and at
     every smaller one, the lower end of the Wilson interval of the measure
     is at least `level`. With level 0.5, f* is where the property stops
-    holding in most runs, which is what a theoretical threshold predicts;
-    with level 0.95, up to where it holds reliably.
+    holding in most runs, comparable with a theoretical threshold (their
+    difference, the gap, is a reason to look closer, not a proof of
+    correctness); with level 0.95, up to where it holds reliably.
 
     Returns a DataFrame indexed by the groups (the other parameters), with
     the columns fstar (missing when the property fails already at the

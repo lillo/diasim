@@ -39,7 +39,7 @@ Read the rows one at a time:
 
 - **The two floodings under crashes** always deliver. On a full mesh the
   initiator sends the value to every node directly, so a crashed node
-  matters to nobody (lesson 11).
+  matters to nobody.
 - **The two floodings under liars** get worse little by little: 0.68 with
   one liar, 0.50 with two, 0.27 with five. Each liar is one more chance that
   a correct node hears `evil` before `hello`.
@@ -64,7 +64,7 @@ holds with three by luck should not count as tolerating three.
 we take: it holds *in most runs*, that is, with probability at least 0.5.
 This number, 0.5, is called the **level**.
 
-The fractions are only estimates (lesson 12), so the rule does not compare
+The fractions are only estimates, so the rule does not compare
 the fraction with the level, but the lower end of its interval: we want to
 be confident that the probability is at least 0.5. The program prints these
 lower ends too:
@@ -94,16 +94,37 @@ number below 0.5; f\* is the column before it.
 
 Why the level 0.5? Because a theoretical threshold, such as Bracha's F,
 says where a property stops holding, and at 0.5 the measured threshold says
-where the property stops holding in most runs. So the two can be compared.
-The difference f\* − F is called the **gap**. A gap of 0 means that the
-implementation tolerates exactly what the theory says; a negative gap would
-point to a bug, or to an assumption of the theory that the runs do not
-satisfy.
+where the property stops holding in most runs. So the two can be put side
+by side. The difference f\* − F is called the **gap**.
+
+The gap is a heuristic, not a proof: it tells you when to look for a
+problem, but it cannot tell you that there is none.
+
+- A **negative gap**, a property that fails before F, is a warning: a bug,
+  or an assumption of the theory that the runs do not satisfy. Look at the
+  runs that fail; lesson 10 shows how to replay one.
+- A **positive gap**, a property that holds beyond F, is a warning too when
+  the theoretical threshold is tight, that is, when some execution with more
+  than F faults is known to break the property, as for Bracha. The campaign
+  did not find that execution: usually the adversary is too weak, or the
+  scenarios are too few.
+- A **gap of 0** means only that the campaign found nothing wrong. The
+  theory speaks of *every* execution with at most F faults. The campaign
+  ran a few hundred, with one adversary, one n and one delay model, and its
+  threshold counts what holds in most runs, not in all of them. A bug that
+  shows up only in a rare schedule, or only against a smarter adversary,
+  leaves the gap at 0.
+
+Proving that an implementation is correct takes other tools: a proof, or a
+model checker that explores every execution of a small instance. A campaign
+tells you whether the implementation behaves as the theory predicts in the
+executions it tried. That is cheap, and often enough to find bugs, but it
+is evidence, not proof.
 
 ## Computing it from the runs
 
-A campaign writes what every measure observed on every run to `runs.jsonl`
-(lesson 11): the program of this lesson writes it to `results/lesson13`.
+A campaign writes what every measure observed on every run to `runs.jsonl`:
+the program of this lesson writes it to `results/lesson13`.
 The threshold, like any other analysis after the runs, is computed from
 this file. DIASIM does this part in Python, the usual language for data
 analysis, with the package **pydiasim**, which is in the repository. It
@@ -180,8 +201,10 @@ algorithm failure  n  fstar  largest  theory  gap
 These are the thresholds we found by eye. The column `largest` is the
 largest f the campaign ran: when `fstar` equals it, as for the floodings
 under crashes, the threshold is "at least 5". For Bracha, the gap is 0
-under crashes and under liars: our implementation keeps the promise of the
-theory. This is how a campaign checks an implementation against the theory.
+under crashes and under liars: in these runs our implementation behaves as
+the theory predicts, and the campaign gives no reason to suspect it. This
+is not a proof that the implementation is correct; it is the check that
+tells you when to look closer.
 
 The grid itself is printed by the function `grid` in `main.go`. It reads
 each cell with `res.Cell`, which returns the cell of a scenario, and prints
