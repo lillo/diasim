@@ -29,8 +29,8 @@ func (cfg SimConfig) Validate() error {
 		bad("no topology (SimConfig.Topology)")
 	} else {
 		for _, id := range nodes.All() {
-			for nb := range cfg.Topology.Neighbors(id) {
-				if !nodes.Has(nb) {
+			for i := range cfg.Topology.Degree(id) {
+				if nb := cfg.Topology.Neighbor(id, i); !nodes.Has(nb) {
 					bad("topology: %s has a link to node %d, which is not in Nodes", nodes.Name(id), nb)
 					break
 				}

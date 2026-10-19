@@ -71,7 +71,14 @@ func (s streams) key(component string, node string) (uint64, uint64) {
 
 func (s streams) rand(component string, node string) *Rand {
 	a, b := s.key(component, node)
-	return &Rand{r: rand.New(&pcgSource{randv2.NewPCG(a, b)})}
+	// One allocation per stream: the generator, its adapter and the
+	// math/rand front end live in the Rand (a run has a few streams per
+	// node, and a million nodes).
+	r := &Rand{}
+	r.pcg.Seed(a, b)
+	r.src.p = &r.pcg
+	r.r = *rand.New(&r.src)
+	return r
 }
 
 // Rand is a stream of random numbers of a run: a node's own (Node.Rand),
@@ -79,7 +86,11 @@ func (s streams) rand(component string, node string) *Rand {
 // failures). Every stream is derived from the seed, so a run is
 // reproducible. The methods are those of math/rand/v2; the generator behind
 // them is the simulator's business.
-type Rand struct{ r *rand.Rand }
+type Rand struct {
+	pcg randv2.PCG
+	src pcgSource
+	r   rand.Rand
+}
 
 // IntN returns a number in [0, n); n must be > 0.
 func (r *Rand) IntN(n int) int { return r.r.Intn(n) }

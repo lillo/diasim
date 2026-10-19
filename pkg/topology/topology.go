@@ -83,6 +83,10 @@ func (g *Graph) Neighbors(id core.NodeID) iter.Seq[core.NodeID] {
 // Degree returns the number of links from id.
 func (g *Graph) Degree(id core.NodeID) int { return len(g.edges[id]) }
 
+// Neighbor returns the i-th node id has a link to, in the order the links
+// were added.
+func (g *Graph) Neighbor(id core.NodeID, i int) core.NodeID { return g.edges[id][i] }
+
 // HasEdge reports whether there is a link from one node to the other.
 func (g *Graph) HasEdge(from, to core.NodeID) bool {
 	_, ok := g.edgeSet[[2]core.NodeID{from, to}]

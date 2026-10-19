@@ -47,7 +47,7 @@ type PerLinkDelay struct {
 func (p *PerLinkDelay) resolve(topo TopologyReader, nodes []NodeID, rng *Rand) {
 	p.delays = make(map[[2]NodeID]int64)
 	for _, from := range nodes {
-		for to := range topo.Neighbors(from) {
+		for to := range neighbors(topo, from) {
 			var d int64
 			if p.Max <= p.Min {
 				d = p.Min

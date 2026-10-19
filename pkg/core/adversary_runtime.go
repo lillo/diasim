@@ -63,7 +63,7 @@ func (rt *advRuntime) Names() Nodes    { return rt.s.cfg.Nodes }
 func (rt *advRuntime) name(id NodeID) string { return rt.s.cfg.Nodes.Name(id) }
 func (rt *advRuntime) msg(id MsgID) string   { return rt.s.cfg.Nodes.Msg(id) }
 
-func (rt *advRuntime) Neighbors(id NodeID) iter.Seq[NodeID] { return rt.s.cfg.Topology.Neighbors(id) }
+func (rt *advRuntime) Neighbors(id NodeID) iter.Seq[NodeID] { return neighbors(rt.s.cfg.Topology, id) }
 
 func (rt *advRuntime) IsCorrupted(id NodeID) bool { return rt.s.IsByzantine(id) }
 

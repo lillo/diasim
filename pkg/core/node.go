@@ -75,7 +75,18 @@ func (n *Node) NameOf(id NodeID) string { return n.nodes.Name(id) }
 
 // Neighbors returns the nodes this node can send messages to, in the order
 // of the topology: for nb := range n.Neighbors() { ... }.
-func (n *Node) Neighbors() iter.Seq[NodeID] { return n.topology.Neighbors(n.id) }
+func (n *Node) Neighbors() iter.Seq[NodeID] { return neighbors(n.topology, n.id) }
+
+// neighbors iterates over the neighbours of id in topo.
+func neighbors(topo TopologyReader, id NodeID) iter.Seq[NodeID] {
+	return func(yield func(NodeID) bool) {
+		for i := range topo.Degree(id) {
+			if !yield(topo.Neighbor(id, i)) {
+				return
+			}
+		}
+	}
+}
 
 // Degree returns the number of the node's neighbours.
 func (n *Node) Degree() int { return n.topology.Degree(n.id) }
@@ -125,8 +136,8 @@ func (n *Node) Send(to NodeID, payload any) {
 // neighbour order: n.Broadcast(p) sends to all neighbours,
 // n.Broadcast(p, msg.From) to all but the sender of msg.
 func (n *Node) Broadcast(payload any, except ...NodeID) {
-	for nb := range n.Neighbors() {
-		if !containsID(except, nb) {
+	for i := range n.topology.Degree(n.id) {
+		if nb := n.topology.Neighbor(n.id, i); !containsID(except, nb) {
 			n.Send(nb, payload)
 		}
 	}
@@ -163,13 +174,15 @@ func (n *Node) SetTimer(delay int64) {
 }
 
 // TopologyReader is the network topology as the simulator sees it: who can
-// send to whom. Neighbors is an iterator, so that a topology need not
-// materialize its links (a full mesh can compute them).
+// send to whom. Neighbours are read by index, so that a topology need not
+// materialize its links (a full mesh can compute them) and reading them
+// allocates nothing.
 type TopologyReader interface {
-	// Neighbors yields the nodes id can send to, always in the same order.
-	Neighbors(id NodeID) iter.Seq[NodeID]
 	// Degree is the number of id's neighbours.
 	Degree(id NodeID) int
+	// Neighbor is the i-th neighbour of id, 0 <= i < Degree(id), always in
+	// the same order.
+	Neighbor(id NodeID, i int) NodeID
 	// HasEdge reports whether from can send to to.
 	HasEdge(from, to NodeID) bool
 }

@@ -112,7 +112,7 @@ func (fc *FailureConfig) Outages(nodes []NodeID, topo TopologyReader, rng *Rand)
 		type edge struct{ from, to NodeID }
 		var edges []edge
 		for _, from := range nodes {
-			for to := range topo.Neighbors(from) {
+			for to := range neighbors(topo, from) {
 				edges = append(edges, edge{from, to})
 			}
 		}
