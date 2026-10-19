@@ -98,8 +98,8 @@ func (t Timer) Fired(n *Node) bool { return n.fired == t.name }
 // timerDue decides, when the event of a declared timer comes due, whether it
 // fires. If not, reason says why: it was stopped, or started again since.
 func timerDue(n *Node, ev *event) (fire bool, reason string) {
-	st, ok := n.timers[ev.Timer]
-	if !ok || st.gen != ev.TimerGen {
+	st, ok := n.timers[ev.timer()]
+	if !ok || st.gen != ev.timerGen() {
 		if ok && st.pending {
 			return false, "restarted"
 		}
@@ -115,9 +115,9 @@ func timerDue(n *Node, ev *event) (fire bool, reason string) {
 // timer that has just fired, or nil if the handler stopped or restarted it
 // (or it is a one-shot timer).
 func rearm(n *Node, ev *event) *Action {
-	st, ok := n.timers[ev.Timer]
-	if !ok || st.gen != ev.TimerGen || st.period == 0 {
+	st, ok := n.timers[ev.timer()]
+	if !ok || st.gen != ev.timerGen() || st.period == 0 {
 		return nil
 	}
-	return &Action{typ: ActionSetTimer, delay: st.period, timer: ev.Timer, timerGen: st.gen}
+	return &Action{typ: ActionSetTimer, delay: st.period, timer: ev.timer(), timerGen: st.gen}
 }

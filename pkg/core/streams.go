@@ -151,10 +151,10 @@ func (ns *nodeStreams) get(slot **Rand, component string, name string) *Rand {
 // (gossip targets, randomized timeouts, coins). It is reproducible,
 // independent of every other node's and of the simulator's own choices,
 // and continues across restarts.
-func (n *Node) Rand() *Rand { return n.rnd.get(&n.rnd.algorithm, streamAlgorithm, n.name) }
+func (n *Node) Rand() *Rand { return n.rnd.get(&n.rnd.algorithm, streamAlgorithm, n.Name()) }
 
-func (n *Node) delayRand() *Rand { return n.rnd.get(&n.rnd.delays, streamDelays, n.name) }
+func (n *Node) delayRand() *Rand { return n.rnd.get(&n.rnd.delays, streamDelays, n.Name()) }
 
-func (n *Node) adversaryRand() *Rand { return n.rnd.get(&n.rnd.adversary, streamAdversary, n.name) }
+func (n *Node) adversaryRand() *Rand { return n.rnd.get(&n.rnd.adversary, streamAdversary, n.Name()) }
 
-func (n *Node) lossRand() *Rand { return n.rnd.get(&n.rnd.loss, streamLoss, n.name) }
+func (n *Node) lossRand() *Rand { return n.rnd.get(&n.rnd.loss, streamLoss, n.Name()) }

@@ -152,7 +152,7 @@ func New(cfg SimConfig) *Simulator {
 	s.log.run(s.runHeader(), cfg.Nodes, cfg.Seed, cfg.Replication)
 
 	for _, id := range cfg.Nodes.All() {
-		s.nodes[id] = newNode(id, cfg.Nodes, cfg.Topology, nil)
+		s.nodes[id] = newNode(id, &s.cfg.Nodes, cfg.Topology, nil)
 		s.nodes[id].rnd.src = rs
 	}
 	s.commit = &committer{
@@ -185,7 +185,7 @@ func New(cfg SimConfig) *Simulator {
 	}
 
 	for _, m := range cfg.Marks {
-		s.pushEvent(&event{Time: m.Time, Type: evMark, NodeID: NoNode, Label: m.Label})
+		s.pushEvent(&event{Time: m.Time, Type: evMark, NodeID: NoNode, extra: &eventExtra{label: m.Label}})
 	}
 
 	return s
@@ -208,7 +208,7 @@ func (s *Simulator) replaySchedule(d *Decisions) {
 		}
 	}
 	for _, f := range d.Schedule {
-		s.scheduleFailure(&event{Time: f.Time, Type: eventType(f.Kind), NodeID: f.Node, LinkFrom: f.From, LinkTo: f.To})
+		s.scheduleFailure(failureEvent(f.Time, parseEventType(f.Kind), f.Node, f.From, f.To))
 	}
 }
 

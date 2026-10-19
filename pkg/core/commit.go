@@ -42,10 +42,10 @@ func (hd *handlers) run(n *Node, ev *event) handled {
 	case n.crashed:
 		h.discarded = "node crashed"
 		return h
-	case ev.Type == evTick && ev.RestartCount != n.restartCount:
+	case ev.Type == evTick && ev.restartCount() != n.restartCount:
 		h.discarded = "set before restart"
 		return h
-	case ev.Type == evTick && ev.Timer != "":
+	case ev.Type == evTick && ev.timer() != "":
 		if fire, reason := timerDue(n, ev); !fire {
 			h.discarded = reason
 			return h
@@ -55,7 +55,7 @@ func (hd *handlers) run(n *Node, ev *event) handled {
 	n.runtime = buf
 	n.now = ev.Time
 	if ev.Type == evTick {
-		n.fired = ev.Timer
+		n.fired = ev.timer()
 	}
 	if hd.puppet(n) {
 		hd.onEvent(n, ev, buf, h.cause)
@@ -91,7 +91,7 @@ func (hd *handlers) puppet(n *Node) bool { return hd.adv != nil && n.byzantine }
 // onEvent hands an event of a corrupted node to the adversary.
 func (hd *handlers) onEvent(n *Node, ev *event, buf *runtimeBuffer, cs cause) {
 	p := &Puppet{n: n, algo: hd.algo, ev: ev, out: buf, check: hd.checkPayloads, log: hd.log, cause: cs}
-	e := Event{Timer: ev.Timer}
+	e := Event{Timer: ev.timer()}
 	switch ev.Type {
 	case evStart:
 		e.Kind = EventStart
@@ -127,9 +127,9 @@ func (hd *handlers) restart(n *Node, t int64) handled {
 // checkPayload reports a payload that no longer matches the fingerprint
 // taken when it was sent (SimConfig.CheckPayloadIsolation).
 func checkPayload(log *Logger, c cause, t int64, msg *Message, reason string) {
-	if fp := payloadFingerprint(msg.Payload); fp != msg.fingerprint {
+	if fp := payloadFingerprint(msg.Payload); fp != msg.fingerprint() {
 		log.payloadMutated(c, t, msg, reason)
-		msg.fingerprint = fp // report each change once
+		msg.setFingerprint(fp) // report each change once
 	}
 }
 
@@ -163,7 +163,7 @@ func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, h handled) {
 				c.log.msgDropped(h.cause, t, ev.Msg.id, ev.Msg.To, h.discarded)
 			}
 		case evTick:
-			c.log.timerDiscarded(h.cause, t, ev.Timer, h.discarded)
+			c.log.timerDiscarded(h.cause, t, ev.timer(), h.discarded)
 		}
 		return
 	}
@@ -175,7 +175,7 @@ func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, h handled) {
 			c.log.msgDeliver(h.cause, t, ev.Msg)
 		}
 	case evTick:
-		c.log.timerFire(h.cause, t, ev.Timer)
+		c.log.timerFire(h.cause, t, ev.timer())
 	}
 	c.applyActions(h.cause, t, n, h.actions)
 }
@@ -219,11 +219,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 				c.log.msgDropped(cs, t, id, to, "lost")
 				continue
 			}
-			if n.linkSent == nil {
-				n.linkSent = make(map[NodeID]int64)
-			}
-			n.linkSent[to]++
-			link := n.linkSent[to]
+			link := n.linkSent.next(to)
 			var delay int64
 			if c.replay != nil {
 				d, why := c.replay.delay(from, to, link, a.payload)
@@ -242,28 +238,31 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			if delay < 1 {
 				delay = 1
 			}
-			msg := &Message{From: from, To: to, Payload: a.payload, id: id, origin: from}
+			msg := Message{From: from, To: to, Payload: a.payload, id: id, origin: from}
 			if c.adv != nil {
-				deliveries := c.adv.onSend(cs, t, n, msg, delay)
+				deliveries := c.adv.onSend(cs, t, n, &msg, delay)
 				if len(deliveries) == 0 {
 					c.log.msgDropped(cs, t, id, to, "adversary")
 				}
 				for _, d := range deliveries {
-					m := *msg
-					m.To, m.Payload, m.how = d.to, d.payload, d.how
-					if c.checkPayloads {
-						m.fingerprint = payloadFingerprint(m.Payload)
+					m := msg
+					m.To, m.Payload = d.to, d.payload
+					if d.how != "" {
+						m.setHow(d.how)
 					}
-					c.schedule(created(&event{Time: t + d.delay, Type: evMessage, NodeID: d.to, Msg: &m}))
+					if c.checkPayloads {
+						m.setFingerprint(payloadFingerprint(m.Payload))
+					}
+					c.schedule(created(newMessageEvent(t+d.delay, m)))
 					c.log.msgScheduled(cs, t, id, d.to, link, t+d.delay, d.payload)
 				}
 				continue
 			}
 			deliverAt := t + delay
 			if c.checkPayloads {
-				msg.fingerprint = payloadFingerprint(a.payload)
+				msg.setFingerprint(payloadFingerprint(a.payload))
 			}
-			c.schedule(created(&event{Time: deliverAt, Type: evMessage, NodeID: to, Msg: msg}))
+			c.schedule(created(newMessageEvent(deliverAt, msg)))
 			c.log.msgScheduled(cs, t, id, to, link, deliverAt, a.payload)
 
 		case actionOutput:
@@ -285,7 +284,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			}
 			fireAt := t + delay
 			c.schedule(created(&event{Time: fireAt, Type: evTick, NodeID: from,
-				RestartCount: n.restartCount, Timer: a.timer, TimerGen: a.timerGen}))
+				extra: &eventExtra{restartCount: n.restartCount, timer: a.timer, timerGen: a.timerGen}}))
 			c.log.timerSet(cs, t, a.timer, fireAt)
 		}
 	}

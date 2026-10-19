@@ -22,25 +22,21 @@ func DumpNodes(s *Simulator) string {
 		}
 		fmt.Fprintf(&b, "node %s status=%v byzantine=%v restarts=%d\n",
 			s.cfg.Nodes.Name(id), status, n.byzantine, n.restartCount)
-		keys := make([]string, 0, len(n.state))
-		for k := range n.state {
-			keys = append(keys, k)
-		}
-		sort.Strings(keys)
-		for _, k := range keys {
-			if isEmpty(n.state[k]) {
-				continue
+		for _, st := range []struct {
+			prefix string
+			vars   state
+		}{{"", n.state}, {"stable ", n.stable}} {
+			byName := map[string]any{}
+			names := make([]string, 0, len(st.vars))
+			for _, e := range st.vars {
+				byName[slotName(e.slot)] = e.v
+				names = append(names, slotName(e.slot))
 			}
-			fmt.Fprintf(&b, "  %s = %v\n", k, s.cfg.Nodes.Sprint(n.state[k]))
-		}
-		skeys := make([]string, 0, len(n.stable))
-		for k := range n.stable {
-			skeys = append(skeys, k)
-		}
-		sort.Strings(skeys)
-		for _, k := range skeys {
-			if !isEmpty(n.stable[k]) {
-				fmt.Fprintf(&b, "  stable %s = %v\n", k, s.cfg.Nodes.Sprint(n.stable[k]))
+			sort.Strings(names)
+			for _, k := range names {
+				if !isEmpty(byName[k]) {
+					fmt.Fprintf(&b, "  %s%s = %v\n", st.prefix, k, s.cfg.Nodes.Sprint(byName[k]))
+				}
 			}
 		}
 	}

@@ -14,16 +14,47 @@ type Message struct {
 
 	// id identifies the message in the trace.
 	id MsgID
-	// origin is who really sent it (NoNode for the adversary itself), and how
-	// says whether the adversary forged, tampered with, replayed or
-	// duplicated it ("" for an authentic message). Algorithms never see
-	// them; the trace records them for the oracles.
+	// origin is who really sent it (NoNode for the adversary itself).
+	// Algorithms never see it; the trace records it for the oracles.
 	origin NodeID
-	how    string
+	// meta holds what few messages have: nil for an authentic message sent
+	// without CheckPayloadIsolation.
+	meta *msgMeta
+}
 
-	// fingerprint is the payload as it was when the send was committed; set
-	// only when SimConfig.CheckPayloadIsolation is enabled.
+// msgMeta is what only some messages carry. A message copied with its
+// meta shares it, so the setters copy it before changing it.
+type msgMeta struct {
+	// how says whether the adversary forged, tampered with, replayed or
+	// duplicated the message ("" for an authentic one).
+	how string
+	// fingerprint is the payload as it was when the send was committed;
+	// set only when SimConfig.CheckPayloadIsolation is enabled.
 	fingerprint string
+}
+
+func (m *Message) how() string {
+	if m.meta == nil {
+		return ""
+	}
+	return m.meta.how
+}
+
+func (m *Message) fingerprint() string {
+	if m.meta == nil {
+		return ""
+	}
+	return m.meta.fingerprint
+}
+
+func (m *Message) setHow(how string) {
+	meta := msgMeta{fingerprint: m.fingerprint(), how: how}
+	m.meta = &meta
+}
+
+func (m *Message) setFingerprint(fp string) {
+	meta := msgMeta{how: m.how(), fingerprint: fp}
+	m.meta = &meta
 }
 
 // payloadFingerprint renders a payload deeply enough to detect in-place

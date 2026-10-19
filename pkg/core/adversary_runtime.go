@@ -241,7 +241,8 @@ func (rt *advRuntime) Inject(from, to NodeID, payload any, delay int64) error {
 		msg.id, msg.origin = MsgID{From: from, Seq: src.sent}, from
 	} else {
 		rt.injected++
-		msg.id, msg.how = MsgID{From: from, Seq: -rt.injected}, "forged"
+		msg.id = MsgID{From: from, Seq: -rt.injected}
+		msg.setHow("forged")
 	}
 	rt.deliverLater(msg, delay, KindAdvInject)
 	return nil
@@ -260,7 +261,8 @@ func (rt *advRuntime) Redeliver(id MsgID, to NodeID, delay int64) error {
 	if delay < 1 {
 		delay = 1
 	}
-	msg := &Message{From: orig.From, To: to, Payload: orig.Payload, id: orig.id, origin: orig.origin, how: "replayed"}
+	msg := &Message{From: orig.From, To: to, Payload: orig.Payload, id: orig.id, origin: orig.origin}
+	msg.setHow("replayed")
 	rt.deliverLater(msg, delay, KindAdvReplay)
 	return nil
 }

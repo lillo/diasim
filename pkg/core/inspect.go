@@ -24,18 +24,18 @@ func (v NodeView) ID() NodeID {
 // Exists reports whether the view refers to a node of the simulation.
 func (v NodeView) Exists() bool { return v.n != nil }
 
-func (v NodeView) lookup(key string) (any, bool) {
+func (v NodeView) lookup(slot int32) (any, bool) {
 	if v.n == nil {
 		return nil, false
 	}
-	return v.n.lookup(key)
+	return v.n.lookup(slot)
 }
 
-func (v NodeView) lookupStable(key string) (any, bool) {
+func (v NodeView) lookupStable(slot int32) (any, bool) {
 	if v.n == nil {
 		return nil, false
 	}
-	return v.n.lookupStable(key)
+	return v.n.lookupStable(slot)
 }
 
 // IsCrashed reports whether node id is crashed now.

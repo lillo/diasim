@@ -130,19 +130,19 @@ func (s *Simulator) compute(ev *event) computeResult {
 		}
 
 	case evMark:
-		return computeResult{mark: ev.Label}
+		return computeResult{mark: ev.label()}
 
 	case evCorrupt:
 		return computeResult{corrupts: true, corrupt: ev.NodeID}
 
 	case evLinkFail:
 		return computeResult{
-			sideEffect: &sideEffect{kind: sideEffectLinkFail, linkFrom: ev.LinkFrom, linkTo: ev.LinkTo},
+			sideEffect: &sideEffect{kind: sideEffectLinkFail, linkFrom: ev.linkFrom(), linkTo: ev.linkTo()},
 		}
 
 	case evLinkRecover:
 		return computeResult{
-			sideEffect: &sideEffect{kind: sideEffectLinkRecover, linkFrom: ev.LinkFrom, linkTo: ev.LinkTo},
+			sideEffect: &sideEffect{kind: sideEffectLinkRecover, linkFrom: ev.linkFrom(), linkTo: ev.linkTo()},
 		}
 
 	case evStart, evMessage, evTick:

@@ -145,11 +145,21 @@ func (s *Simulator) scheduleOutages(m FailureModel) {
 			down, up = evLinkFail, evLinkRecover
 			node, from, to = NoNode, o.Link.From, o.Link.To
 		}
-		s.scheduleFailure(&event{Time: o.At, Type: down, NodeID: node, LinkFrom: from, LinkTo: to})
+		s.scheduleFailure(failureEvent(o.At, down, node, from, to))
 		if o.Until != 0 {
-			s.scheduleFailure(&event{Time: o.Until, Type: up, NodeID: node, LinkFrom: from, LinkTo: to})
+			s.scheduleFailure(failureEvent(o.Until, up, node, from, to))
 		}
 	}
+}
+
+// failureEvent is the event of a crash or recovery of node, or of a failure
+// or recovery of the link from→to.
+func failureEvent(t int64, typ eventType, node, from, to NodeID) *event {
+	e := &event{Time: t, Type: typ, NodeID: node}
+	if from != NoNode || to != NoNode {
+		e.extra = &eventExtra{linkFrom: from, linkTo: to}
+	}
+	return e
 }
 
 // mergeOutages checks the outages and merges those of the same node or

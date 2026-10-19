@@ -12,8 +12,7 @@ import "iter"
 // IsCorrect), not to the algorithm.
 type Node struct {
 	id        NodeID
-	name      string
-	nodes     Nodes // the run's nodes, for NameOf
+	nodes     *Nodes // the run's nodes, shared: for Name and NameOf
 	crashed   bool
 	byzantine bool // persists through crashes and recoveries
 	// restartCount counts the recoveries of this node. A timer remembers the
@@ -30,9 +29,9 @@ type Node struct {
 	sent int64
 	// linkSent counts the messages sent on each outgoing link that reached
 	// the network (never reset): the key of their delays.
-	linkSent map[NodeID]int64
-	state    map[string]any
-	stable   map[string]any // stable storage: survives crashes (NewStableVar)
+	linkSent linkCounts
+	state    state // the variables (Var)
+	stable   state // stable storage: survives crashes (NewStableVar)
 	timers   map[string]*timerState
 	topology TopologyReader
 	runtime  actionBuffer
@@ -48,16 +47,14 @@ type Node struct {
 	// stopRequested is cleared by a restart.
 	emissions     []Emission
 	violations    []Violation
-	emitted       map[string]bool
+	emitted       []once
 	stopRequested bool
 }
 
-func newNode(id NodeID, nodes Nodes, topo TopologyReader, buf actionBuffer) *Node {
+func newNode(id NodeID, nodes *Nodes, topo TopologyReader, buf actionBuffer) *Node {
 	return &Node{
 		id:       id,
-		name:     nodes.Name(id),
 		nodes:    nodes,
-		state:    make(map[string]any),
 		topology: topo,
 		runtime:  buf,
 	}
@@ -67,7 +64,7 @@ func newNode(id NodeID, nodes Nodes, topo TopologyReader, buf actionBuffer) *Nod
 func (n *Node) ID() NodeID { return n.id }
 
 // Name returns the node's name (see Nodes), for notes and debugging.
-func (n *Node) Name() string { return n.name }
+func (n *Node) Name() string { return n.nodes.Name(n.id) }
 
 // NameOf returns the name of node id, for notes and debugging:
 // n.Note("copy from %s", n.NameOf(m.From)).
@@ -105,20 +102,14 @@ func (n *Node) Now() int64 { return n.now }
 func (n *Node) restart() {
 	n.crashed = false
 	n.restartCount++
-	n.state = make(map[string]any)
+	n.state = nil
 	n.timers = nil
 	n.stopRequested = false
 }
 
-func (n *Node) lookup(key string) (any, bool) {
-	v, ok := n.state[key]
-	return v, ok
-}
+func (n *Node) lookup(slot int32) (any, bool) { return n.state.get(slot) }
 
-func (n *Node) lookupStable(key string) (any, bool) {
-	v, ok := n.stable[key]
-	return v, ok
-}
+func (n *Node) lookupStable(slot int32) (any, bool) { return n.stable.get(slot) }
 
 // Send sends payload to a neighbour. The payload must be treated as
 // immutable from now on, by the sender and by the receivers: slices and
@@ -185,6 +176,52 @@ type TopologyReader interface {
 	Neighbor(id NodeID, i int) NodeID
 	// HasEdge reports whether from can send to to.
 	HasEdge(from, to NodeID) bool
+}
+
+// once identifies an output of semantics Once (and its instance) that a
+// node already emitted.
+type once struct{ name, instance string }
+
+// linkCounts counts the messages a node sent on each of its links: a short
+// list, searched from the start, which becomes a map for a node that sends
+// to many neighbours.
+type linkCounts struct {
+	list []linkCount
+	big  map[NodeID]int64
+}
+
+type linkCount struct {
+	to NodeID
+	n  int64
+}
+
+// listUpTo is the number of links a linkCounts keeps in its list.
+const listUpTo = 16
+
+// next counts one more message to to and returns its position on the link
+// (from 1).
+func (lc *linkCounts) next(to NodeID) int64 {
+	if lc.big != nil {
+		lc.big[to]++
+		return lc.big[to]
+	}
+	for i := range lc.list {
+		if lc.list[i].to == to {
+			lc.list[i].n++
+			return lc.list[i].n
+		}
+	}
+	if len(lc.list) < listUpTo {
+		lc.list = append(lc.list, linkCount{to, 1})
+		return 1
+	}
+	lc.big = make(map[NodeID]int64, 2*listUpTo)
+	for _, c := range lc.list {
+		lc.big[c.to] = c.n
+	}
+	lc.list = nil
+	lc.big[to] = 1
+	return 1
 }
 
 type actionBuffer interface {

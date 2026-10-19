@@ -2,6 +2,7 @@ package core
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 )
 
@@ -141,14 +142,12 @@ func (c *committer) commitOutput(cs cause, t int64, n *Node, a Action) {
 	n.emissions = append(n.emissions, e)
 	c.log.output(cs, t, e)
 	if a.outSem == Once {
-		key := a.instance + "\x00" + a.outName
-		if n.emitted == nil {
-			n.emitted = make(map[string]bool)
-		}
-		if n.emitted[key] {
+		key := once{a.outName, a.instance}
+		if slices.Contains(n.emitted, key) {
 			c.violation(cs, t, n, fmt.Sprintf("%s output more than once%s", a.outName, instanceSuffix(a.instance)))
+		} else {
+			n.emitted = append(n.emitted, key)
 		}
-		n.emitted[key] = true
 	}
 }
 

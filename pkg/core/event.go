@@ -5,19 +5,45 @@ import (
 	"fmt"
 )
 
-type eventType string
+// eventType is the kind of an event.
+type eventType uint8
 
 const (
-	evMessage     eventType = "MESSAGE"
-	evTick        eventType = "TICK"
-	evStart       eventType = "START"
-	evCrash       eventType = "NODE_CRASH"
-	evLinkFail    eventType = "LINK_FAIL"
-	evLinkRecover eventType = "LINK_RECOVER"
-	evNodeRecover eventType = "NODE_RECOVER"
-	evMark        eventType = "MARK"
-	evCorrupt     eventType = "CORRUPT" // a delayed corruption becomes effective
+	evMessage eventType = iota + 1
+	evTick
+	evStart
+	evCrash
+	evLinkFail
+	evLinkRecover
+	evNodeRecover
+	evMark
+	evCorrupt // a delayed corruption becomes effective
 )
+
+// eventNames are the names of the kinds of events in the trace (SCHEDULE
+// records) and in a decision record.
+var eventNames = [...]string{
+	evMessage: "MESSAGE", evTick: "TICK", evStart: "START", evCrash: "NODE_CRASH",
+	evLinkFail: "LINK_FAIL", evLinkRecover: "LINK_RECOVER", evNodeRecover: "NODE_RECOVER",
+	evMark: "MARK", evCorrupt: "CORRUPT",
+}
+
+func (t eventType) String() string {
+	if int(t) < len(eventNames) && eventNames[t] != "" {
+		return eventNames[t]
+	}
+	return "UNKNOWN"
+}
+
+// parseEventType returns the kind of event with the given name (0 if none).
+func parseEventType(name string) eventType {
+	for t, n := range eventNames {
+		if n == name && n != "" {
+			return eventType(t)
+		}
+	}
+	return 0
+}
 
 // event is an entry of the event queue. Simultaneous events are processed
 // in a canonical order:
@@ -27,41 +53,102 @@ const (
 //  2. events created by nodes (messages and timers), the ones created
 //     earlier first (CreatedAt); among those created at the same instant,
 //     by creating node (Origin, in ID order: the order of SimConfig.Nodes)
-//     and then in the order that node
-//     created them (SeqNum).
+//     and then in the order that node created them (SeqNum).
 //
 // These fields are set before the event is queued and never change after:
 // the queue keeps a copy of them (key).
+//
+// An event is small, since a run has millions of them in flight: the
+// fields only some kinds of events need are in extra, which the others
+// leave nil; and a message event holds its Message in the same allocation
+// (newMessageEvent).
 type event struct {
-	Time   int64
-	Type   eventType
-	NodeID NodeID
-
+	Time int64
 	// CreatedAt is the time of the commit that created the event; -1 for
 	// events the simulator schedules itself.
 	CreatedAt int64
-	// Origin is the node whose commit created the event (NoNode for events
-	// the simulator or the adversary schedules itself, which come first).
-	Origin NodeID
 	// SeqNum numbers the events of one origin: per node for node-created
 	// events, globally for the simulator's own events.
 	SeqNum int64
+	// Origin is the node whose commit created the event (NoNode for events
+	// the simulator or the adversary schedules itself, which come first).
+	Origin NodeID
+	NodeID NodeID
+	Msg    *Message    // evMessage
+	extra  *eventExtra // evTick, evMark, evLinkFail, evLinkRecover
+	Type   eventType
+}
 
-	// RestartCount, for timer events, is the restart count of the node when
+// eventExtra holds the fields of the events of timers, marks and links.
+type eventExtra struct {
+	// restartCount, for timer events, is the restart count of the node when
 	// the timer was set. If the node has restarted since, the timer was set
 	// before a crash and is discarded instead of firing on the restarted node.
-	RestartCount uint64
-	// Timer and TimerGen, for the events of declared timers, are the name of
+	restartCount uint64
+	// timer and timerGen, for the events of declared timers, are the name of
 	// the timer and its generation when it was armed (see timerDue).
-	Timer    string
-	TimerGen uint64
-	// Label is the label of a mark.
-	Label string
+	timer    string
+	timerGen uint64
+	// label is the label of a mark.
+	label string
+	// linkFrom and linkTo are the ends of a link that fails or recovers.
+	linkFrom, linkTo NodeID
+}
 
-	Msg *Message
+func (e *event) restartCount() uint64 {
+	if e.extra == nil {
+		return 0
+	}
+	return e.extra.restartCount
+}
 
-	LinkFrom NodeID
-	LinkTo   NodeID
+func (e *event) timer() string {
+	if e.extra == nil {
+		return ""
+	}
+	return e.extra.timer
+}
+
+func (e *event) timerGen() uint64 {
+	if e.extra == nil {
+		return 0
+	}
+	return e.extra.timerGen
+}
+
+func (e *event) label() string {
+	if e.extra == nil {
+		return ""
+	}
+	return e.extra.label
+}
+
+func (e *event) linkFrom() NodeID {
+	if e.extra == nil {
+		return NoNode
+	}
+	return e.extra.linkFrom
+}
+
+func (e *event) linkTo() NodeID {
+	if e.extra == nil {
+		return NoNode
+	}
+	return e.extra.linkTo
+}
+
+// messageEvent is a message event and its message, allocated together.
+type messageEvent struct {
+	event
+	msg Message
+}
+
+// newMessageEvent returns the event that delivers m to its receiver at time
+// t.
+func newMessageEvent(t int64, m Message) *event {
+	me := &messageEvent{msg: m}
+	me.event = event{Time: t, Type: evMessage, NodeID: m.To, Msg: &me.msg}
+	return &me.event
 }
 
 func (e *event) Less(other *event) bool {
@@ -82,7 +169,7 @@ func (e *event) String() string {
 	case evMessage:
 		return fmt.Sprintf("Event{t=%d, %s, node=%d, msg=%s, seq=%d}", e.Time, e.Type, e.NodeID, e.Msg, e.SeqNum)
 	case evLinkFail, evLinkRecover:
-		return fmt.Sprintf("Event{t=%d, %s, link=%d->%d, seq=%d}", e.Time, e.Type, e.LinkFrom, e.LinkTo, e.SeqNum)
+		return fmt.Sprintf("Event{t=%d, %s, link=%d->%d, seq=%d}", e.Time, e.Type, e.linkFrom(), e.linkTo(), e.SeqNum)
 	default:
 		return fmt.Sprintf("Event{t=%d, %s, node=%d, seq=%d}", e.Time, e.Type, e.NodeID, e.SeqNum)
 	}

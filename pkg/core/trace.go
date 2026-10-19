@@ -453,8 +453,8 @@ func (l *Logger) run(header string, nodes Nodes, seed int64, replication int) {
 }
 
 func (l *Logger) schedule(ev *event) {
-	l.emit(Record{Kind: KindSchedule, Level: LevelDebug, Name: string(ev.Type), At: ev.Time,
-		Node: ev.NodeID, From: ev.LinkFrom, To: ev.LinkTo})
+	l.emit(Record{Kind: KindSchedule, Level: LevelDebug, Name: ev.Type.String(), At: ev.Time,
+		Node: ev.NodeID, From: ev.linkFrom(), To: ev.linkTo()})
 }
 
 // divergence records how a replayed run diverges; c is empty when it is
@@ -497,7 +497,7 @@ func (l *Logger) msgScheduled(c cause, t int64, id MsgID, to NodeID, link, deliv
 // (forged, tampered, replayed, duplicated).
 func (l *Logger) msgDeliver(c cause, t int64, msg *Message) {
 	l.emit(Record{Time: t, Kind: KindMsgDeliver, Level: LevelInfo, Node: c.node, Event: c.event,
-		From: msg.From, To: msg.To, Seq: msg.id.Seq, Payload: msg.Payload, Text: msg.how})
+		From: msg.From, To: msg.To, Seq: msg.id.Seq, Payload: msg.Payload, Text: msg.how()})
 }
 
 // advEvent records an action of the adversary that concerns a node or a
@@ -509,7 +509,7 @@ func (l *Logger) advEvent(k Kind, t int64, node, from, to NodeID, text string) {
 // advMessage records a message the adversary sends itself.
 func (l *Logger) advMessage(k Kind, t int64, msg *Message, deliverAt int64) {
 	l.emit(Record{Time: t, Kind: k, Level: LevelWarn, From: msg.From, To: msg.To, Seq: msg.id.Seq,
-		At: deliverAt, Payload: msg.Payload, Text: msg.how, Node: NoNode})
+		At: deliverAt, Payload: msg.Payload, Text: msg.how(), Node: NoNode})
 }
 
 // advFate records the adversary's decision on a message in flight.
