@@ -29,6 +29,9 @@ const (
 //     by creating node (Origin, in ID order: the order of SimConfig.Nodes)
 //     and then in the order that node
 //     created them (SeqNum).
+//
+// These fields are set before the event is queued and never change after:
+// the queue keeps a copy of them (key).
 type event struct {
 	Time   int64
 	Type   eventType
@@ -85,46 +88,91 @@ func (e *event) String() string {
 	}
 }
 
-type eventHeap []*event
+// key is the position of an event in the canonical order: the fields that
+// event.Less compares, by value. The queue keeps it next to the event, so
+// that comparing two queued events reads only the queue, not the events,
+// which are large and scattered in memory.
+type key struct {
+	time, createdAt, seq int64
+	origin               NodeID
+}
+
+func (e *event) key() key {
+	return key{time: e.Time, createdAt: e.CreatedAt, seq: e.SeqNum, origin: e.Origin}
+}
+
+// less is event.Less on keys.
+func (k key) less(o key) bool {
+	if k.time != o.time {
+		return k.time < o.time
+	}
+	if k.createdAt != o.createdAt {
+		return k.createdAt < o.createdAt
+	}
+	if k.origin != o.origin {
+		return k.origin < o.origin
+	}
+	return k.seq < o.seq
+}
+
+// queued is an entry of the event queue.
+type queued struct {
+	key
+	ev *event
+}
+
+// eventHeap is the queue as a binary heap of container/heap.
+type eventHeap []queued
 
 func (h eventHeap) Len() int           { return len(h) }
-func (h eventHeap) Less(i, j int) bool { return h[i].Less(h[j]) }
+func (h eventHeap) Less(i, j int) bool { return h[i].less(h[j].key) }
 func (h eventHeap) Swap(i, j int)      { h[i], h[j] = h[j], h[i] }
-func (h *eventHeap) Push(x any)        { *h = append(*h, x.(*event)) }
+
+// Push and Pop implement heap.Interface, but the queue does not call them:
+// it appends and truncates the slice itself and restores the heap with
+// heap.Fix, so that an entry never goes through an interface value (which
+// would allocate it).
+func (h *eventHeap) Push(x any) { *h = append(*h, x.(queued)) }
 func (h *eventHeap) Pop() any {
 	old := *h
-	n := len(old)
-	x := old[n-1]
-	*h = old[:n-1]
+	x := old[len(old)-1]
+	*h = old[:len(old)-1]
 	return x
 }
 
 type eventQueue struct {
-	h *eventHeap
+	h eventHeap
 }
 
-func newEventQueue() *eventQueue {
-	h := &eventHeap{}
-	heap.Init(h)
-	return &eventQueue{h: h}
-}
+func newEventQueue() *eventQueue { return &eventQueue{} }
 
-func (q *eventQueue) Push(e *event) { heap.Push(q.h, e) }
+func (q *eventQueue) Push(e *event) {
+	q.h = append(q.h, queued{key: e.key(), ev: e})
+	heap.Fix(&q.h, len(q.h)-1)
+}
 
 func (q *eventQueue) Pop() *event {
-	if q.h.Len() == 0 {
+	n := len(q.h) - 1
+	if n < 0 {
 		return nil
 	}
-	return heap.Pop(q.h).(*event)
+	e := q.h[0].ev
+	q.h[0] = q.h[n]
+	q.h[n] = queued{} // drop the reference, for the garbage collector
+	q.h = q.h[:n]
+	if n > 0 {
+		heap.Fix(&q.h, 0)
+	}
+	return e
 }
 
 // Peek returns the next event without removing it from the queue.
 // Returns nil if the queue is empty.
 func (q *eventQueue) Peek() *event {
-	if q.h.Len() == 0 {
+	if len(q.h) == 0 {
 		return nil
 	}
-	return (*q.h)[0]
+	return q.h[0].ev
 }
 
-func (q *eventQueue) Len() int { return q.h.Len() }
+func (q *eventQueue) Len() int { return len(q.h) }
