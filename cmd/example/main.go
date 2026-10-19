@@ -22,11 +22,12 @@ func main() {
 func demoFlooding() {
 	printHeader("DEMO 1 — Flooding on a 6-node ring (no failures)")
 
-	ids := nodeIDs("N0", "N1", "N2", "N3", "N4", "N5")
+	nodes := core.NewNodes("N0", "N1", "N2", "N3", "N4", "N5")
+	ids := nodes.All()
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.FullMesh(ids),
-		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "hello-world"},
+		Nodes:     nodes,
+		Topology:  topology.FullMesh(nodes),
+		Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello-world"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      42,
 		LogOutput: os.Stdout,
@@ -39,17 +40,18 @@ func demoFlooding() {
 func demoFloodingWithNodeFailures() {
 	printHeader("DEMO 2 — Flooding: 40% node failure rate, recovery in [2, 4]")
 
-	ids := nodeIDs("N0", "N1", "N2", "N3", "N4")
+	nodes := core.NewNodes("N0", "N1", "N2", "N3", "N4")
+	ids := nodes.All()
 	graph := topology.New()
-	graph.AddBiEdge("N0", "N1")
-	graph.AddBiEdge("N0", "N2")
-	graph.AddBiEdge("N2", "N3")
-	graph.AddBiEdge("N1", "N3")
-	graph.AddBiEdge("N0", "N4")
+	graph.AddBiEdge(nodes.ID("N0"), nodes.ID("N1"))
+	graph.AddBiEdge(nodes.ID("N0"), nodes.ID("N2"))
+	graph.AddBiEdge(nodes.ID("N2"), nodes.ID("N3"))
+	graph.AddBiEdge(nodes.ID("N1"), nodes.ID("N3"))
+	graph.AddBiEdge(nodes.ID("N0"), nodes.ID("N4"))
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
+		Nodes:     nodes,
 		Topology:  graph,
-		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "node-fail-demo"},
+		Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "node-fail-demo"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      7,
 		LogOutput: os.Stdout,
@@ -68,11 +70,12 @@ func demoFloodingWithNodeFailures() {
 func demoFloodingWithLinkFailures() {
 	printHeader("DEMO 3 — Flooding: 40% link failure rate, recovery in [1, 3]")
 
-	ids := nodeIDs("N0", "N1", "N2", "N3", "N4")
+	nodes := core.NewNodes("N0", "N1", "N2", "N3", "N4")
+	ids := nodes.All()
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "link-fail-demo"},
+		Nodes:     nodes,
+		Topology:  topology.Ring(nodes),
+		Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "link-fail-demo"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      13,
 		LogOutput: os.Stdout,
@@ -91,17 +94,18 @@ func demoFloodingWithLinkFailures() {
 func demoFloodingWithBothFailures() {
 	printHeader("DEMO 4 — Flooding: 20% node + 30% link failures, variable delay [1, 3]")
 
-	ids := nodeIDs("N0", "N1", "N2", "N3", "N4")
+	nodes := core.NewNodes("N0", "N1", "N2", "N3", "N4")
+	ids := nodes.All()
 	graph := topology.New()
-	graph.AddBiEdge("N0", "N1")
-	graph.AddBiEdge("N0", "N2")
-	graph.AddBiEdge("N0", "N4")
-	graph.AddBiEdge("N1", "N3")
-	graph.AddBiEdge("N2", "N3")
+	graph.AddBiEdge(nodes.ID("N0"), nodes.ID("N1"))
+	graph.AddBiEdge(nodes.ID("N0"), nodes.ID("N2"))
+	graph.AddBiEdge(nodes.ID("N0"), nodes.ID("N4"))
+	graph.AddBiEdge(nodes.ID("N1"), nodes.ID("N3"))
+	graph.AddBiEdge(nodes.ID("N2"), nodes.ID("N3"))
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
+		Nodes:     nodes,
 		Topology:  graph,
-		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "both-fail-demo"},
+		Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "both-fail-demo"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 3},
 		Seed:      99,
 		LogOutput: os.Stdout,
@@ -121,7 +125,7 @@ func demoFloodingWithBothFailures() {
 func demoBatchComparison() {
 	printHeader("DEMO 5 — Determinism: BatchSize 1, 2, 4, 8 produce identical logs")
 
-	ids := nodeIDs("N0", "N1", "N2", "N3", "N4", "N5")
+	nodes := core.NewNodes("N0", "N1", "N2", "N3", "N4", "N5")
 	failures := &core.FailureConfig{
 		NodeFailureRate:    0.40,
 		LinkFailureRate:    0.20,
@@ -135,9 +139,9 @@ func demoBatchComparison() {
 
 	for i, bs := range batchSizes {
 		sim := core.New(core.SimConfig{
-			Nodes:     ids,
-			Topology:  topology.Ring(ids),
-			Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "batch-test"},
+			Nodes:     nodes,
+			Topology:  topology.Ring(nodes),
+			Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "batch-test"},
 			Delay:     &core.FixedDelay{Min: 1, Max: 1},
 			Seed:      42,
 			LogOutput: io.Discard,
@@ -175,24 +179,17 @@ func demoBatchComparison() {
 
 // ── utilities ─────────────────────────────────────────────────────────────────
 
-func nodeIDs(names ...string) []core.NodeID {
-	ids := make([]core.NodeID, len(names))
-	for i, n := range names {
-		ids[i] = core.NodeID(n)
-	}
-	return ids
-}
-
 func printFloodResult(sim *core.Simulator, ids []core.NodeID) {
 	fmt.Println()
 	for _, id := range ids {
+		name := sim.Name(id)
 		switch {
 		case sim.IsCrashed(id):
-			fmt.Printf("  %s  ✗ crashed\n", id)
+			fmt.Printf("  %s  ✗ crashed\n", name)
 		case ackflood.Received(sim, id):
-			fmt.Printf("  %s  ✓\n", id)
+			fmt.Printf("  %s  ✓\n", name)
 		default:
-			fmt.Printf("  %s  ✗ not received\n", id)
+			fmt.Printf("  %s  ✗ not received\n", name)
 		}
 	}
 	fmt.Println()

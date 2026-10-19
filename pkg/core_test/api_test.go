@@ -42,39 +42,30 @@ func (a *scripted) OnTick(n *core.Node) {
 	}
 }
 
-// journal records what handlers observe, per node.
+// journal records what handlers observe, per node name.
 type journal struct {
 	mu sync.Mutex
-	m  map[core.NodeID][]string
+	m  map[string][]string
 }
 
 func (j *journal) add(n *core.Node, format string, args ...any) {
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	if j.m == nil {
-		j.m = map[core.NodeID][]string{}
+		j.m = map[string][]string{}
 	}
-	j.m[n.ID()] = append(j.m[n.ID()], fmt.Sprintf("%d:", n.Now())+fmt.Sprintf(format, args...))
+	j.m[n.Name()] = append(j.m[n.Name()], fmt.Sprintf("%d:", n.Now())+fmt.Sprintf(format, args...))
 }
 
-func (j *journal) get(id core.NodeID) []string {
+func (j *journal) get(name string) []string {
 	j.mu.Lock()
 	defer j.mu.Unlock()
-	return append([]string(nil), j.m[id]...)
+	return append([]string(nil), j.m[name]...)
 }
 
-// nodeIDs turns names into node IDs.
-func nodeIDs(names ...string) []core.NodeID {
-	ids := make([]core.NodeID, len(names))
-	for i, n := range names {
-		ids[i] = core.NodeID(n)
-	}
-	return ids
-}
-
-func runScripted(ids []core.NodeID, algo core.Algorithm, tweak func(*core.SimConfig)) *core.Simulator {
+func runScripted(nodes core.Nodes, algo core.Algorithm, tweak func(*core.SimConfig)) *core.Simulator {
 	cfg := core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algo,
+		Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: algo,
 		Delay: &core.FixedDelay{Min: 1, Max: 1}, LogOutput: io.Discard, MaxTime: 1000,
 	}
 	if tweak != nil {
@@ -92,11 +83,12 @@ func expect(t *testing.T, what string, got, want any) {
 	}
 }
 
-// logOf returns the entries of the given kinds for node id, as "t kind details".
-func logOf(sim *core.Simulator, id core.NodeID, kinds ...string) []string {
+// logOf returns the entries of the given kinds for the node with the given
+// name ("" for the simulator), as "t kind details".
+func logOf(sim *core.Simulator, name string, kinds ...string) []string {
 	var out []string
 	for _, e := range sim.Logger().Entries() {
-		if e.NodeID != id {
+		if e.Node != name {
 			continue
 		}
 		for _, k := range kinds {
@@ -109,22 +101,22 @@ func logOf(sim *core.Simulator, id core.NodeID, kinds ...string) []string {
 }
 
 func TestNow(t *testing.T) {
-	ids := nodeIDs("A", "B")
+	nodes := core.NewNodes("A", "B")
 	j := &journal{}
 	algo := &scripted{
 		start: func(n *core.Node) {
 			j.add(n, "start")
-			if n.ID() == "A" {
-				n.Send("B", "hi")
+			if n.Name() == "A" {
+				n.Send(nodes.ID("B"), "hi")
 				n.SetTimer(7)
 			}
 		},
 		msg:  func(n *core.Node, m core.Message) { j.add(n, "msg") },
 		tick: func(n *core.Node) { j.add(n, "tick") },
 	}
-	runScripted(ids, algo, func(c *core.SimConfig) {
+	runScripted(nodes, algo, func(c *core.SimConfig) {
 		c.Delay = &core.FixedDelay{Min: 4, Max: 4}
-		c.Failures = core.Schedule{{Node: "B", At: 10, Until: 12}}
+		c.Failures = core.Schedule{{Node: nodes.ID("B"), At: 10, Until: 12}}
 	})
 	expect(t, "A", j.get("A"), []string{"0:start", "7:tick"})
 	expect(t, "B", j.get("B"), []string{"0:start", "4:msg", "12:start"})
@@ -138,7 +130,7 @@ var (
 )
 
 func TestVars(t *testing.T) {
-	ids := nodeIDs("A", "B", "C")
+	nodes := core.NewNodes("A", "B", "C")
 	j := &journal{}
 	algo := &scripted{
 		start: func(n *core.Node) {
@@ -151,57 +143,61 @@ func TestVars(t *testing.T) {
 			counter.Set(n, counter.Get(n)+1)
 		},
 	}
-	sim := runScripted(ids, algo, func(c *core.SimConfig) {
-		c.Failures = core.Schedule{{Node: "C", At: 5, Until: 6}}
+	sim := runScripted(nodes, algo, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: nodes.ID("C"), At: 5, Until: 6}}
 	})
 	expect(t, "A at start", j.get("A"), []string{`0:counter=0 has=false label=""`})
-	a := sim.Inspect("A")
+	a := sim.Inspect(nodes.ID("A"))
 	// Its start, then hello from B and C at 1, and from C again after
 	// its restart at 6.
 	expect(t, "counter", counter.Get(a), 4)
-	expect(t, "seen", seen.Get(a), map[core.NodeID]bool{"B": true, "C": true})
+	expect(t, "seen", core.ByName(sim, seen.Get(a)), map[string]bool{"B": true, "C": true})
 	expect(t, "label set", label.Has(a), false)
 	// The restart cleared C's state; C counted only its new start.
-	expect(t, "C counter", counter.Get(sim.Inspect("C")), 1)
-	expect(t, "C seen", seen.Has(sim.Inspect("C")), false)
+	c := sim.Inspect(nodes.ID("C"))
+	expect(t, "C counter", counter.Get(c), 1)
+	expect(t, "C seen", seen.Has(c), false)
 	// An oracle reading an unset variable gets the initial value,
 	// without storing it.
-	expect(t, "C history", history.Get(sim.Inspect("C")), []string(nil))
-	expect(t, "C history stored", history.Has(sim.Inspect("C")), false)
-	// Unknown node: empty view.
-	expect(t, "unknown exists", sim.Inspect("Z").Exists(), false)
-	expect(t, "unknown counter", counter.Get(sim.Inspect("Z")), 0)
+	expect(t, "C history", history.Get(c), []string(nil))
+	expect(t, "C history stored", history.Has(c), false)
+	// Unknown node (NoNode, or a node of another, larger run): empty view.
+	z := core.NewNodes("A", "B", "C", "Z").ID("Z")
+	for _, id := range []core.NodeID{core.NoNode, z} {
+		expect(t, "unknown exists", sim.Inspect(id).Exists(), false)
+		expect(t, "unknown counter", counter.Get(sim.Inspect(id)), 0)
+	}
 }
 
 func TestVarTypeMismatchPanics(t *testing.T) {
-	ids := nodeIDs("A")
+	nodes := core.NewNodes("A")
 	var msg any
 	algo := &scripted{start: func(n *core.Node) {
 		defer func() { msg = recover() }()
 		core.NewVar[string]("counter").Set(n, "not an int")
 		counter.Get(n)
 	}}
-	runScripted(ids, algo, nil)
+	runScripted(nodes, algo, nil)
 	if s, _ := msg.(string); !strings.Contains(s, `"counter" holds a string, not a int`) {
 		t.Errorf("panic = %v", msg)
 	}
 }
 
 func TestBroadcastMulticast(t *testing.T) {
-	ids := nodeIDs("A", "B", "C", "D", "E")
-	skip := []core.NodeID{"C", "E"}
+	nodes := core.NewNodes("A", "B", "C", "D", "E")
+	skip := nodes.IDs("C", "E")
 	algo := &scripted{start: func(n *core.Node) {
-		if n.ID() != "A" {
+		if n.Name() != "A" {
 			return
 		}
 		n.Broadcast("all")
-		n.Broadcast("but-B", "B")
+		n.Broadcast("but-B", nodes.ID("B"))
 		n.Broadcast("but-C-E", skip...)
-		n.Multicast("quorum", "D", "B")
+		n.Multicast("quorum", nodes.IDs("D", "B")...)
 	}}
 	// A ring: A's neighbours are B and E.
-	ring := topology.Ring(ids)
-	sim := runScripted(ids, algo, func(c *core.SimConfig) {
+	ring := topology.Ring(nodes)
+	sim := runScripted(nodes, algo, func(c *core.SimConfig) {
 		c.Topology = ring
 		c.Algorithm = algo
 	})
@@ -217,6 +213,10 @@ func TestBroadcastMulticast(t *testing.T) {
 	expect(t, "drops at D", logOf(sim, "D", "MSG_DROP"), []string{"0 MSG_DROP from=A reason=not a neighbor"})
 }
 
+// nodesAB are the nodes of the tests that need them outside the test
+// function (in a table of cases).
+var nodesAB = core.NewNodes("A", "B")
+
 var (
 	tA = core.NewTimer("a")
 	tB = core.NewTimer("b")
@@ -226,12 +226,12 @@ var (
 func timerScript(j *journal, start func(n *core.Node), tick func(n *core.Node)) *scripted {
 	return &scripted{
 		start: func(n *core.Node) {
-			if n.ID() == "A" {
+			if n.Name() == "A" {
 				start(n)
 			}
 		},
 		tick: func(n *core.Node) {
-			if n.ID() != "A" {
+			if n.Name() != "A" {
 				return
 			}
 			name := "anon"
@@ -342,7 +342,7 @@ func TestTimers(t *testing.T) {
 				tA.Start(n, 2)
 			},
 			tweak: func(c *core.SimConfig) {
-				c.Failures = core.Schedule{{Node: "A", At: 3, Until: 20}}
+				c.Failures = core.Schedule{{Node: nodesAB.ID("A"), At: 3, Until: 20}}
 			},
 			want: []string{"22:a pendingA=false"},
 			wantLog: []string{
@@ -354,7 +354,7 @@ func TestTimers(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			j := &journal{}
-			sim := runScripted(nodeIDs("A", "B"), timerScript(j, tc.start, tc.tick), tc.tweak)
+			sim := runScripted(nodesAB, timerScript(j, tc.start, tc.tick), tc.tweak)
 			expect(t, "ticks of A", j.get("A"), tc.want)
 			expect(t, "discarded timers of A", logOf(sim, "A", "TIMER_DISCARD"), tc.wantLog)
 		})
@@ -363,7 +363,7 @@ func TestTimers(t *testing.T) {
 
 func TestTimerNamesInLog(t *testing.T) {
 	j := &journal{}
-	sim := runScripted(nodeIDs("A"), timerScript(j, func(n *core.Node) {
+	sim := runScripted(core.NewNodes("A"), timerScript(j, func(n *core.Node) {
 		tA.Start(n, 2)
 		n.SetTimer(3)
 	}, nil), nil)
@@ -374,26 +374,33 @@ func TestTimerNamesInLog(t *testing.T) {
 }
 
 func TestSimulatorView(t *testing.T) {
-	ids := nodeIDs("A", "B", "C", "D")
-	sim := runScripted(ids, idleAlgo{}, func(c *core.SimConfig) {
-		c.Failures = core.Schedule{{Node: "A", At: 2}, {Node: "B", At: 2, Until: 4}}
-		c.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"C"},
+	nodes := core.NewNodes("A", "B", "C", "D")
+	sim := runScripted(nodes, idleAlgo{}, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: nodes.ID("A"), At: 2}, {Node: nodes.ID("B"), At: 2, Until: 4}}
+		c.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: nodes.IDs("C"),
 			Adversary: adversary.Intercept(adversary.Silent{})}
 	})
 	type row struct {
 		crashed, byz, correct bool
 		restarts              uint64
 	}
-	got := map[core.NodeID]row{}
-	for _, id := range append(ids, "Z") {
-		got[id] = row{sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)}
+	got := map[string]row{}
+	// Z: a node of another, larger run, unknown to this one; and NoNode.
+	z := core.NewNodes("A", "B", "C", "D", "Z").ID("Z")
+	for _, id := range append(nodes.All(), z, core.NoNode) {
+		name := sim.Name(id)
+		if id == z {
+			name = "Z"
+		}
+		got[name] = row{sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)}
 	}
-	expect(t, "view", got, map[core.NodeID]row{
+	expect(t, "view", got, map[string]row{
 		"A": {true, false, false, 0},
 		"B": {false, false, true, 1},
 		"C": {false, true, false, 0},
 		"D": {false, false, true, 0},
 		"Z": {false, false, false, 0},
+		"-": {false, false, false, 0},
 	})
 }
 
@@ -406,11 +413,11 @@ var (
 )
 
 func TestOutputs(t *testing.T) {
-	ids := nodeIDs("A", "B", "C")
+	nodes := core.NewNodes("A", "B", "C")
 	algo := &scripted{
 		start: func(n *core.Node) {
 			mood.Emit(n, "calm")
-			if n.ID() == "A" {
+			if n.Name() == "A" {
 				n.Broadcast("v")
 				slot.EmitFor(n, "s1", 7)
 				slot.EmitFor(n, "s2", 8)
@@ -418,22 +425,23 @@ func TestOutputs(t *testing.T) {
 		},
 		msg: func(n *core.Node, m core.Message) {
 			slot.Emit(n, 1)
-			n.Note("got %v from %s", m.Payload, m.From)
+			n.Note("got %v from %s", m.Payload, n.NameOf(m.From))
 			trail.Emit(n, "x")
 			trail.Emit(n, "y")
 			mood.Emit(n, "busy")
 		},
 	}
-	sim := runScripted(ids, algo, nil)
-	expect(t, "slot", slot.Last(sim), map[core.NodeID]int{"B": 1, "C": 1})
-	expect(t, "slot s2", slot.LastFor(sim, "s2"), map[core.NodeID]int{"A": 8})
-	expect(t, "mood", mood.Last(sim), map[core.NodeID]string{"A": "calm", "B": "busy", "C": "busy"})
-	expect(t, "trail of B", trail.Values(sim, "B"), []string{"x", "y"})
-	var b []string
-	for _, e := range sim.Emissions("B") {
-		b = append(b, fmt.Sprintf("%d %s %s %v", e.Time, e.Name, e.Instance, e.Value))
+	sim := runScripted(nodes, algo, nil)
+	b := nodes.ID("B")
+	expect(t, "slot", core.ByName(sim, slot.Last(sim)), map[string]int{"B": 1, "C": 1})
+	expect(t, "slot s2", core.ByName(sim, slot.LastFor(sim, "s2")), map[string]int{"A": 8})
+	expect(t, "mood", core.ByName(sim, mood.Last(sim)), map[string]string{"A": "calm", "B": "busy", "C": "busy"})
+	expect(t, "trail of B", trail.Values(sim, b), []string{"x", "y"})
+	var emissions []string
+	for _, e := range sim.Emissions(b) {
+		emissions = append(emissions, fmt.Sprintf("%d %s %s %v", e.Time, e.Name, e.Instance, e.Value))
 	}
-	expect(t, "emissions of B", b, []string{"0 mood  calm", "1 slot  1", "1 trail  x", "1 trail  y", "1 mood  busy"})
+	expect(t, "emissions of B", emissions, []string{"0 mood  calm", "1 slot  1", "1 trail  x", "1 trail  y", "1 mood  busy"})
 	expect(t, "violations", len(sim.Violations()), 0)
 	expect(t, "trace of B", logOf(sim, "B", "OUTPUT", "NOTE"), []string{
 		"0 OUTPUT mood=calm", "1 OUTPUT slot=1", "1 NOTE got v from A",
@@ -454,7 +462,7 @@ func TestOutputViolations(t *testing.T) {
 		mood.Emit(n, "x")
 		mood.Emit(n, "x")
 	}}
-	sim := runScripted(nodeIDs("A"), algo, nil)
+	sim := runScripted(core.NewNodes("A"), algo, nil)
 	var got []string
 	for _, v := range sim.Violations() {
 		got = append(got, v.Text)
@@ -467,23 +475,23 @@ func TestOutputViolations(t *testing.T) {
 }
 
 func TestStopOnRequest(t *testing.T) {
-	ids := nodeIDs("A", "B", "C")
+	nodes := core.NewNodes("A", "B", "C")
 	// Each node ticks every 3; A asks to stop at 6, B at 9; C at 3,
 	// but C restarts at 7 (clearing its request) and asks again at 13.
 	algo := &scripted{
 		start: func(n *core.Node) { n.SetTimer(3) },
 		tick: func(n *core.Node) {
 			switch {
-			case n.ID() == "A" && n.Now() == 6, n.ID() == "B" && n.Now() == 9,
-				n.ID() == "C" && (n.Now() == 3 || n.Now() == 13):
+			case n.Name() == "A" && n.Now() == 6, n.Name() == "B" && n.Now() == 9,
+				n.Name() == "C" && (n.Now() == 3 || n.Now() == 13):
 				n.RequestStop()
 			}
 			n.SetTimer(3)
 		},
 	}
-	sim := runScripted(ids, algo, func(c *core.SimConfig) {
+	sim := runScripted(nodes, algo, func(c *core.SimConfig) {
 		c.StopOnRequest = true
-		c.Failures = core.Schedule{{Node: "C", At: 5, Until: 7}}
+		c.Failures = core.Schedule{{Node: nodes.ID("C"), At: 5, Until: 7}}
 	})
 	recs := sim.Logger().Records()
 	end := recs[len(recs)-1]
@@ -496,16 +504,17 @@ func TestStopOnRequest(t *testing.T) {
 }
 
 func TestStopWhenAndMarks(t *testing.T) {
-	ids := nodeIDs("A", "B")
+	nodes := core.NewNodes("A", "B")
+	b := nodes.ID("B")
 	algo := &scripted{
 		start: func(n *core.Node) { tA.Every(n, 2) },
 		tick:  func(n *core.Node) { mood.Emit(n, fmt.Sprint(n.Now())) },
 	}
-	sim := runScripted(ids, algo, func(c *core.SimConfig) {
-		c.StopWhen = func(s *core.Simulator) bool { return len(mood.Values(s, "B")) >= 4 }
+	sim := runScripted(nodes, algo, func(c *core.SimConfig) {
+		c.StopWhen = func(s *core.Simulator) bool { return len(mood.Values(s, b)) >= 4 }
 		c.Marks = []core.Mark{{Time: 4, Label: "attack"}, {Time: 0, Label: "warm-up"}, {Time: 50, Label: "never"}}
 	})
-	expect(t, "outputs of B", len(sim.Emissions("B")), 4)
+	expect(t, "outputs of B", len(sim.Emissions(b)), 4)
 	var marks []string
 	for _, r := range sim.Logger().Records() {
 		if r.Kind == core.KindMark {
@@ -515,7 +524,7 @@ func TestStopWhenAndMarks(t *testing.T) {
 	expect(t, "marks", marks, []string{"0 warm-up", "4 attack"})
 	recs := sim.Logger().Records()
 	// 2 starts, 2 marks, 4 ticks of each node
-	expect(t, "end", recs[len(recs)-1].Details(), "steps=12 stopped: StopWhen")
+	expect(t, "end", recs[len(recs)-1].Details(sim.Nodes()), "steps=12 stopped: StopWhen")
 }
 
 // ── Random streams (C2) ──────────────────────────────────────────────────────
@@ -524,33 +533,33 @@ func TestStopWhenAndMarks(t *testing.T) {
 // sends its draws around.
 type randomWalker struct {
 	j     *journal
-	extra map[core.NodeID]int // draws to waste at start, per node
+	extra map[string]int // draws to waste at start, per node name
 }
 
 func (a *randomWalker) OnStart(n *core.Node) {
-	for i := 0; i < a.extra[n.ID()]; i++ {
-		n.Rand().Int63()
+	for i := 0; i < a.extra[n.Name()]; i++ {
+		n.Rand().Uint64()
 	}
-	a.j.add(n, "%d", n.Rand().Intn(1000))
-	n.SetTimer(1 + n.Rand().Int63n(5))
+	a.j.add(n, "%d", n.Rand().IntN(1000))
+	n.SetTimer(1 + n.Rand().Int64N(5))
 }
 
 func (a *randomWalker) OnMessage(*core.Node, core.Message) {}
 
 func (a *randomWalker) OnTick(n *core.Node) {
-	v := n.Rand().Intn(1000)
+	v := n.Rand().IntN(1000)
 	a.j.add(n, "%d", v)
 	n.Broadcast(v)
 	if n.Now() < 20 {
-		n.SetTimer(1 + n.Rand().Int63n(5))
+		n.SetTimer(1 + n.Rand().Int64N(5))
 	}
 }
 
 func TestNodeRand(t *testing.T) {
-	ids := nodeIDs("A", "B", "C", "D")
-	run := func(seed int64, rep int, extra map[core.NodeID]int) (*journal, *core.Simulator) {
+	nodes := core.NewNodes("A", "B", "C", "D")
+	run := func(seed int64, rep int, extra map[string]int) (*journal, *core.Simulator) {
 		j := &journal{}
-		sim := runScripted(ids, &randomWalker{j: j, extra: extra}, func(c *core.SimConfig) {
+		sim := runScripted(nodes, &randomWalker{j: j, extra: extra}, func(c *core.SimConfig) {
 			c.Seed, c.Replication, c.Delay = seed, rep, &core.SeededDelay{Min: 1, Max: 9}
 			c.Failures = &core.FailureConfig{NodeFailureRate: 0.5, FailureDurationMin: 3, FailureDurationMax: 6, FirstFailureAfter: 2}
 		})
@@ -566,7 +575,7 @@ func TestNodeRand(t *testing.T) {
 	}
 	// Node A draws more: only A's own draws change; B's draws, the failure
 	// schedule and the delays of B's messages do not.
-	wasteful, wSim := run(1, 0, map[core.NodeID]int{"A": 3})
+	wasteful, wSim := run(1, 0, map[string]int{"A": 3})
 	if fmt.Sprint(wasteful.get("A")) == fmt.Sprint(base.get("A")) {
 		t.Errorf("A's extra draws changed nothing")
 	}
@@ -577,19 +586,19 @@ func TestNodeRand(t *testing.T) {
 // TestStreamsIsolateComponents: the failure schedule and the Byzantine nodes
 // do not depend on the delay model (they used to share one generator).
 func TestStreamsIsolateComponents(t *testing.T) {
-	ids := nodeIDs("A", "B", "C", "D", "E", "F")
+	nodes := core.NewNodes("A", "B", "C", "D", "E", "F")
 	var want string
 	for i, d := range []core.DelayModel{&core.FixedDelay{Min: 1, Max: 5}, &core.PerLinkDelay{Min: 1, Max: 5}, &core.SeededDelay{Min: 1, Max: 5}} {
-		sim := runScripted(ids, idleAlgo{}, func(c *core.SimConfig) {
+		sim := runScripted(nodes, idleAlgo{}, func(c *core.SimConfig) {
 			c.Seed, c.Delay = 4, d
 			c.Failures = &core.FailureConfig{NodeFailureRate: 0.5, LinkFailureRate: 0.2, FailureDurationMin: 3, FailureDurationMax: 9, FirstFailureAfter: 2}
 			c.Byzantine = &core.ByzantineConfig{ByzantineNodeRate: 0.34, Adversary: adversary.Intercept(adversary.Silent{})}
 		})
 		got := scheduleOf(sim) + fmt.Sprint(logOf(sim, "", "NODE_BYZANTINE"))
-		var byz []core.NodeID
-		for _, id := range ids {
+		var byz []string
+		for _, id := range nodes.All() {
 			if sim.IsByzantine(id) {
-				byz = append(byz, id)
+				byz = append(byz, sim.Name(id))
 			}
 		}
 		got += fmt.Sprint(byz)
@@ -605,7 +614,7 @@ func scheduleOf(sim *core.Simulator) string {
 	var b strings.Builder
 	for _, r := range sim.Logger().Records() {
 		if r.Kind == core.KindSchedule {
-			b.WriteString(r.Details() + "; ")
+			b.WriteString(r.Details(sim.Nodes()) + "; ")
 		}
 	}
 	return b.String()
@@ -628,14 +637,16 @@ func TestStableVars(t *testing.T) {
 		counter.Set(n, counter.Get(n)+1)
 		journalS.Set(n, append(journalS.Get(n), fmt.Sprint("start@", n.Now())))
 	}}
-	sim := runScripted(nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
-		c.Failures = core.Schedule{{Node: "A", At: 5, Until: 10}, {Node: "B", At: 5}}
+	nodes := core.NewNodes("A", "B")
+	a := nodes.ID("A")
+	sim := runScripted(nodes, algo, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: a, At: 5, Until: 10}, {Node: nodes.ID("B"), At: 5}}
 	})
 	expect(t, "A", j.get("A"), []string{
 		"0:durable=0 counter=0 journal=[]",
 		"10:durable=1 counter=0 journal=[start@0]",
 	})
-	expect(t, "stable read by an oracle", durable.Get(sim.Inspect("A")), 2)
-	expect(t, "volatile read by an oracle", counter.Get(sim.Inspect("A")), 1)
+	expect(t, "stable read by an oracle", durable.Get(sim.Inspect(a)), 2)
+	expect(t, "volatile read by an oracle", counter.Get(sim.Inspect(a)), 1)
 	expect(t, "stable is stable", durable.Stable() && !counter.Stable(), true)
 }

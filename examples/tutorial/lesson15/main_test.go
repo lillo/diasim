@@ -22,8 +22,8 @@ func TestComparison(t *testing.T) {
 	if a.Lo > b.Hi {
 		t.Errorf("on_time under crashes: [%v, %v] and [%v, %v] do not overlap", a.Lo, a.Hi, b.Lo, b.Hi)
 	}
-	// ...the pairs can: 15 pairs where only retry=4 is on time, 1 where only
-	// retry=11 is. And retry=4 sends more messages in every pair.
+	// ...the pairs can: 14 pairs where only retry=4 is on time, none where
+	// only retry=11 is. And retry=4 sends more messages in every pair.
 	type pair struct{ onTime, messages [2]float64 }
 	pairs := map[string]map[int]*pair{"loss": {}, "crash": {}}
 	for _, r := range res.Runs {
@@ -47,8 +47,8 @@ func TestComparison(t *testing.T) {
 			only11++
 		}
 	}
-	if only4 != 15 || only11 != 1 {
-		t.Errorf("on_time under crashes: only retry=4 in %d pairs, only retry=11 in %d; want 15 and 1", only4, only11)
+	if only4 != 14 || only11 != 0 {
+		t.Errorf("on_time under crashes: only retry=4 in %d pairs, only retry=11 in %d; want 14 and 0", only4, only11)
 	}
 	for failure, ps := range pairs {
 		for r, p := range ps {

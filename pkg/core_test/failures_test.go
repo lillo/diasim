@@ -16,13 +16,19 @@ func failuresOf(sim *core.Simulator) []string {
 	for _, r := range sim.Logger().Records() {
 		switch r.Kind {
 		case core.KindNodeCrash, core.KindNodeRecover:
-			out = append(out, fmt.Sprintf("%d %v %s", r.Time, r.Kind, r.Node))
+			out = append(out, fmt.Sprintf("%d %v %s", r.Time, r.Kind, sim.Name(r.Node)))
 		case core.KindLinkFail, core.KindLinkRecover:
-			out = append(out, fmt.Sprintf("%d %v %s→%s", r.Time, r.Kind, r.From, r.To))
+			out = append(out, fmt.Sprintf("%d %v %s→%s", r.Time, r.Kind, sim.Name(r.From), sim.Name(r.To)))
 		}
 	}
 	return out
 }
+
+// nodesAB, in api_test.go, are the nodes of these tests.
+var (
+	abA = nodesAB.ID("A")
+	abB = nodesAB.ID("B")
+)
 
 func TestScheduleOutages(t *testing.T) {
 	cases := []struct {
@@ -31,24 +37,24 @@ func TestScheduleOutages(t *testing.T) {
 		want     []string
 		restarts uint64
 	}{
-		{"twice", core.Schedule{{Node: "A", At: 3, Until: 6}, {Node: "A", At: 10, Until: 12}},
+		{"twice", core.Schedule{{Node: abA, At: 3, Until: 6}, {Node: abA, At: 10, Until: 12}},
 			[]string{"3 NODE_CRASH A", "6 NODE_RECOVER A", "10 NODE_CRASH A", "12 NODE_RECOVER A"}, 2},
-		{"permanently", core.Schedule{{Node: "A", At: 3}},
+		{"permanently", core.Schedule{{Node: abA, At: 3}},
 			[]string{"3 NODE_CRASH A"}, 0},
-		{"overlapping and touching merge", core.Schedule{{Node: "A", At: 5, Until: 12}, {Node: "A", At: 3, Until: 8}, {Node: "A", At: 12, Until: 15}},
+		{"overlapping and touching merge", core.Schedule{{Node: abA, At: 5, Until: 12}, {Node: abA, At: 3, Until: 8}, {Node: abA, At: 12, Until: 15}},
 			[]string{"3 NODE_CRASH A", "15 NODE_RECOVER A"}, 1},
-		{"permanent absorbs what follows", core.Schedule{{Node: "A", At: 3}, {Node: "A", At: 5, Until: 9}},
+		{"permanent absorbs what follows", core.Schedule{{Node: abA, At: 3}, {Node: abA, At: 5, Until: 9}},
 			[]string{"3 NODE_CRASH A"}, 0},
-		{"a link", core.Schedule{{From: "A", To: "B", At: 2, Until: 5}},
+		{"a link", core.Schedule{{Link: &core.Link{From: abA, To: abB}, At: 2, Until: 5}},
 			[]string{"2 LINK_FAIL A→B", "5 LINK_RECOVER A→B"}, 0},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			sim := runScripted(nodeIDs("A", "B"), &scripted{}, func(c *core.SimConfig) {
+			sim := runScripted(nodesAB, &scripted{}, func(c *core.SimConfig) {
 				c.Failures = tc.schedule
 			})
 			expect(t, "failures", failuresOf(sim), tc.want)
-			expect(t, "restarts of A", sim.RestartCount("A"), tc.restarts)
+			expect(t, "restarts of A", sim.RestartCount(abA), tc.restarts)
 		})
 	}
 }
@@ -56,24 +62,24 @@ func TestScheduleOutages(t *testing.T) {
 // A message sent on a failed link is lost.
 func TestLinkOutageDropsMessages(t *testing.T) {
 	algo := &scripted{start: func(n *core.Node) {
-		if n.ID() == "A" {
+		if n.ID() == abA {
 			n.SetTimer(1)
 			n.SetTimer(4)
 		}
-	}, tick: func(n *core.Node) { n.Send("B", "ping") }}
-	sim := runScripted(nodeIDs("A", "B"), algo, func(c *core.SimConfig) {
-		c.Failures = core.Schedule{{From: "A", To: "B", At: 1, Until: 3}}
+	}, tick: func(n *core.Node) { n.Send(abB, "ping") }}
+	sim := runScripted(nodesAB, algo, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Link: &core.Link{From: abA, To: abB}, At: 1, Until: 3}}
 	})
 	expect(t, "B", logOf(sim, "B", "MSG_DELIVER"), []string{"5 MSG_DELIVER from=A payload=ping"})
 }
 
 func TestInvalidOutagePanics(t *testing.T) {
 	for _, o := range []core.Outage{
-		{At: 3},                                // neither node nor link
-		{Node: "A", From: "A", To: "B", At: 3}, // both
-		{From: "A", At: 3},                     // half a link
-		{Node: "A", At: 5, Until: 5},           // ends when it starts
-		{Node: "A", At: -1},                    // before the run
+		{At: 3}, // neither node nor link
+		{Node: abA, Link: &core.Link{From: abA, To: abB}, At: 3}, // both
+		{Link: &core.Link{From: abA}, At: 3},                     // half a link
+		{Node: abA, At: 5, Until: 5},                             // ends when it starts
+		{Node: abA, At: -1},                                      // before the run
 	} {
 		t.Run(fmt.Sprintf("%+v", o), func(t *testing.T) {
 			defer func() {
@@ -81,7 +87,7 @@ func TestInvalidOutagePanics(t *testing.T) {
 					t.Errorf("no panic")
 				}
 			}()
-			runScripted(nodeIDs("A", "B"), &scripted{}, func(c *core.SimConfig) {
+			runScripted(nodesAB, &scripted{}, func(c *core.SimConfig) {
 				c.Failures = core.Schedule{o}
 			})
 		})

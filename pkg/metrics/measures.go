@@ -1,7 +1,6 @@
 package metrics
 
 import (
-	"github.com/lillo/diasim/pkg/core"
 	"github.com/lillo/diasim/pkg/experiment"
 )
 
@@ -70,18 +69,19 @@ func trimFloat(x float64) string {
 
 // FirstBroadcastViolation measures the time of the first violation of
 // broadcast safety (a time, "first_violation"; censored if none; see
-// BroadcastViolation).
-func FirstBroadcastViolation(broadcaster core.NodeID, v any) experiment.Measure {
+// BroadcastViolation). The broadcaster is given by name, since a measure is
+// declared before the nodes of a run exist.
+func FirstBroadcastViolation(broadcaster string, v any) experiment.Measure {
 	return experiment.TimeOf("first_violation", func(r experiment.Run) (float64, bool) {
-		return BroadcastViolation(r.Sim, r.Nodes, broadcaster, v)
+		return BroadcastViolation(r.Sim, r.Nodes, r.Sim.Nodes().ID(broadcaster), v)
 	})
 }
 
 // BroadcastSafe measures whether broadcast safety held for the whole run (a
-// proportion, "safe").
-func BroadcastSafe(broadcaster core.NodeID, v any) experiment.Measure {
+// proportion, "safe"). The broadcaster is given by name.
+func BroadcastSafe(broadcaster string, v any) experiment.Measure {
 	return experiment.ProportionOf("safe", func(r experiment.Run) bool {
-		_, violated := BroadcastViolation(r.Sim, r.Nodes, broadcaster, v)
+		_, violated := BroadcastViolation(r.Sim, r.Nodes, r.Sim.Nodes().ID(broadcaster), v)
 		return !violated
 	})
 }

@@ -60,17 +60,17 @@ import (
 )
 
 func main() {
-	ids := core.IDs("N", 5)
+	nodes := core.Numbered("N", 5) // N0 ... N4
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "hello"},
+		Nodes:     nodes,
+		Topology:  topology.Ring(nodes),
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
-		Failures:  faults.Crash([]core.NodeID{"N2"}, 1), // N2 crashes at t=1
+		Failures:  faults.Crash(nodes.IDs("N2"), 1), // N2 crashes at t=1
 		Seed:      42,
 	})
 	sim.Run()
-	fmt.Println(outputs.Deliver.Last(sim)) // what each node delivered
+	fmt.Println(core.ByName(sim, outputs.Deliver.Last(sim))) // what each node delivered, by name
 }
 ```
 
@@ -114,10 +114,10 @@ Dolev–Yao ([lessons 4–9](docs/tutorial/04-when-a-node-crashes.md),
 `go doc ./pkg/adversary`):
 
 ```go
-cfg.Failures = faults.CrashRecover([]core.NodeID{"N2"}, 1, 10)
+cfg.Failures = faults.CrashRecover(nodes.IDs("N2"), 1, 10)
 cfg.Loss = network.Bernoulli{P: 0.1}
 cfg.Byzantine = &core.ByzantineConfig{
-	FixedByzantineNodes: []core.NodeID{"N5", "N6"},
+	FixedByzantineNodes: nodes.IDs("N5", "N6"),
 	Adversary:           &adversary.SplitBrain{ /* ... */ },
 }
 ```

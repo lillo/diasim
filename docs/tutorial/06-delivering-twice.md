@@ -12,8 +12,8 @@ and 10% of the messages lost, and counts the runs with a node that delivers
 twice:
 
 ```
-line:  30 runs out of 100 with a node that delivers twice
-ring:  43 runs out of 100 with a node that delivers twice
+line:  31 runs out of 100 with a node that delivers twice
+ring:  45 runs out of 100 with a node that delivers twice
 mesh: 100 runs out of 100 with a node that delivers twice
 ```
 
@@ -93,7 +93,7 @@ func (a *Flood) OnStart(n *core.Node) {
 		a.deliver(n, a.Value)
 	}
 	if received.Get(n) {
-		a.forward(n, "")
+		a.forward(n, core.NoNode)
 	}
 }
 ```
@@ -102,7 +102,7 @@ func (a *Flood) OnStart(n *core.Node) {
   the run `received` is false, and it delivers; after a restart `received`
   is still true, and it does not deliver again.
 - A node that has the value — the initiator, or any node restarting after
-  it delivered — sends it to every neighbour (`""` excludes nobody), and
+  it delivered — sends it to every neighbour (`core.NoNode` excludes nobody), and
   waits for their acknowledgements. At the start of the run, only the
   initiator has the value, so this is the broadcast of lesson 5; after a
   restart, it resumes the retransmissions the crash cancelled.
@@ -187,12 +187,12 @@ expect no node to miss the value and no violation
 losses on 300 runs:
 
 ```go
-for _, id := range ids {
+for _, id := range nodes.All() {
 	if !sim.IsCorrect(id) {
 		continue
 	}
 	if got := outputs.Deliver.Values(sim, id); len(got) == 0 || got[0] != "hello" {
-		t.Fatalf("%s, seed %d: %s delivered %v", net.name, seed, id, got)
+		t.Fatalf("%s, seed %d: %s delivered %v", net.name, seed, sim.Name(id), got)
 	}
 }
 if v := sim.Violations(); len(v) > 0 {

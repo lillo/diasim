@@ -1,7 +1,5 @@
 package core
 
-import "math/rand"
-
 // DelayModel decides the transmission delay of each message.
 type DelayModel interface {
 	Delay(from, to NodeID, payload any) int64
@@ -13,7 +11,7 @@ type DelayModel interface {
 // draw.
 type RandomDelay interface {
 	DelayModel
-	RandomDelay(rng *rand.Rand, from, to NodeID, payload any) int64
+	RandomDelay(rng *Rand, from, to NodeID, payload any) int64
 }
 
 // FixedDelay picks a single value uniformly at random from [Min, Max] at the
@@ -25,11 +23,11 @@ type FixedDelay struct {
 }
 
 // resolve picks the fixed value. Called by the simulator in New.
-func (f *FixedDelay) resolve(rng *rand.Rand) {
+func (f *FixedDelay) resolve(rng *Rand) {
 	if f.Max <= f.Min {
 		f.value = f.Min
 	} else {
-		f.value = f.Min + rng.Int63n(f.Max-f.Min+1)
+		f.value = f.Min + rng.Int64N(f.Max-f.Min+1)
 	}
 }
 
@@ -46,15 +44,15 @@ type PerLinkDelay struct {
 	delays   map[[2]NodeID]int64 // assigned once by the simulator via resolve()
 }
 
-func (p *PerLinkDelay) resolve(topo TopologyReader, nodes []NodeID, rng *rand.Rand) {
+func (p *PerLinkDelay) resolve(topo TopologyReader, nodes []NodeID, rng *Rand) {
 	p.delays = make(map[[2]NodeID]int64)
 	for _, from := range nodes {
-		for _, to := range topo.Neighbors(from) {
+		for to := range topo.Neighbors(from) {
 			var d int64
 			if p.Max <= p.Min {
 				d = p.Min
 			} else {
-				d = p.Min + rng.Int63n(p.Max-p.Min+1)
+				d = p.Min + rng.Int64N(p.Max-p.Min+1)
 			}
 			p.delays[[2]NodeID{from, to}] = d
 		}
@@ -77,9 +75,9 @@ type SeededDelay struct {
 func (sd *SeededDelay) Delay(_, _ NodeID, _ any) int64 { return sd.Min }
 
 // RandomDelay implements RandomDelay.
-func (sd *SeededDelay) RandomDelay(rng *rand.Rand, _, _ NodeID, _ any) int64 {
+func (sd *SeededDelay) RandomDelay(rng *Rand, _, _ NodeID, _ any) int64 {
 	if sd.Max <= sd.Min {
 		return sd.Min
 	}
-	return sd.Min + rng.Int63n(sd.Max-sd.Min+1)
+	return sd.Min + rng.Int64N(sd.Max-sd.Min+1)
 }

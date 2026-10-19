@@ -33,12 +33,13 @@
 //
 // Outputs: outputs.Commit for every value applied to the state machine, in
 // log order (no-op entries are not output); outputs.Leader for the leader a
-// server recognises ("" when it does not know one, e.g. after a new term
+// server recognises (core.NoNode when it does not know one, e.g. after a new term
 // starts); Elected (the term) when a server becomes leader.
 package raft
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/lillo/diasim/pkg/core"
 	"github.com/lillo/diasim/pkg/outputs"
@@ -153,12 +154,14 @@ type AppendEntriesReply struct {
 // ClientRequest submits a value to the leader.
 type ClientRequest struct{ Value any }
 
-func (m RequestVote) String() string {
+// Describe prints the message in the trace, with the candidate by name
+// (core.Describer).
+func (m RequestVote) Describe(ns core.Nodes) string {
 	kind := "RequestVote"
 	if m.PreVote {
 		kind = "PreVote"
 	}
-	return fmt.Sprintf("%s(term=%d,cand=%s,last=%d@%d)", kind, m.Term, m.Candidate, m.LastLogIndex, m.LastLogTerm)
+	return fmt.Sprintf("%s(term=%d,cand=%s,last=%d@%d)", kind, m.Term, ns.Name(m.Candidate), m.LastLogIndex, m.LastLogTerm)
 }
 
 func (m RequestVoteReply) String() string {
@@ -169,9 +172,11 @@ func (m RequestVoteReply) String() string {
 	return fmt.Sprintf("%s(term=%d,granted=%v)", kind, m.Term, m.VoteGranted)
 }
 
-func (m AppendEntries) String() string {
+// Describe prints the message in the trace, with the leader by name
+// (core.Describer).
+func (m AppendEntries) Describe(ns core.Nodes) string {
 	return fmt.Sprintf("AppendEntries(term=%d,leader=%s,prev=%d@%d,n=%d,commit=%d)",
-		m.Term, m.Leader, m.PrevLogIndex, m.PrevLogTerm, len(m.Entries), m.LeaderCommit)
+		m.Term, ns.Name(m.Leader), m.PrevLogIndex, m.PrevLogTerm, len(m.Entries), m.LeaderCommit)
 }
 
 func (m AppendEntriesReply) String() string {
@@ -235,7 +240,7 @@ func (a *Algorithm) cluster(n *core.Node) []core.NodeID {
 	if len(a.Cluster) > 0 {
 		return a.Cluster
 	}
-	return append([]core.NodeID{n.ID()}, n.Neighbors()...)
+	return slices.AppendSeq([]core.NodeID{n.ID()}, n.Neighbors())
 }
 
 // majority is the size of a strict majority of the cluster.
@@ -269,7 +274,7 @@ func termAt(l []Entry, i int) int64 {
 
 func (a *Algorithm) resetElectionTimer(n *core.Node) {
 	t := a.electionTimeout()
-	election.Start(n, t+n.Rand().Int63n(t))
+	election.Start(n, t+n.Rand().Int64N(t))
 }
 
 func setLeader(n *core.Node, id core.NodeID) {
@@ -283,8 +288,8 @@ func setLeader(n *core.Node, id core.NodeID) {
 func (a *Algorithm) stepDown(n *core.Node, term int64) {
 	if term > currentTerm.Get(n) {
 		currentTerm.Set(n, term)
-		votedFor.Set(n, "")
-		setLeader(n, "")
+		votedFor.Set(n, core.NoNode)
+		setLeader(n, core.NoNode)
 	}
 	if roleOf.Get(n) != follower {
 		roleOf.Set(n, follower)
@@ -303,7 +308,7 @@ func (a *Algorithm) heardRecently(n *core.Node) bool {
 	if roleOf.Get(n) == leader {
 		return true
 	}
-	return leaderID.Get(n) != "" && n.Now()-heardAt.Get(n) < a.electionTimeout()
+	return leaderID.Get(n) != core.NoNode && n.Now()-heardAt.Get(n) < a.electionTimeout()
 }
 
 // ── Handlers ─────────────────────────────────────────────────────────────────
@@ -311,11 +316,11 @@ func (a *Algorithm) heardRecently(n *core.Node) bool {
 func (a *Algorithm) OnStart(n *core.Node) {
 	roleOf.Set(n, follower)
 	commitIndex.Set(n, lastApplied.Get(n))
-	leaderID.Set(n, "")
+	leaderID.Set(n, core.NoNode)
 	// A restarted server knows no leader: its output must say so, not keep
 	// the leader it knew before the crash.
 	if started.Get(n) {
-		outputs.Leader.Emit(n, "")
+		outputs.Leader.Emit(n, core.NoNode)
 	}
 	started.Set(n, true)
 	a.resetElectionTimer(n)
@@ -375,7 +380,7 @@ func (a *Algorithm) startElection(n *core.Node) {
 	currentTerm.Set(n, currentTerm.Get(n)+1)
 	votedFor.Set(n, n.ID())
 	roleOf.Set(n, candidate)
-	setLeader(n, "")
+	setLeader(n, core.NoNode)
 	votes.Set(n, map[core.NodeID]bool{n.ID(): true})
 	a.resetElectionTimer(n)
 	idx, term := lastIndexTerm(n)
@@ -408,7 +413,7 @@ func (a *Algorithm) onRequestVote(n *core.Node, from core.NodeID, m RequestVote)
 	granted := false
 	if m.Term == currentTerm.Get(n) {
 		v := votedFor.Get(n)
-		if (v == "" || v == m.Candidate) && upToDate(n, m.LastLogIndex, m.LastLogTerm) {
+		if (v == core.NoNode || v == m.Candidate) && upToDate(n, m.LastLogIndex, m.LastLogTerm) {
 			votedFor.Set(n, m.Candidate)
 			granted = true
 			a.resetElectionTimer(n)
@@ -485,7 +490,7 @@ func (a *Algorithm) checkQuorum(n *core.Node) {
 	}
 	if len(acked.Get(n))+1 < a.majority(n) {
 		a.stepDown(n, currentTerm.Get(n))
-		setLeader(n, "")
+		setLeader(n, core.NoNode)
 		return
 	}
 	acked.Set(n, map[core.NodeID]bool{})
@@ -647,7 +652,7 @@ func (a *Algorithm) submit(n *core.Node) {
 	for _, v := range pending {
 		if roleOf.Get(n) == leader {
 			a.onClientRequest(n, v)
-		} else if l := leaderID.Get(n); l != "" {
+		} else if l := leaderID.Get(n); l != core.NoNode {
 			n.Send(l, ClientRequest{Value: v})
 		}
 	}
@@ -696,7 +701,7 @@ func key(v any) string { return fmt.Sprintf("%T:%v", v, v) }
 // Committed returns the values node id applied, in order.
 func Committed(sim *core.Simulator, id core.NodeID) []any { return outputs.Commit.Values(sim, id) }
 
-// CurrentLeader returns the leader node id recognises in its state ("" if
+// CurrentLeader returns the leader node id recognises in its state (core.NoNode if
 // none): a white-box oracle, to check the outputs against the state.
 func CurrentLeader(sim *core.Simulator, id core.NodeID) core.NodeID {
 	return leaderID.Get(sim.Inspect(id))
@@ -707,15 +712,15 @@ func CurrentLeader(sim *core.Simulator, id core.NodeID) core.NodeID {
 func LeaderID(sim *core.Simulator, ids []core.NodeID) core.NodeID {
 	last := outputs.Leader.Last(sim)
 	for _, id := range ids {
-		if !sim.IsCrashed(id) && last[id] == id {
+		if l, ok := last[id]; !sim.IsCrashed(id) && ok && l == id {
 			return id
 		}
 	}
-	return ""
+	return core.NoNode
 }
 
 // HasLeader reports whether some live node recognises itself as leader.
-func HasLeader(sim *core.Simulator, ids []core.NodeID) bool { return LeaderID(sim, ids) != "" }
+func HasLeader(sim *core.Simulator, ids []core.NodeID) bool { return LeaderID(sim, ids) != core.NoNode }
 
 // Term returns node id's current term.
 func Term(sim *core.Simulator, id core.NodeID) int64 { return currentTerm.Get(sim.Inspect(id)) }

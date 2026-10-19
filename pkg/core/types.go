@@ -2,9 +2,6 @@ package core
 
 import "fmt"
 
-// NodeID identifies a node.
-type NodeID string
-
 // Message is a message delivered to a node (Algorithm.OnMessage).
 type Message struct {
 	// From is the sender as the receiver sees it: with the default threat
@@ -17,7 +14,7 @@ type Message struct {
 
 	// id identifies the message in the trace.
 	id MsgID
-	// origin is who really sent it ("" for the adversary itself), and how
+	// origin is who really sent it (NoNode for the adversary itself), and how
 	// says whether the adversary forged, tampered with, replayed or
 	// duplicated it ("" for an authentic message). Algorithms never see
 	// them; the trace records them for the oracles.
@@ -34,9 +31,9 @@ type Message struct {
 // Changes behind pointers are not detected: %#v prints pointer addresses.
 func payloadFingerprint(p any) string { return fmt.Sprintf("%#v", p) }
 
-// String formats the message for logs and test failures.
+// String formats the message for logs and test failures, with the node IDs.
 func (m Message) String() string {
-	return fmt.Sprintf("Message{from=%s, to=%s, payload=%v}", m.From, m.To, m.Payload)
+	return fmt.Sprintf("Message{from=%d, to=%d, payload=%v}", m.From, m.To, m.Payload)
 }
 
 // ActionType is the kind of an Action.
@@ -57,20 +54,16 @@ const (
 
 // Action is one effect of a handler: a send, a timer, an output. Handlers
 // record actions on their Node, and the simulator carries them out when the
-// handler returns (the commit phase). Algorithms never build actions; an
-// adversary does, to see what a corrupted node would do (Puppet.Honest) and
-// to decide what it does instead (Puppet.Perform).
+// handler returns (the commit phase): an action is a command, which the
+// adversary can inspect and change before it is carried out. Algorithms
+// never build actions; an adversary reads them (Puppet.Honest), changes them
+// (WithTo, WithPayload) and performs them (Puppet.Perform). Its fields are
+// unexported, so that the commit phase can change how it represents them.
 type Action struct {
-	// Type is the kind of action.
-	Type ActionType
-
-	// SendTo is the receiver of an ActionSend.
-	SendTo NodeID
-	// Payload is the content of an ActionSend (and of internal actions).
-	Payload any
-
-	// Delay is the delay of an ActionSetTimer.
-	Delay int64
+	typ     ActionType
+	to      NodeID // the receiver of an ActionSend
+	payload any    // the content of an ActionSend (and of internal actions)
+	delay   int64  // the delay of an ActionSetTimer
 
 	// timer and timerGen identify a declared timer (see Timer); empty for
 	// an anonymous timer set with Node.SetTimer.
@@ -83,3 +76,15 @@ type Action struct {
 	outSem   Semantics
 	instance string
 }
+
+// Type returns the kind of the action.
+func (a Action) Type() ActionType { return a.typ }
+
+// To returns the receiver of a send (NoNode for other actions).
+func (a Action) To() NodeID { return a.to }
+
+// Payload returns the content of a send.
+func (a Action) Payload() any { return a.payload }
+
+// Delay returns the delay of a timer.
+func (a Action) Delay() int64 { return a.delay }

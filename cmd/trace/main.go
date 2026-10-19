@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"os"
 	"sort"
-	"strconv"
 	"strings"
 
 	"github.com/lillo/diasim/pkg/core"
@@ -56,21 +55,12 @@ func main() {
 		return
 	}
 
-	f := trace.Filter{Node: core.NodeID(*node), From: *from, To: *to}
+	f := trace.Filter{Node: *node, Msg: *msg, From: *from, To: *to}
 	switch strings.ToLower(*level) {
 	case "info":
 		f.MinLevel = core.LevelInfo
 	case "warn":
 		f.MinLevel = core.LevelWarn
-	}
-	if *msg != "" {
-		i := strings.LastIndex(*msg, "#")
-		seq, err := strconv.ParseInt((*msg)[i+1:], 10, 64)
-		if i < 0 || err != nil {
-			fmt.Fprintln(os.Stderr, "-msg: expected sender#n, e.g. N0#2")
-			os.Exit(2)
-		}
-		f.Msg = core.MsgID{From: core.NodeID((*msg)[:i]), Seq: seq}
 	}
 	if err := trace.WriteSteps(os.Stdout, recs, f); err != nil {
 		fmt.Fprintln(os.Stderr, err)

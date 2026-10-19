@@ -2,7 +2,7 @@
 // values of package core, for the common cases:
 //
 //	cfg.Failures = faults.Crash(ids[len(ids)-f:], 1)        // the last f nodes crash at t=1
-//	cfg.Failures = faults.CrashRecover([]core.NodeID{"N2"}, 1, 10)
+//	cfg.Failures = faults.CrashRecover(nodes.IDs("N2"), 1, 10)
 //
 // The result is a core.Schedule: a list of outages, which can be extended
 // with append or written directly. The other faults are set directly in

@@ -19,7 +19,8 @@ import (
 // example may modify a payload after sending it or modify a payload it
 // received.
 func TestExamplesRespectPayloadIsolation(t *testing.T) {
-	ids := nodeIDs("N0", "N1", "N2", "N3", "N4", "N5", "N6")
+	nodes := core.NewNodes("N0", "N1", "N2", "N3", "N4", "N5", "N6")
+	ids := nodes.All()
 	values := []any{"v1", "v2", "v3"}
 	algos := map[string]core.Algorithm{
 		"flooding_naive": &naiveflood.Algorithm{Initiator: ids[0], Value: "x"},
@@ -33,7 +34,7 @@ func TestExamplesRespectPayloadIsolation(t *testing.T) {
 		for _, crash := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/crash=%v", name, crash), func(t *testing.T) {
 				cfg := core.SimConfig{
-					Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algos[name],
+					Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: algos[name],
 					Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
 					LogOutput: io.Discard, MaxTime: 600,
 					CheckPayloadIsolation: true,

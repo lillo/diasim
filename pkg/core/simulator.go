@@ -1,18 +1,17 @@
 package core
 
 import (
-	"fmt"
 	"io"
 	"os"
-	"sort"
 )
 
 // SimConfig is the configuration of a run. Only Nodes, Topology and
 // Algorithm are required; the zero value of every other field is a sensible
 // default (unit delays, no failures, no adversary, no horizon).
 type SimConfig struct {
-	// Nodes are the nodes of the run.
-	Nodes []NodeID
+	// Nodes are the nodes of the run, by name (NewNodes, Numbered). Their
+	// order is also the order of simultaneous events of different nodes.
+	Nodes Nodes
 	// Topology says who can send to whom (see package topology).
 	Topology TopologyReader
 	// Algorithm is the code every node runs. It is shared by the nodes:
@@ -93,7 +92,7 @@ type SimConfig struct {
 // (EndReason).
 type Simulator struct {
 	cfg    SimConfig
-	nodes  map[NodeID]*Node
+	nodes  []*Node // by ID; nodes[NoNode] is nil
 	queue  *eventQueue
 	seqGen int64
 	time   int64
@@ -110,8 +109,12 @@ type Simulator struct {
 
 // New prepares a run of cfg: it resolves the delay model, creates the nodes,
 // chooses the Byzantine nodes and schedules the failures. Nothing runs
-// until Run.
+// until Run. A configuration that cannot run is a programming error: New
+// panics with the error of SimConfig.Validate.
 func New(cfg SimConfig) *Simulator {
+	if err := cfg.Validate(); err != nil {
+		panic(err)
+	}
 	if cfg.Replay != nil {
 		// The algorithms' random choices are part of the recorded run.
 		cfg.Seed, cfg.Replication = cfg.Replay.Seed, cfg.Replay.Replication
@@ -125,7 +128,7 @@ func New(cfg SimConfig) *Simulator {
 	case *FixedDelay:
 		d.resolve(rs.rand(streamStaticDelay, ""))
 	case *PerLinkDelay:
-		d.resolve(cfg.Topology, cfg.Nodes, rs.rand(streamStaticDelay, ""))
+		d.resolve(cfg.Topology, cfg.Nodes.All(), rs.rand(streamStaticDelay, ""))
 	}
 
 	out := cfg.LogOutput
@@ -135,7 +138,7 @@ func New(cfg SimConfig) *Simulator {
 
 	s := &Simulator{
 		cfg:    cfg,
-		nodes:  make(map[NodeID]*Node),
+		nodes:  make([]*Node, cfg.Nodes.Len()+1),
 		queue:  newEventQueue(),
 		rs:     rs,
 		failed: make(map[[2]NodeID]bool),
@@ -145,10 +148,11 @@ func New(cfg SimConfig) *Simulator {
 	if cfg.Replay != nil {
 		s.replay = &replayer{d: cfg.Replay}
 	}
-	s.log.run(s.runHeader(), cfg.Seed, cfg.Replication)
+	s.log.nodes = cfg.Nodes
+	s.log.run(s.runHeader(), cfg.Nodes, cfg.Seed, cfg.Replication)
 
-	for _, id := range cfg.Nodes {
-		s.nodes[id] = newNode(id, cfg.Topology, nil)
+	for _, id := range cfg.Nodes.All() {
+		s.nodes[id] = newNode(id, cfg.Nodes, cfg.Topology, nil)
 		s.nodes[id].rnd.src = rs
 	}
 	s.commit = &committer{
@@ -165,7 +169,7 @@ func New(cfg SimConfig) *Simulator {
 		s.commit.adv = s.adv
 		s.hd.learn = s.adv.learn
 	}
-	for _, id := range cfg.Nodes {
+	for _, id := range cfg.Nodes.All() {
 		s.pushEvent(&event{Time: 0, Type: evStart, NodeID: id})
 	}
 
@@ -181,7 +185,7 @@ func New(cfg SimConfig) *Simulator {
 	}
 
 	for _, m := range cfg.Marks {
-		s.pushEvent(&event{Time: m.Time, Type: evMark, Label: m.Label})
+		s.pushEvent(&event{Time: m.Time, Type: evMark, NodeID: NoNode, Label: m.Label})
 	}
 
 	return s
@@ -198,7 +202,7 @@ func (s *Simulator) scheduleFailure(ev *event) {
 // recorded run, in the recorded order.
 func (s *Simulator) replaySchedule(d *Decisions) {
 	for _, id := range d.Byzantine {
-		if n, ok := s.nodes[id]; ok {
+		if n := s.node(id); n != nil {
 			n.byzantine = true
 			s.log.nodeByzantine(0, id)
 		}
@@ -208,14 +212,30 @@ func (s *Simulator) replaySchedule(d *Decisions) {
 	}
 }
 
-// IDs returns the node IDs prefix0 .. prefix(n-1), e.g. IDs("N", 3) =
-// [N0 N1 N2].
-func IDs(prefix string, n int) []NodeID {
-	ids := make([]NodeID, n)
-	for i := range ids {
-		ids[i] = NodeID(fmt.Sprintf("%s%d", prefix, i))
+// node returns node id, or nil if there is no such node.
+func (s *Simulator) node(id NodeID) *Node {
+	if id <= NoNode || int(id) >= len(s.nodes) {
+		return nil
 	}
-	return ids
+	return s.nodes[id]
+}
+
+// Nodes returns the nodes of the run (SimConfig.Nodes).
+func (s *Simulator) Nodes() Nodes { return s.cfg.Nodes }
+
+// Name returns the name of node id.
+func (s *Simulator) Name(id NodeID) string { return s.cfg.Nodes.Name(id) }
+
+// ByName returns m with the node IDs replaced by their names, to print the
+// outputs of a run or compare them with expected values written by name:
+//
+//	fmt.Println(core.ByName(sim, outputs.Deliver.Last(sim))) // map[N0:hello N1:hello ...]
+func ByName[T any](s *Simulator, m map[NodeID]T) map[string]T {
+	out := make(map[string]T, len(m))
+	for id, v := range m {
+		out[s.cfg.Nodes.Name(id)] = v
+	}
+	return out
 }
 
 // Time returns the current simulation time: after Run, the time of the
@@ -242,8 +262,8 @@ func (s *Simulator) stopChecks() bool { return s.cfg.StopOnRequest || s.cfg.Stop
 func (s *Simulator) shouldStop() string {
 	if s.cfg.StopOnRequest {
 		live, all := 0, true
-		for _, id := range s.cfg.Nodes {
-			if n := s.nodes[id]; !n.crashed {
+		for _, n := range s.nodes[1:] {
+			if !n.crashed {
 				live++
 				all = all && n.stopRequested
 			}
@@ -258,6 +278,10 @@ func (s *Simulator) shouldStop() string {
 	return ""
 }
 
+// Count returns how many records of kind k the run produced (see
+// Logger.Count): sim.Count(core.KindMsgSend) is the number of messages sent.
+func (s *Simulator) Count(k Kind) int { return s.log.Count(k) }
+
 // Logger returns the run's trace: Records (typed) and Entries (text), unless
 // SimConfig.DiscardTrace.
 func (s *Simulator) Logger() *Logger { return s.log }
@@ -266,7 +290,7 @@ func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 	rng := s.rs.rand(streamByzantine, "")
 	if len(bc.FixedByzantineNodes) > 0 {
 		for _, id := range bc.FixedByzantineNodes {
-			if n, ok := s.nodes[id]; ok {
+			if n := s.node(id); n != nil {
 				n.byzantine = true
 				s.log.nodeByzantine(0, id)
 			}
@@ -278,14 +302,12 @@ func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 		return
 	}
 
-	ids := make([]NodeID, len(s.cfg.Nodes))
-	copy(ids, s.cfg.Nodes)
-	sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+	ids := s.cfg.Nodes.All()
 	rng.Shuffle(len(ids), func(i, j int) { ids[i], ids[j] = ids[j], ids[i] })
 
 	count := int(float64(len(ids)) * bc.ByzantineNodeRate)
 	for i := 0; i < count; i++ {
-		if n, ok := s.nodes[ids[i]]; ok {
+		if n := s.node(ids[i]); n != nil {
 			n.byzantine = true
 			s.log.nodeByzantine(0, ids[i])
 		}
@@ -296,7 +318,7 @@ func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 // the order of simultaneous events).
 func (s *Simulator) pushEvent(e *event) {
 	s.seqGen++
-	e.CreatedAt = -1
+	e.CreatedAt, e.Origin = -1, NoNode
 	e.SeqNum = s.seqGen
 	s.queue.Push(e)
 }

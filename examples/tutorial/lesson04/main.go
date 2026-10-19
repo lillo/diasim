@@ -45,7 +45,7 @@ func (a *Flood) OnMessage(n *core.Node, m core.Message) {
 		return // not ours
 	}
 	if received.Get(n) {
-		n.Note("already have it, ignoring the copy from %s", m.From)
+		n.Note("already have it, ignoring the copy from %s", n.NameOf(m.From))
 		return
 	}
 	a.deliver(n, msg.Value)
@@ -67,11 +67,11 @@ func Received(sim *core.Simulator, id core.NodeID) bool {
 }
 
 // config is the simulation of the previous lessons, on any topology.
-func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
+func config(nodes core.Nodes, topo core.TopologyReader, seed int64) core.SimConfig {
 	return core.SimConfig{
-		Nodes:     ids,
+		Nodes:     nodes,
 		Topology:  topo,
-		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
 		LogOutput: os.Stdout,
@@ -79,23 +79,23 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 	}
 }
 
-// missing returns the nodes that did not deliver.
-func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
-	var out []core.NodeID
-	for _, id := range ids {
+// missing returns the names of the nodes that did not deliver.
+func missing(sim *core.Simulator) []string {
+	var out []string
+	for _, id := range sim.Nodes().All() {
 		if len(outputs.Deliver.Values(sim, id)) == 0 {
-			out = append(out, id)
+			out = append(out, sim.Name(id))
 		}
 	}
 	return out
 }
 
-// down returns the nodes that are crashed at the end of the run.
-func down(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
-	var out []core.NodeID
-	for _, id := range ids {
+// down returns the names of the nodes that are crashed at the end of the run.
+func down(sim *core.Simulator) []string {
+	var out []string
+	for _, id := range sim.Nodes().All() {
 		if sim.IsCrashed(id) {
-			out = append(out, id)
+			out = append(out, sim.Name(id))
 		}
 	}
 	return out
@@ -104,30 +104,30 @@ func down(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
 func main() {
 	// One crash at the wrong time: N2 is down from t=1 to t=10, while the
 	// value goes by.
-	ids := core.IDs("N", 6)
-	cfg := config(ids, topology.Line(ids), 1)
+	nodes := core.Numbered("N", 6)
+	cfg := config(nodes, topology.Line(nodes), 1)
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1} // every message takes 1
-	cfg.Failures = core.Schedule{{Node: "N2", At: 1, Until: 10}}
+	cfg.Failures = core.Schedule{{Node: nodes.ID("N2"), At: 1, Until: 10}}
 	sim := core.New(cfg)
 	sim.Run()
-	fmt.Println("missing:", missing(sim, ids))
-	fmt.Println("down at the end:", down(sim, ids))
+	fmt.Println("missing:", missing(sim))
+	fmt.Println("down at the end:", down(sim))
 
 	// Losses: how many runs out of 100 leave some node without the value?
 	fmt.Println()
-	ids = core.IDs("N", 12)
+	nodes = core.Numbered("N", 12)
 	for _, net := range []struct {
 		name  string
-		build func([]core.NodeID) *topology.Graph
+		build func(core.Nodes) *topology.Graph
 	}{{"line", topology.Line}, {"ring", topology.Ring}, {"mesh", topology.FullMesh}} {
 		failed := 0
 		for seed := int64(1); seed <= 100; seed++ {
-			cfg := config(ids, net.build(ids), seed)
+			cfg := config(nodes, net.build(nodes), seed)
 			cfg.LogOutput = io.Discard
 			cfg.Loss = network.Bernoulli{P: 0.1}
 			sim := core.New(cfg)
 			sim.Run()
-			if len(missing(sim, ids)) > 0 {
+			if len(missing(sim)) > 0 {
 				failed++
 			}
 		}
@@ -137,7 +137,7 @@ func main() {
 	// Failures at random: a quarter of the nodes of a ring crash, and
 	// recover, at times drawn from the seed.
 	fmt.Println()
-	cfg = config(ids, topology.Ring(ids), 1)
+	cfg = config(nodes, topology.Ring(nodes), 10)
 	cfg.LogOutput = io.Discard
 	cfg.Failures = &core.FailureConfig{
 		NodeFailureRate:    0.25, // a quarter of the nodes crash, once
@@ -149,9 +149,9 @@ func main() {
 	sim.Run()
 	for _, r := range sim.Logger().Records() {
 		if r.Kind == core.KindNodeCrash || r.Kind == core.KindNodeRecover {
-			fmt.Printf("t=%-3d %-12v %s\n", r.Time, r.Kind, r.Node)
+			fmt.Printf("t=%-3d %-12v %s\n", r.Time, r.Kind, sim.Name(r.Node))
 		}
 	}
-	fmt.Println("missing:", missing(sim, ids))
-	fmt.Println("down at the end:", down(sim, ids))
+	fmt.Println("missing:", missing(sim))
+	fmt.Println("down at the end:", down(sim))
 }

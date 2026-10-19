@@ -23,7 +23,7 @@ six nodes, with unit delays, in four ways.
 The horizon is the simplest bound: a time after which nothing happens.
 
 ```go
-cfg.Failures = core.Schedule{{Node: "N2", At: 1}} // N2 crashes permanently
+cfg.Failures = core.Schedule{{Node: nodes.ID("N2"), At: 1}} // N2 crashes permanently
 cfg.MaxTime = 200
 ```
 
@@ -64,20 +64,18 @@ A stop condition ends the run as soon as the job is done. It is a function
 that looks at the simulator and says whether to stop:
 
 ```go
-func everyLiveNodeDelivered(ids []core.NodeID) func(*core.Simulator) bool {
-	return func(sim *core.Simulator) bool {
-		for _, id := range ids {
-			if !sim.IsCrashed(id) && len(outputs.Deliver.Values(sim, id)) == 0 {
-				return false
-			}
+func everyLiveNodeDelivered(sim *core.Simulator) bool {
+	for _, id := range sim.Nodes().All() {
+		if !sim.IsCrashed(id) && len(outputs.Deliver.Values(sim, id)) == 0 {
+			return false
 		}
-		return true
 	}
+	return true
 }
 ```
 
 ```go
-cfg.StopWhen = everyLiveNodeDelivered(ids)
+cfg.StopWhen = everyLiveNodeDelivered
 ```
 
 `SimConfig.StopWhen` takes a function `func(*core.Simulator) bool`. The
@@ -85,10 +83,6 @@ simulator calls it after every instant — after it has processed all the
 events of a time — and ends the run as soon as it returns true. The function
 may read the simulator (outputs, `IsCrashed`, oracles) but must not change
 it.
-
-Note that `everyLiveNodeDelivered` *builds* a stop condition: it returns a
-function that remembers the list of nodes (a Go *closure*), since
-`StopWhen` passes only the simulator.
 
 With it, the run ends as soon as every node that is up has delivered:
 
@@ -138,15 +132,13 @@ condition must wait for it too. With crashes that end, that is when *every*
 node has delivered:
 
 ```go
-func everyNodeDelivered(ids []core.NodeID) func(*core.Simulator) bool {
-	return func(sim *core.Simulator) bool {
-		return len(missing(sim, ids)) == 0
-	}
+func everyNodeDelivered(sim *core.Simulator) bool {
+	return len(missing(sim)) == 0
 }
 ```
 
 ```go
-cfg.StopWhen = everyNodeDelivered(ids)
+cfg.StopWhen = everyNodeDelivered
 ```
 
 ```

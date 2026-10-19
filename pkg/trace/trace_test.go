@@ -20,18 +20,24 @@ type linkDelays map[[2]core.NodeID]int64
 
 func (d linkDelays) Delay(from, to core.NodeID, _ any) int64 { return d[[2]core.NodeID{from, to}] }
 
-var ringDelays = linkDelays{{"A", "B"}: 2, {"A", "D"}: 1, {"D", "C"}: 3, {"B", "C"}: 1}
+// abcd are the nodes of the ring.
+var abcd = core.NewNodes("A", "B", "C", "D")
+
+var ringDelays = linkDelays{
+	{abcd.ID("A"), abcd.ID("B")}: 2, {abcd.ID("A"), abcd.ID("D")}: 1,
+	{abcd.ID("D"), abcd.ID("C")}: 3, {abcd.ID("B"), abcd.ID("C")}: 1,
+}
 
 // ringRun is the flooding of the README example: a ring of four nodes, C
 // crashes at time 2.
 func ringRun(sinks ...core.Sink) *core.Simulator {
-	ids := []core.NodeID{"A", "B", "C", "D"}
+	nodes := abcd
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.Ring(ids),
-		Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
+		Nodes: nodes, Topology: topology.Ring(nodes),
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("A"), Value: 42},
 		Delay:     ringDelays, Seed: 7,
 		LogOutput: io.Discard, Trace: sinks,
-		Failures: core.Schedule{{Node: "C", At: 2}},
+		Failures: core.Schedule{{Node: nodes.ID("C"), At: 2}},
 	})
 	sim.Run()
 	return sim
@@ -54,8 +60,9 @@ func TestJSONRoundTrip(t *testing.T) {
 	}
 	for i := range want {
 		w := want[i]
-		if w.Payload != nil {
-			w.Payload = fmt.Sprintf("%v", w.Payload) // payloads come back as text
+		if w.Payload != nil && w.Kind != core.KindRun {
+			// payloads come back as text, except the RUN record's nodes
+			w.Payload = fmt.Sprintf("%v", w.Payload)
 		}
 		if !reflect.DeepEqual(got[i], w) {
 			t.Fatalf("record %d:\n read  %+v\n wrote %+v", i, got[i], w)
@@ -115,7 +122,7 @@ func TestFilters(t *testing.T) {
 	if strings.Contains(byNode, "D#1") || strings.Contains(byNode, "t=0     C") {
 		t.Errorf("node filter shows steps not involving B:\n%s", byNode)
 	}
-	byMsg := show(trace.Filter{Msg: core.MsgID{From: "D", Seq: 1}})
+	byMsg := show(trace.Filter{Msg: "D#1"})
 	want := "t=1     D     ← A#2 from A  NAIVE_FLOOD(42)\n              send D#1 → C  NAIVE_FLOOD(42)  arrives t=4\nt=4     C     ✗ D#1 from D dropped: node crashed\n"
 	if byMsg != want {
 		t.Errorf("message filter:\n%s\nwant:\n%s", byMsg, want)
@@ -129,14 +136,14 @@ func TestFilters(t *testing.T) {
 func TestDiscardTraceAndCounter(t *testing.T) {
 	kept := trace.Counter{}
 	ringRun(kept)
-	ids := []core.NodeID{"A", "B", "C", "D"}
+	nodes := abcd
 	counter := trace.Counter{}
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.Ring(ids),
-		Algorithm: &naiveflood.Algorithm{Initiator: "A", Value: 42},
+		Nodes: nodes, Topology: topology.Ring(nodes),
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("A"), Value: 42},
 		Delay:     ringDelays, Seed: 7,
 		LogOutput: io.Discard, Trace: []core.Sink{counter},
-		Failures: core.Schedule{{Node: "C", At: 2}}, DiscardTrace: true,
+		Failures: core.Schedule{{Node: nodes.ID("C"), At: 2}}, DiscardTrace: true,
 	})
 	sim.Run()
 	if n := len(sim.Logger().Records()); n != 0 {

@@ -172,21 +172,27 @@ as a violation.
 An algorithm only defines the behaviour of each node. To run it you need
 the nodes, a network connecting them (a topology), and a simulator.
 
-First, the nodes. A node is identified by a `core.NodeID`, a string.
-The function `core.IDs` builds a list of identifiers with a common prefix:
+First, the nodes. A node has a name, which you choose, and an identifier,
+a `core.NodeID`, which is its position in the list of nodes: 0, 1, 2, ...
+Names are for people, identifiers for the program: the algorithm and the
+simulator work with identifiers, the trace prints names. The function
+`core.Numbered` builds nodes whose names have a common prefix:
 
 ```go
-ids := core.IDs("N", 6) // [N0 N1 N2 N3 N4 N5]
+nodes := core.Numbered("N", 6) // N0 ... N5, with identifiers 0 ... 5
 ```
+
+`nodes.ID("N0")` turns a name into its identifier, and `sim.Name(id)`,
+once the simulator exists, an identifier into its name.
 
 The simulation is described by a `core.SimConfig`, whose fields say what to
 simulate and how, and it is created with the function `core.New`:
 
 ```go
 sim := core.New(core.SimConfig{
-	Nodes:     ids,
-	Topology:  topology.Ring(ids),
-	Algorithm: &Flood{Initiator: "N0", Value: "hello"},
+	Nodes:     nodes,
+	Topology:  topology.Ring(nodes),
+	Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 	Delay:     &core.SeededDelay{Min: 1, Max: 5},
 	Seed:      1,
 	LogOutput: io.Discard,
@@ -197,7 +203,7 @@ In the code above:
 - `Nodes` are the nodes of the simulation.
 - `Topology` is the network topology: who can communicate with whom.
   Package `github.com/lillo/diasim/pkg/topology` provides the most common topologies: here
-  `topology.Ring(ids)`, a ring where each node is connected to the previous
+  `topology.Ring(nodes)`, a ring where each node is connected to the previous
   and the next one (and N5 to N0); there are also `topology.Line` and
   `topology.FullMesh`.
 - `Algorithm` is the code every node runs, with its configuration: here N0
@@ -223,17 +229,20 @@ steps := sim.Run()
 `Run` executes the simulation until no event is left, and returns the
 number of events processed (the *steps*). After `Run`, the simulator can be
 asked what happened. `outputs.Deliver.Last(sim)` returns, for each node,
-the last value it delivered; `sim.Emissions(id)` lists every output of node
-`id`, with the time it was produced:
+the last value it delivered, by identifier, and `core.ByName` replaces the
+identifiers with the names, to print it; `sim.Emissions(id)` lists every
+output of node `id`, with the time it was produced:
 
 ```go
-fmt.Println("delivered:", outputs.Deliver.Last(sim))
-for _, id := range ids {
+fmt.Println("delivered:", core.ByName(sim, outputs.Deliver.Last(sim)))
+for _, id := range nodes.All() {
 	for _, e := range sim.Emissions(id) {
-		fmt.Printf("  %s delivered %v at t=%d\n", e.Node, e.Value, e.Time)
+		fmt.Printf("  %s delivered %v at t=%d\n", sim.Name(e.Node), e.Value, e.Time)
 	}
 }
 ```
+
+`nodes.All()` is the list of all the identifiers.
 
 ## Run it
 
@@ -258,8 +267,8 @@ every node had the value, and the last copies were ignored.
 
 ## Exercises
 
-1. Run it on a line (`topology.Line(ids)`) and on a full mesh
-   (`topology.FullMesh(ids)`). When does the last node deliver?
+1. Run it on a line (`topology.Line(nodes)`) and on a full mesh
+   (`topology.FullMesh(nodes)`). When does the last node deliver?
 2. Change `Seed` and run it twice with each seed. What changes, what does
    not?
 3. Make the initiator `N3`. Which configuration field did you change, and

@@ -56,9 +56,9 @@ func elected(r experiment.Run) bool {
 	if len(correct) == 0 || len(leaders) != len(correct) {
 		return false
 	}
-	var l core.NodeID
+	l := core.NoNode
 	for _, x := range leaders {
-		if l != "" && x != l {
+		if l != core.NoNode && x != l {
 			return false
 		}
 		l = x
@@ -86,11 +86,11 @@ func BroadcastCampaign(m Mode) experiment.Campaign {
 		},
 		Replications: m.replications(),
 	}
-	broadcaster := core.NodeID("N0")
+	const broadcaster = "N0"
 	c.Measures = []experiment.Measure{
 		// validity is required only when the broadcaster is correct
 		experiment.ProportionWhere("validity", func(r experiment.Run) (bool, bool) {
-			return metrics.ValidityRate(r.Sim, r.Nodes, CorrectValue) == 1, r.Sim.IsCorrect(broadcaster)
+			return metrics.ValidityRate(r.Sim, r.Nodes, CorrectValue) == 1, r.Sim.IsCorrect(r.Sim.Nodes().ID(broadcaster))
 		}),
 		metrics.AgreementOf(),
 		metrics.TotalityOf(),

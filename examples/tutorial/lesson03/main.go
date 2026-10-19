@@ -43,7 +43,7 @@ func (a *Flood) OnMessage(n *core.Node, m core.Message) {
 		return // not ours
 	}
 	if received.Get(n) {
-		n.Note("already have it, ignoring the copy from %s", m.From)
+		n.Note("already have it, ignoring the copy from %s", n.NameOf(m.From))
 		return
 	}
 	a.deliver(n, msg.Value)
@@ -65,11 +65,11 @@ func Received(sim *core.Simulator, id core.NodeID) bool {
 }
 
 // config is the simulation of the previous lessons, on any topology.
-func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
+func config(nodes core.Nodes, topo core.TopologyReader, seed int64) core.SimConfig {
 	return core.SimConfig{
-		Nodes:     ids,
+		Nodes:     nodes,
 		Topology:  topo,
-		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
 		LogOutput: io.Discard, // no trace: hundreds of runs
@@ -77,9 +77,9 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 }
 
 func main() {
-	ids := core.IDs("N", 6)
-	sim := core.New(config(ids, topology.Ring(ids), 1))
+	nodes := core.Numbered("N", 6)
+	sim := core.New(config(nodes, topology.Ring(nodes), 1))
 	steps := sim.Run()
-	fmt.Println("delivered:", outputs.Deliver.Last(sim))
+	fmt.Println("delivered:", core.ByName(sim, outputs.Deliver.Last(sim)))
 	fmt.Println("events:", steps, "- ended at t =", sim.Time())
 }

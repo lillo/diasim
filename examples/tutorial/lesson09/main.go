@@ -6,7 +6,6 @@ package main
 import (
 	"fmt"
 	"io"
-	"math/rand"
 
 	"github.com/lillo/diasim/pkg/adversary"
 	"github.com/lillo/diasim/pkg/core"
@@ -51,7 +50,7 @@ type Bracha struct {
 // OnStart runs when a node starts. The initiator sends its value to every
 // node, and echoes it itself.
 func (a *Bracha) OnStart(n *core.Node) {
-	if size := len(n.Neighbors()) + 1; size <= 3*a.F {
+	if size := n.Degree() + 1; size <= 3*a.F {
 		panic(fmt.Sprintf("bracha: %d nodes cannot tolerate F = %d: n > 3F is required", size, a.F))
 	}
 	if n.ID() == a.Initiator && !echoed.Get(n) {
@@ -89,7 +88,7 @@ func (a *Bracha) echo(n *core.Node, v string) {
 
 // check applies the READY and the DELIVER rules to value v.
 func (a *Bracha) check(n *core.Node, v string) {
-	size := len(n.Neighbors()) + 1
+	size := n.Degree() + 1
 	if !readySent.Get(n) && (2*len(echoes.Get(n)[v]) > size+a.F || len(readies.Get(n)[v]) >= a.F+1) {
 		readySent.Set(n, true)
 		n.Broadcast(Ready{Value: v})
@@ -110,11 +109,11 @@ func vote(vs votes, v string, from core.NodeID) {
 }
 
 // config is a run of Bracha on a full mesh of the given nodes, with F = f.
-func config(ids []core.NodeID, f int, seed int64) core.SimConfig {
+func config(nodes core.Nodes, f int, seed int64) core.SimConfig {
 	return core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.FullMesh(ids),
-		Algorithm: &Bracha{Initiator: ids[0], Value: "hello", F: f},
+		Nodes:     nodes,
+		Topology:  topology.FullMesh(nodes),
+		Algorithm: &Bracha{Initiator: nodes.ID("N0"), Value: "hello", F: f},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
 		LogOutput: io.Discard,
@@ -125,8 +124,8 @@ func config(ids []core.NodeID, f int, seed int64) core.SimConfig {
 // becomes Value.
 type liar struct{ Value string }
 
-func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *rand.Rand) []core.Action {
-	return []core.Action{a.WithPayload(lie(a.Payload, l.Value))}
+func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *core.Rand) []core.Action {
+	return []core.Action{a.WithPayload(lie(a.Payload(), l.Value))}
 }
 
 // lie returns the message p with the value v in place of its own.
@@ -152,9 +151,9 @@ func splitBrain() core.Adversary {
 
 // outcome returns the values the correct nodes delivered, and how many of
 // them delivered each.
-func outcome(sim *core.Simulator, ids []core.NodeID) map[string]int {
+func outcome(sim *core.Simulator) map[string]int {
 	out := map[string]int{}
-	for _, id := range ids {
+	for _, id := range sim.Nodes().All() {
 		if !sim.IsCorrect(id) {
 			continue
 		}
@@ -167,49 +166,38 @@ func outcome(sim *core.Simulator, ids []core.NodeID) map[string]int {
 	return out
 }
 
-// sends counts the messages sent in a run.
-func sends(sim *core.Simulator) int {
-	sent := 0
-	for _, r := range sim.Logger().Records() {
-		if r.Kind == core.KindMsgSend {
-			sent++
-		}
-	}
-	return sent
-}
-
 func main() {
-	ids := core.IDs("N", 7) // n = 7 tolerates F = 2
+	nodes := core.Numbered("N", 7) // n = 7 tolerates F = 2
 
 	// No faults.
-	sim := core.New(config(ids, 2, 1))
+	sim := core.New(config(nodes, 2, 1))
 	sim.Run()
-	fmt.Println("no faults:            ", outcome(sim, ids), sends(sim), "messages")
+	fmt.Println("no faults:            ", outcome(sim), sim.Count(core.KindMsgSend), "messages")
 
 	// Two liars, N5 and N6, as the relay of lesson 8.
-	cfg := config(ids, 2, 1)
+	cfg := config(nodes, 2, 1)
 	cfg.Byzantine = &core.ByzantineConfig{
-		FixedByzantineNodes: []core.NodeID{"N5", "N6"},
+		FixedByzantineNodes: nodes.IDs("N5", "N6"),
 		Adversary:           adversary.Intercept(liar{Value: "evil"}),
 	}
 	sim = core.New(cfg)
 	sim.Run()
-	fmt.Println("two liars:            ", outcome(sim, ids))
+	fmt.Println("two liars:            ", outcome(sim))
 
 	// A coalition that splits the correct nodes in two, with and without
 	// the initiator, at most F = 2 nodes and then F+1 = 3, on 100 seeds.
-	for _, coalition := range [][]core.NodeID{
+	for _, coalition := range [][]string{
 		{"N5", "N6"},
 		{"N0", "N6"},
 		{"N0", "N5", "N6"},
 	} {
 		split, none := 0, 0
 		for seed := int64(1); seed <= 100; seed++ {
-			cfg := config(ids, 2, seed)
-			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: coalition, Adversary: splitBrain()}
+			cfg := config(nodes, 2, seed)
+			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: nodes.IDs(coalition...), Adversary: splitBrain()}
 			sim := core.New(cfg)
 			sim.Run()
-			o := outcome(sim, ids)
+			o := outcome(sim)
 			switch {
 			case o["hello"] > 0 && o["evil"] > 0:
 				split++

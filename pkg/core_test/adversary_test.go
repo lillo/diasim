@@ -56,16 +56,26 @@ func (a *scriptAdv) OnInstant(ctl core.Control) {
 // receives.
 func greeter(j *journal) *scripted {
 	return &scripted{
-		start: func(n *core.Node) { n.Broadcast("hi from " + string(n.ID())) },
-		msg:   func(n *core.Node, m core.Message) { j.add(n, "%s:%v", m.From, m.Payload) },
+		start: func(n *core.Node) { n.Broadcast("hi from " + n.Name()) },
+		msg:   func(n *core.Node, m core.Message) { j.add(n, "%s:%v", n.NameOf(m.From), m.Payload) },
 	}
 }
 
+// abcd are the nodes of advRun.
+var abcd = core.NewNodes("A", "B", "C", "D")
+
+// Node IDs of abcd, for the adversaries and the algorithms of the tests.
+var (
+	idA = abcd.ID("A")
+	idB = abcd.ID("B")
+	idC = abcd.ID("C")
+	idD = abcd.ID("D")
+)
+
 func advRun(t *testing.T, adv core.Adversary, coalition []core.NodeID, threat core.ThreatModel, budget core.Budget, algo core.Algorithm, tweak func(*core.SimConfig)) *core.Simulator {
 	t.Helper()
-	ids := nodeIDs("A", "B", "C", "D")
 	cfg := core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algo,
+		Nodes: abcd, Topology: topology.FullMesh(abcd), Algorithm: algo,
 		Delay: &core.FixedDelay{Min: 2, Max: 2}, LogOutput: io.Discard, MaxTime: 200,
 		Threat:    threat,
 		Byzantine: &core.ByzantineConfig{FixedByzantineNodes: coalition, Adversary: adv, Budget: budget},
@@ -82,7 +92,7 @@ func recordsOf(sim *core.Simulator, k core.Kind) []string {
 	var out []string
 	for _, r := range sim.Logger().Records() {
 		if r.Kind == k {
-			out = append(out, fmt.Sprintf("%d %s", r.Time, r.Details()))
+			out = append(out, fmt.Sprintf("%d %s", r.Time, r.Details(sim.Nodes())))
 		}
 	}
 	return out
@@ -100,14 +110,14 @@ func TestPuppets(t *testing.T) {
 			t.Errorf("Honest ran twice")
 		}
 		for _, a := range h {
-			if a.IsSend() && a.SendTo == "C" {
+			if a.IsSend() && a.To() == idC {
 				a = a.WithPayload("lie")
 			}
 			p.Perform(a)
 		}
 	}}
-	sim := advRun(t, adv, nodeIDs("B"), core.ThreatModel{}, core.Budget{}, greeter(j), func(c *core.SimConfig) {
-		c.Failures = core.Schedule{{Node: "B", At: 5, Until: 9}}
+	sim := advRun(t, adv, abcd.IDs("B"), core.ThreatModel{}, core.Budget{}, greeter(j), func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: idB, At: 5, Until: 9}}
 	})
 	expect(t, "C hears", j.get("C"), []string{"2:A:hi from A", "2:B:lie", "2:D:hi from D", "11:B:lie"})
 	expect(t, "A hears", j.get("A")[0], "2:B:hi from B")
@@ -122,9 +132,9 @@ func TestThreatModel(t *testing.T) {
 	// duplicate it; and injects a forged message from A to D.
 	attack := func(fate core.Fate) *scriptAdv {
 		return &scriptAdv{
-			start: func(ctl core.Control) { ctl.Inject("A", "D", "forged hello", 1) },
+			start: func(ctl core.Control) { ctl.Inject(idA, idD, "forged hello", 1) },
 			send: func(ctl core.Control, m core.InFlight) core.Fate {
-				if m.From == "A" && m.To == "C" {
+				if m.From == idA && m.To == idC {
 					return fate
 				}
 				return core.Fate{}
@@ -167,12 +177,12 @@ func TestThreatModel(t *testing.T) {
 // marked in the trace, which is what an authenticity oracle reads.
 func TestAuthenticityInTrace(t *testing.T) {
 	adv := &scriptAdv{
-		start: func(ctl core.Control) { ctl.Inject("A", "D", "forged", 1) },
+		start: func(ctl core.Control) { ctl.Inject(idA, idD, "forged", 1) },
 		send: func(ctl core.Control, m core.InFlight) core.Fate {
 			switch {
-			case m.From == "A" && m.To == "C":
+			case m.From == idA && m.To == idC:
 				return core.Fate{Replace: "tampered"}
-			case m.From == "B" && m.To == "C":
+			case m.From == idB && m.To == idC:
 				return core.Fate{Copies: 1}
 			}
 			return core.Fate{}
@@ -182,7 +192,7 @@ func TestAuthenticityInTrace(t *testing.T) {
 	var marked []string
 	for _, r := range sim.Logger().Records() {
 		if r.Kind == core.KindMsgDeliver && r.Text != "" {
-			marked = append(marked, fmt.Sprintf("%s→%s %s", r.From, r.To, r.Text))
+			marked = append(marked, fmt.Sprintf("%s→%s %s", sim.Name(r.From), sim.Name(r.To), r.Text))
 		}
 	}
 	expect(t, "non-authentic deliveries", marked, []string{"A→D forged", "A→C tampered", "B→C duplicated"})
@@ -192,15 +202,15 @@ func TestRedeliver(t *testing.T) {
 	var seen core.MsgID
 	adv := &scriptAdv{
 		send: func(ctl core.Control, m core.InFlight) core.Fate {
-			if m.From == "A" && m.To == "B" {
+			if m.From == idA && m.To == idB {
 				seen = m.ID
 			}
 			return core.Fate{}
 		},
 		instant: func(ctl core.Control) {
 			if ctl.Now() == 2 {
-				ctl.Redeliver(seen, "B", 3)
-				ctl.Redeliver(seen, "C", 3)
+				ctl.Redeliver(seen, idB, 3)
+				ctl.Redeliver(seen, idC, 3)
 			}
 		},
 	}
@@ -223,27 +233,27 @@ func TestKnowledge(t *testing.T) {
 	var know []any
 	adv := &scriptAdv{instant: func(ctl core.Control) {
 		if ctl.Now() == 2 {
-			inspected = []bool{ctl.Inspect("A").Exists(), ctl.Inspect("B").Exists()}
+			inspected = []bool{ctl.Inspect(idA).Exists(), ctl.Inspect(idB).Exists()}
 			know = ctl.Knowledge()
 		}
 	}}
 	opaque := &scriptAdv{send: func(ctl core.Control, m core.InFlight) core.Fate {
-		if m.From != "B" && m.Payload != nil {
+		if m.From != idB && m.Payload != nil {
 			t.Errorf("opaque channel, payload visible: %v", m)
 		}
-		if m.From == "B" && m.Payload == nil {
+		if m.From == idB && m.Payload == nil {
 			t.Errorf("a puppet's payload is hidden from the adversary")
 		}
 		return core.Fate{}
 	}}
-	advRun(t, adv, nodeIDs("B"), core.ThreatModel{Knowledge: core.Observed}, core.Budget{}, greeter(&journal{}), nil)
+	advRun(t, adv, abcd.IDs("B"), core.ThreatModel{Knowledge: core.Observed}, core.Budget{}, greeter(&journal{}), nil)
 	expect(t, "inspect A, B", inspected, []bool{false, true})
 	if len(know) != 3 { // the greetings of A, C, D (B's own are not learned)
 		t.Errorf("knowledge = %v", know)
 	}
-	advRun(t, adv, nodeIDs("B"), core.ThreatModel{}, core.Budget{}, greeter(&journal{}), nil)
+	advRun(t, adv, abcd.IDs("B"), core.ThreatModel{}, core.Budget{}, greeter(&journal{}), nil)
 	expect(t, "full knowledge: inspect A, B", inspected, []bool{true, true})
-	advRun(t, opaque, nodeIDs("B"), core.ThreatModel{Opaque: true}, core.Budget{}, greeter(&journal{}), nil)
+	advRun(t, opaque, abcd.IDs("B"), core.ThreatModel{Opaque: true}, core.Budget{}, greeter(&journal{}), nil)
 }
 
 func TestBudgetAndCorruption(t *testing.T) {
@@ -252,11 +262,11 @@ func TestBudgetAndCorruption(t *testing.T) {
 	ticker := &scripted{
 		start: func(n *core.Node) { tA.Every(n, 2) },
 		tick: func(n *core.Node) {
-			if n.ID() != "A" {
-				n.Send("A", "tick")
+			if n.ID() != idA {
+				n.Send(idA, "tick")
 			}
 		},
-		msg: func(n *core.Node, m core.Message) { j.add(n, "%s", m.From) },
+		msg: func(n *core.Node, m core.Message) { j.add(n, "%s", n.NameOf(m.From)) },
 	}
 	silence := func(p *core.Puppet, ev core.Event) { p.Honest() } // puppets say nothing
 	adv := &scriptAdv{
@@ -264,12 +274,12 @@ func TestBudgetAndCorruption(t *testing.T) {
 		instant: func(ctl core.Control) {
 			switch ctl.Now() {
 			case 4:
-				ctl.Corrupt("B")
-				ctl.Corrupt("C") // over the budget of 1
+				ctl.Corrupt(idB)
+				ctl.Corrupt(idC) // over the budget of 1
 			case 10:
-				ctl.Release("B")
-				ctl.Crash("D")
-				ctl.Crash("C") // over the budget of 1 crash
+				ctl.Release(idB)
+				ctl.Crash(idD)
+				ctl.Crash(idC) // over the budget of 1 crash
 			}
 		},
 	}
@@ -295,23 +305,23 @@ func TestBudgetAndCorruption(t *testing.T) {
 	})
 	expect(t, "corruptions", recordsOf(sim, core.KindNodeByzantine), []string{"7 node marked as Byzantine"})
 	expect(t, "releases", len(recordsOf(sim, core.KindNodeRelease)), 1)
-	expect(t, "B correct at the end", sim.IsCorrect("B"), true)
+	expect(t, "B correct at the end", sim.IsCorrect(idB), true)
 }
 
 func TestSimultaneousAndLinks(t *testing.T) {
 	adv := &scriptAdv{
 		start: func(ctl core.Control) {
-			ctl.Corrupt("C") // initial coalition B + C = 2 = Simultaneous
-			ctl.Corrupt("D")
+			ctl.Corrupt(idC) // initial coalition B + C = 2 = Simultaneous
+			ctl.Corrupt(idD)
 		},
 		send: func(ctl core.Control, m core.InFlight) core.Fate {
-			if m.From == "A" {
+			if m.From == idA {
 				return core.Fate{Delay: 9} // budget: one link
 			}
 			return core.Fate{}
 		},
 	}
-	sim := advRun(t, adv, nodeIDs("B"), core.ThreatModel{}, core.Budget{Corruptions: 5, Simultaneous: 2, Links: 1}, greeter(&journal{}), nil)
+	sim := advRun(t, adv, abcd.IDs("B"), core.ThreatModel{}, core.Budget{Corruptions: 5, Simultaneous: 2, Links: 1}, greeter(&journal{}), nil)
 	refused := recordsOf(sim, core.KindAdvRefused)
 	expect(t, "refusals", len(refused), 3) // D, and two of A's three links
 	expect(t, "first refusal", refused[0], "0 corrupt D: at most 2 nodes corrupted at once")
@@ -319,7 +329,7 @@ func TestSimultaneousAndLinks(t *testing.T) {
 
 func TestSlowNode(t *testing.T) {
 	j := &journal{}
-	adv := &scriptAdv{start: func(ctl core.Control) { ctl.Slow("A", 3, 100) }}
+	adv := &scriptAdv{start: func(ctl core.Control) { ctl.Slow(idA, 3, 100) }}
 	advRun(t, adv, nil, core.ThreatModel{}, core.Budget{}, greeter(j), nil)
 	expect(t, "B hears A", j.get("B")[2], "6:A:hi from A") // delay 2 x 3
 }
@@ -329,7 +339,7 @@ func TestOnInstant(t *testing.T) {
 	adv := &scriptAdv{instant: func(ctl core.Control) { instants = append(instants, ctl.Now()) }}
 	advRun(t, adv, nil, core.ThreatModel{}, core.Budget{}, &scripted{
 		start: func(n *core.Node) {
-			if n.ID() == "A" {
+			if n.ID() == idA {
 				n.SetTimer(5)
 			}
 		},
@@ -341,16 +351,16 @@ func TestOnInstant(t *testing.T) {
 func TestLoss(t *testing.T) {
 	count := func(p float64) (int, string) {
 		j := &journal{}
-		ids := nodeIDs("A", "B", "C", "D", "E", "F")
-		sim := core.New(core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: greeter(j),
+		nodes := core.NewNodes("A", "B", "C", "D", "E", "F")
+		sim := core.New(core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: greeter(j),
 			Delay: &core.SeededDelay{Min: 1, Max: 4}, Seed: 8, LogOutput: io.Discard,
 			Loss: network.Bernoulli{P: p}})
 		sim.Run()
 		n := 0
 		var all []string
-		for _, id := range ids {
-			n += len(j.get(id))
-			all = append(all, j.get(id)...)
+		for _, name := range nodes.Names() {
+			n += len(j.get(name))
+			all = append(all, j.get(name)...)
 		}
 		return n, strings.Join(all, ",") + fmt.Sprint(len(recordsOf(sim, core.KindMsgDrop)))
 	}

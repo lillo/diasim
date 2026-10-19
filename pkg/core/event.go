@@ -26,7 +26,8 @@ const (
 //     failures and recoveries), in the order the simulator created them;
 //  2. events created by nodes (messages and timers), the ones created
 //     earlier first (CreatedAt); among those created at the same instant,
-//     by creating node (Origin, in ID order) and then in the order that node
+//     by creating node (Origin, in ID order: the order of SimConfig.Nodes)
+//     and then in the order that node
 //     created them (SeqNum).
 type event struct {
 	Time   int64
@@ -36,8 +37,8 @@ type event struct {
 	// CreatedAt is the time of the commit that created the event; -1 for
 	// events the simulator schedules itself.
 	CreatedAt int64
-	// Origin is the node whose commit created the event ("" for events the
-	// simulator schedules itself).
+	// Origin is the node whose commit created the event (NoNode for events
+	// the simulator or the adversary schedules itself, which come first).
 	Origin NodeID
 	// SeqNum numbers the events of one origin: per node for node-created
 	// events, globally for the simulator's own events.
@@ -76,11 +77,11 @@ func (e *event) Less(other *event) bool {
 func (e *event) String() string {
 	switch e.Type {
 	case evMessage:
-		return fmt.Sprintf("Event{t=%d, %s, node=%s, msg=%s, seq=%d}", e.Time, e.Type, e.NodeID, e.Msg, e.SeqNum)
+		return fmt.Sprintf("Event{t=%d, %s, node=%d, msg=%s, seq=%d}", e.Time, e.Type, e.NodeID, e.Msg, e.SeqNum)
 	case evLinkFail, evLinkRecover:
-		return fmt.Sprintf("Event{t=%d, %s, link=%s->%s, seq=%d}", e.Time, e.Type, e.LinkFrom, e.LinkTo, e.SeqNum)
+		return fmt.Sprintf("Event{t=%d, %s, link=%d->%d, seq=%d}", e.Time, e.Type, e.LinkFrom, e.LinkTo, e.SeqNum)
 	default:
-		return fmt.Sprintf("Event{t=%d, %s, node=%s, seq=%d}", e.Time, e.Type, e.NodeID, e.SeqNum)
+		return fmt.Sprintf("Event{t=%d, %s, node=%d, seq=%d}", e.Time, e.Type, e.NodeID, e.SeqNum)
 	}
 }
 

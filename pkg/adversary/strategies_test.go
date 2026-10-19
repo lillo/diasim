@@ -15,13 +15,7 @@ import (
 	"github.com/lillo/diasim/pkg/topology"
 )
 
-func ids(n int) []core.NodeID {
-	out := make([]core.NodeID, n)
-	for i := range out {
-		out[i] = core.NodeID(fmt.Sprintf("N%d", i))
-	}
-	return out
-}
+func ids(n int) core.Nodes { return core.Numbered("N", n) }
 
 func run(t *testing.T, cfg core.SimConfig) *core.Simulator {
 	t.Helper()
@@ -45,10 +39,10 @@ func refusals(sim *core.Simulator) int {
 }
 
 // delivered returns the values delivered by the correct nodes.
-func delivered(sim *core.Simulator, nodes []core.NodeID) map[any]int {
+func delivered(sim *core.Simulator, nodes core.Nodes) map[any]int {
 	out := map[any]int{}
 	last := outputs.Deliver.Last(sim)
-	for _, id := range nodes {
+	for _, id := range nodes.All() {
 		if v, ok := last[id]; ok && sim.IsCorrect(id) {
 			out[v]++
 		}
@@ -73,23 +67,23 @@ func TestSplitBrainBracha(t *testing.T) {
 		coalition []core.NodeID
 		agree     bool
 	}{
-		{[]core.NodeID{"N0", "N6"}, true},
-		{[]core.NodeID{"N0", "N5", "N6"}, false},
+		{nodes.IDs("N0", "N6"), true},
+		{nodes.IDs("N0", "N5", "N6"), false},
 	} {
 		broken := 0
 		for seed := int64(1); seed <= 10; seed++ {
 			sim := run(t, core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Seed: seed,
-				Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "v", F: 2},
+				Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "v", F: 2},
 				Byzantine: &core.ByzantineConfig{FixedByzantineNodes: tc.coalition, Adversary: &adversary.SplitBrain{Lie: lie}}})
 			if len(delivered(sim, nodes)) > 1 {
 				broken++
 			}
 		}
 		if tc.agree && broken > 0 {
-			t.Errorf("coalition %v: agreement broken in %d of 10 runs", tc.coalition, broken)
+			t.Errorf("coalition %v: agreement broken in %d of 10 runs", names(nodes, tc.coalition), broken)
 		}
 		if !tc.agree && broken == 0 {
-			t.Errorf("coalition %v: agreement never broken", tc.coalition)
+			t.Errorf("coalition %v: agreement never broken", names(nodes, tc.coalition))
 		}
 	}
 }
@@ -103,21 +97,21 @@ func TestChaseLeaderRaft(t *testing.T) {
 	values := []any{"a", "b", "c"}
 	chase := &adversary.ChaseLeader{}
 	sim := run(t, core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Seed: 3, MaxTime: 3000,
-		Algorithm: &raft.Algorithm{Initiator: "N6", Values: values},
+		Algorithm: &raft.Algorithm{Initiator: nodes.ID("N6"), Values: values},
 		Byzantine: &core.ByzantineConfig{Adversary: chase, Budget: core.Budget{Corruptions: 2}}})
 	if len(chase.Chased) != 2 {
-		t.Fatalf("chased %v, want two leaders", chase.Chased)
+		t.Fatalf("chased %v, want two leaders", names(nodes, chase.Chased))
 	}
 	final := adversary.CurrentLeader(viewOf(sim))
-	if final == "" || final == chase.Chased[0] || final == chase.Chased[1] {
-		t.Errorf("final leader %q, chased %v", final, chase.Chased)
+	if final == core.NoNode || final == chase.Chased[0] || final == chase.Chased[1] {
+		t.Errorf("final leader %q, chased %v", sim.Name(final), names(nodes, chase.Chased))
 	}
 	// Every correct node commits the same log with all the values. Not
 	// necessarily in the order they were submitted: the initiator forwards
 	// the uncommitted values again to each new leader (Raft guarantees the
 	// same log everywhere, not the clients' order).
 	var first []any
-	for _, id := range nodes {
+	for _, id := range nodes.All() {
 		if !sim.IsCorrect(id) {
 			continue
 		}
@@ -126,7 +120,7 @@ func TestChaseLeaderRaft(t *testing.T) {
 			first = c
 		}
 		if fmt.Sprint(c) != fmt.Sprint(first) || len(c) != len(values) {
-			t.Errorf("%s committed %v, %s %v", id, c, nodes[0], first)
+			t.Errorf("%s committed %v, first %v", sim.Name(id), c, first)
 		}
 	}
 }
@@ -138,7 +132,7 @@ type finished struct {
 	nodes []core.NodeID
 }
 
-func viewOf(sim *core.Simulator) core.View { return finished{sim: sim, nodes: ids(7)} }
+func viewOf(sim *core.Simulator) core.View { return finished{sim: sim, nodes: sim.Nodes().All()} }
 
 func (f finished) Correct() []core.NodeID {
 	var out []core.NodeID
@@ -159,10 +153,10 @@ func TestNetEclipse(t *testing.T) {
 	nodes := ids(6)
 	for _, drop := range []bool{true, false} {
 		sim := run(t, core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Seed: 2,
-			Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
+			Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "v"},
 			Threat:    core.ThreatModel{Drop: drop},
-			Byzantine: &core.ByzantineConfig{Adversary: &adversary.NetEclipse{Victim: "N3"}}})
-		_, got := outputs.Deliver.Last(sim)["N3"]
+			Byzantine: &core.ByzantineConfig{Adversary: &adversary.NetEclipse{Victim: nodes.ID("N3")}}})
+		_, got := outputs.Deliver.Last(sim)[nodes.ID("N3")]
 		if drop && (got || len(delivered(sim, nodes)) != 1 || delivered(sim, nodes)["v"] != 5) {
 			t.Errorf("eclipse: victim delivered %v, others %v", got, delivered(sim, nodes))
 		}
@@ -178,7 +172,7 @@ func TestReplayBracha(t *testing.T) {
 	nodes := ids(7)
 	for _, allowed := range []bool{true, false} {
 		sim := run(t, core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Seed: 4,
-			Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "v", F: 2},
+			Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "v", F: 2},
 			Threat:    core.ThreatModel{Replay: allowed},
 			Byzantine: &core.ByzantineConfig{Adversary: &adversary.Replay{After: 3}}})
 		replayed := 0
@@ -213,24 +207,24 @@ func (c sendsPerInstant) Emit(r core.Record) {
 // flood made tens of millions of events in 100 units of time.
 func TestForgeAndFloodBounded(t *testing.T) {
 	nodes := ids(31)
-	byz := nodes[27:30]
+	byz := nodes.IDs("N27", "N28", "N29")
 	counts := sendsPerInstant{}
 	sim := core.New(core.SimConfig{
 		Nodes: nodes, Topology: topology.FullMesh(nodes),
-		Algorithm: &bully.Algorithm{Cluster: nodes, MaxDelay: 10},
+		Algorithm: &bully.Algorithm{Cluster: nodes.All(), MaxDelay: 10},
 		Delay:     &core.SeededDelay{Min: 1, Max: 10}, Seed: 1, LogOutput: io.Discard,
 		DiscardTrace: true, Trace: []core.Sink{counts}, MaxTime: 200,
 		Byzantine: &core.ByzantineConfig{FixedByzantineNodes: byz,
-			Adversary: adversary.ForgeAndFlood{ForgedValue: bully.Coordinator{}}},
+			Adversary: &adversary.ForgeAndFlood{ForgedValue: bully.Coordinator{}}},
 	})
 	steps := sim.Run()
 	for _, b := range byz {
 		if len(counts[b]) == 0 {
-			t.Errorf("%s never flooded", b)
+			t.Errorf("%s never flooded", sim.Name(b))
 		}
 		for at, k := range counts[b] {
-			if k > len(nodes)-1 {
-				t.Fatalf("%s sent %d messages at t=%d, more than one flood", b, k, at)
+			if k > nodes.Len()-1 {
+				t.Fatalf("%s sent %d messages at t=%d, more than one flood", sim.Name(b), k, at)
 			}
 		}
 	}
@@ -238,4 +232,13 @@ func TestForgeAndFloodBounded(t *testing.T) {
 		t.Errorf("%d events in 200 units of time", steps)
 	}
 	t.Logf("%d events", steps)
+}
+
+// names returns the names of the given nodes, for messages.
+func names(nodes core.Nodes, ids []core.NodeID) []string {
+	out := make([]string, len(ids))
+	for i, id := range ids {
+		out[i] = nodes.Name(id)
+	}
+	return out
 }

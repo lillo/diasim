@@ -29,11 +29,12 @@ type computeResult struct {
 	handled    handled
 	sideEffect *sideEffect
 	mark       string // the label of a mark
-	corrupt    NodeID // a delayed corruption that becomes effective
+	corrupts   bool   // a delayed corruption of node corrupt becomes effective
+	corrupt    NodeID
 }
 
 func (s *Simulator) runSequential() int {
-	s.log.simStart(s.time, len(s.cfg.Nodes))
+	s.log.simStart(s.time, s.cfg.Nodes.Len())
 
 	batchSize := s.cfg.BatchSize
 	if batchSize < 1 {
@@ -116,7 +117,7 @@ func (s *Simulator) compute(ev *event) computeResult {
 		}
 
 	case evNodeRecover:
-		n := s.nodes[ev.NodeID]
+		n := s.node(ev.NodeID)
 		// Recovering a node that is not crashed is a no-op.
 		if n == nil || !n.crashed {
 			return computeResult{}
@@ -132,7 +133,7 @@ func (s *Simulator) compute(ev *event) computeResult {
 		return computeResult{mark: ev.Label}
 
 	case evCorrupt:
-		return computeResult{corrupt: ev.NodeID}
+		return computeResult{corrupts: true, corrupt: ev.NodeID}
 
 	case evLinkFail:
 		return computeResult{
@@ -145,7 +146,7 @@ func (s *Simulator) compute(ev *event) computeResult {
 		}
 
 	case evStart, evMessage, evTick:
-		n := s.nodes[ev.NodeID]
+		n := s.node(ev.NodeID)
 		if n == nil {
 			return computeResult{}
 		}
@@ -162,12 +163,12 @@ func (s *Simulator) commitResult(result computeResult) {
 	if se := result.sideEffect; se != nil {
 		switch se.kind {
 		case sideEffectNodeCrash:
-			if n := s.nodes[se.nodeID]; n != nil {
+			if n := s.node(se.nodeID); n != nil {
 				n.crashed = true
 				s.log.nodeCrash(t, se.nodeID)
 			}
 		case sideEffectNodeRecover:
-			if n := s.nodes[se.nodeID]; n != nil {
+			if n := s.node(se.nodeID); n != nil {
 				n.crashed = false
 				s.log.nodeRecover(t, se.nodeID)
 			}
@@ -183,7 +184,7 @@ func (s *Simulator) commitResult(result computeResult) {
 	if result.mark != "" {
 		s.log.mark(t, result.mark)
 	}
-	if result.corrupt != "" && s.adv != nil {
+	if result.corrupts && s.adv != nil {
 		s.time = t
 		s.adv.corruptNow(result.corrupt)
 	}

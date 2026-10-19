@@ -11,9 +11,10 @@ import (
 )
 
 func config(n int) core.SimConfig {
-	ids := core.IDs("N", n)
+	nodes := core.Numbered("N", n)
+	ids := nodes.All()
 	return core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
 		Algorithm: &bully.Algorithm{Cluster: ids, MaxDelay: 10},
 		Delay:     &core.SeededDelay{Min: 1, Max: 10}, LogOutput: io.Discard, MaxTime: 1500,
 	}
@@ -31,14 +32,18 @@ func checkElected(t *testing.T, sim *core.Simulator, ids []core.NodeID, what str
 	t.Helper()
 	h := bully.HighestCorrect(sim, ids)
 	if !bully.Elected(sim, ids) {
-		var got []core.NodeID
+		var got []string
 		for _, id := range ids {
-			got = append(got, bully.Leader(sim, id))
+			got = append(got, sim.Name(bully.Leader(sim, id)))
 		}
-		t.Fatalf("%s: not every correct process recognises %s: %v", what, h, got)
+		t.Fatalf("%s: not every correct process recognises %s: %v", what, sim.Name(h), got)
 	}
 	if ls := bully.Leaders(sim, ids); len(ls) != 1 || ls[0] != h {
-		t.Fatalf("%s: leaders %v, want [%s]", what, ls, h)
+		var got []string
+		for _, l := range ls {
+			got = append(got, sim.Name(l))
+		}
+		t.Fatalf("%s: leaders %v, want [%s]", what, got, sim.Name(h))
 	}
 }
 
@@ -47,7 +52,7 @@ func TestElectsHighest(t *testing.T) {
 		for seed := int64(1); seed <= 30; seed++ {
 			cfg := config(n)
 			cfg.Seed = seed
-			checkElected(t, run(cfg), cfg.Nodes, "no failures")
+			checkElected(t, run(cfg), cfg.Nodes.All(), "no failures")
 		}
 	}
 }
@@ -58,11 +63,11 @@ func TestCrashedHighestReplaced(t *testing.T) {
 			cfg := config(6)
 			cfg.Seed = seed
 			crashes := core.Schedule{}
-			for _, id := range cfg.Nodes[6-k:] {
+			for _, id := range cfg.Nodes.All()[6-k:] {
 				crashes = append(crashes, core.Outage{Node: id, At: 1})
 			}
 			cfg.Failures = crashes
-			checkElected(t, run(cfg), cfg.Nodes, "top crashed at start")
+			checkElected(t, run(cfg), cfg.Nodes.All(), "top crashed at start")
 		}
 	}
 }
@@ -73,11 +78,11 @@ func TestLeaderCrashDetected(t *testing.T) {
 	for seed := int64(1); seed <= 20; seed++ {
 		cfg := config(5)
 		cfg.Seed = seed
-		cfg.Failures = core.Schedule{{Node: "N4", At: 300}}
+		cfg.Failures = core.Schedule{{Node: cfg.Nodes.ID("N4"), At: 300}}
 		sim := run(cfg)
-		checkElected(t, sim, cfg.Nodes, "leader crashed at 300")
-		if bully.Leader(sim, "N0") != "N3" {
-			t.Fatalf("seed %d: N0 follows %s", seed, bully.Leader(sim, "N0"))
+		checkElected(t, sim, cfg.Nodes.All(), "leader crashed at 300")
+		if l := bully.Leader(sim, cfg.Nodes.ID("N0")); l != cfg.Nodes.ID("N3") {
+			t.Fatalf("seed %d: N0 follows %s", seed, sim.Name(l))
 		}
 	}
 }
@@ -87,13 +92,13 @@ func TestRecoveries(t *testing.T) {
 		// The highest process recovers and takes over.
 		cfg := config(5)
 		cfg.Seed = seed
-		cfg.Failures = core.Schedule{{Node: "N4", At: 1, Until: 300}}
-		checkElected(t, run(cfg), cfg.Nodes, "highest recovers")
+		cfg.Failures = core.Schedule{{Node: cfg.Nodes.ID("N4"), At: 1, Until: 300}}
+		checkElected(t, run(cfg), cfg.Nodes.All(), "highest recovers")
 		// A middle process recovers and learns the leader.
 		cfg = config(5)
 		cfg.Seed = seed
-		cfg.Failures = core.Schedule{{Node: "N2", At: 200, Until: 300}}
-		checkElected(t, run(cfg), cfg.Nodes, "middle recovers")
+		cfg.Failures = core.Schedule{{Node: cfg.Nodes.ID("N2"), At: 200, Until: 300}}
+		checkElected(t, run(cfg), cfg.Nodes.All(), "middle recovers")
 	}
 }
 
@@ -152,13 +157,13 @@ func TestSynchronyAssumption(t *testing.T) {
 	for seed := int64(1); seed <= 50; seed++ {
 		cfg := config(5)
 		cfg.Seed = seed
-		if k := maxLeaders(run(cfg), cfg.Nodes); k > 1 {
+		if k := maxLeaders(run(cfg), cfg.Nodes.All()); k > 1 {
 			t.Fatalf("seed %d, within the bound: %d leaders at once", seed, k)
 		}
 	}
 	cfg := config(5)
-	cfg.Delay = slowLink{"N3", "N4"}
-	if k := maxLeaders(run(cfg), cfg.Nodes); k < 2 {
+	cfg.Delay = slowLink{cfg.Nodes.ID("N3"), cfg.Nodes.ID("N4")}
+	if k := maxLeaders(run(cfg), cfg.Nodes.All()); k < 2 {
 		t.Errorf("beyond the bound: at most %d leader at once, want two", k)
 	}
 }

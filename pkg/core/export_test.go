@@ -14,14 +14,14 @@ import (
 // same value), and NewVarWith stores the initial value when it is first read.
 func DumpNodes(s *Simulator) string {
 	var b strings.Builder
-	for _, id := range s.cfg.Nodes {
+	for _, id := range s.cfg.Nodes.All() {
 		n := s.nodes[id]
 		status := "ALIVE"
 		if n.crashed {
 			status = "CRASHED"
 		}
 		fmt.Fprintf(&b, "node %s status=%v byzantine=%v restarts=%d\n",
-			id, status, n.byzantine, n.restartCount)
+			s.cfg.Nodes.Name(id), status, n.byzantine, n.restartCount)
 		keys := make([]string, 0, len(n.state))
 		for k := range n.state {
 			keys = append(keys, k)
@@ -31,7 +31,7 @@ func DumpNodes(s *Simulator) string {
 			if isEmpty(n.state[k]) {
 				continue
 			}
-			fmt.Fprintf(&b, "  %s = %v\n", k, n.state[k])
+			fmt.Fprintf(&b, "  %s = %v\n", k, s.cfg.Nodes.Sprint(n.state[k]))
 		}
 		skeys := make([]string, 0, len(n.stable))
 		for k := range n.stable {
@@ -40,7 +40,7 @@ func DumpNodes(s *Simulator) string {
 		sort.Strings(skeys)
 		for _, k := range skeys {
 			if !isEmpty(n.stable[k]) {
-				fmt.Fprintf(&b, "  stable %s = %v\n", k, n.stable[k])
+				fmt.Fprintf(&b, "  stable %s = %v\n", k, s.cfg.Nodes.Sprint(n.stable[k]))
 			}
 		}
 	}
@@ -48,7 +48,7 @@ func DumpNodes(s *Simulator) string {
 }
 
 func isEmpty(v any) bool {
-	if v == nil {
+	if v == nil || v == any(NoNode) {
 		return true
 	}
 	switch r := reflect.ValueOf(v); r.Kind() {

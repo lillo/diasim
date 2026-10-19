@@ -73,22 +73,23 @@ func (s Scenario) Validate() error {
 	return nil
 }
 
-// Graph builds the topology of the scenario over ids.
-func (s Scenario) Graph(ids []core.NodeID) core.TopologyReader {
+// Graph builds the topology of the scenario over nodes.
+func (s Scenario) Graph(nodes core.Nodes) core.TopologyReader {
 	switch s.Topology {
 	case "ring":
-		return topology.Ring(ids)
+		return topology.Ring(nodes)
 	case "mesh":
-		return topology.FullMesh(ids)
+		return topology.FullMesh(nodes)
 	default:
-		return randomGraph(ids, s.Seed)
+		return randomGraph(nodes, s.Seed)
 	}
 }
 
 // randomGraph is a ring, so that it is connected, plus three links from
 // every node to random others, in both directions.
-func randomGraph(ids []core.NodeID, seed int64) *topology.Graph {
-	g := topology.Ring(ids)
+func randomGraph(nodes core.Nodes, seed int64) *topology.Graph {
+	g := topology.Ring(nodes)
+	ids := nodes.All()
 	r := rand.New(rand.NewPCG(uint64(seed), 0x5ca1e))
 	n := len(ids)
 	for _, a := range ids {
@@ -102,12 +103,13 @@ func randomGraph(ids []core.NodeID, seed int64) *topology.Graph {
 	return g
 }
 
-// Config is the simulation of the scenario on ids and topo; done says,
+// Config is the simulation of the scenario on nodes and topo; done says,
 // after the run, whether it reached its goal (every node delivered, or
 // committed every value).
-func (s Scenario) Config(ids []core.NodeID, topo core.TopologyReader) (cfg core.SimConfig, done func(*core.Simulator) bool) {
+func (s Scenario) Config(nodes core.Nodes, topo core.TopologyReader) (cfg core.SimConfig, done func(*core.Simulator) bool) {
+	ids := nodes.All()
 	cfg = core.SimConfig{
-		Nodes:        ids,
+		Nodes:        nodes,
 		Topology:     topo,
 		Delay:        &core.SeededDelay{Min: 1, Max: 5},
 		Seed:         s.Seed,

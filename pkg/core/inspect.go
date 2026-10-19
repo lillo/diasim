@@ -11,12 +11,12 @@ type NodeView struct{ n *Node }
 
 // Inspect returns a read-only view of node id (empty if there is no such
 // node).
-func (s *Simulator) Inspect(id NodeID) NodeView { return NodeView{s.nodes[id]} }
+func (s *Simulator) Inspect(id NodeID) NodeView { return NodeView{s.node(id)} }
 
-// ID returns the node's identifier ("" if there is no such node).
+// ID returns the node's identifier (NoNode if there is no such node).
 func (v NodeView) ID() NodeID {
 	if v.n == nil {
-		return ""
+		return NoNode
 	}
 	return v.n.id
 }
@@ -40,26 +40,26 @@ func (v NodeView) lookupStable(key string) (any, bool) {
 
 // IsCrashed reports whether node id is crashed now.
 func (s *Simulator) IsCrashed(id NodeID) bool {
-	n := s.nodes[id]
+	n := s.node(id)
 	return n != nil && n.crashed
 }
 
 // IsByzantine reports whether node id is Byzantine.
 func (s *Simulator) IsByzantine(id NodeID) bool {
-	n := s.nodes[id]
+	n := s.node(id)
 	return n != nil && n.byzantine
 }
 
 // IsCorrect reports whether node id exists, is not crashed now and is not
 // Byzantine: the nodes whose outputs the specifications constrain.
 func (s *Simulator) IsCorrect(id NodeID) bool {
-	n := s.nodes[id]
+	n := s.node(id)
 	return n != nil && !n.crashed && !n.byzantine
 }
 
 // RestartCount returns how many times node id has recovered from a crash.
 func (s *Simulator) RestartCount(id NodeID) uint64 {
-	if n := s.nodes[id]; n != nil {
+	if n := s.node(id); n != nil {
 		return n.restartCount
 	}
 	return 0

@@ -56,7 +56,7 @@ func (a *Flood) OnStart(n *core.Node) {
 		a.deliver(n, a.Value)
 	}
 	if received.Get(n) {
-		a.forward(n, "")
+		a.forward(n, core.NoNode)
 	}
 }
 
@@ -86,7 +86,7 @@ func (a *Flood) OnTick(n *core.Node) {
 	}
 	// In neighbour order, not by ranging over the map: Go visits a map in a
 	// random order, and the run would not be reproducible (lesson 3).
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if pending.Get(n)[nb] {
 			n.Send(nb, Msg{Value: value.Get(n)})
 		}
@@ -103,7 +103,7 @@ func (a *Flood) deliver(n *core.Node, v any) {
 // forward sends the value to every neighbour but except, and waits for
 // their acknowledgements.
 func (a *Flood) forward(n *core.Node, except core.NodeID) {
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if nb != except {
 			n.Send(nb, Msg{Value: value.Get(n)})
 			pending.Get(n)[nb] = true
@@ -115,11 +115,11 @@ func (a *Flood) forward(n *core.Node, except core.NodeID) {
 }
 
 // config is the simulation of the previous lessons, on any topology.
-func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
+func config(nodes core.Nodes, topo core.TopologyReader, seed int64) core.SimConfig {
 	return core.SimConfig{
-		Nodes:     ids,
+		Nodes:     nodes,
 		Topology:  topo,
-		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
 		LogOutput: os.Stdout,
@@ -127,12 +127,12 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 	}
 }
 
-// missing returns the nodes that did not deliver.
-func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
-	var out []core.NodeID
-	for _, id := range ids {
+// missing returns the names of the nodes that did not deliver.
+func missing(sim *core.Simulator) []string {
+	var out []string
+	for _, id := range sim.Nodes().All() {
 		if len(outputs.Deliver.Values(sim, id)) == 0 {
-			out = append(out, id)
+			out = append(out, sim.Name(id))
 		}
 	}
 	return out
@@ -140,42 +140,42 @@ func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
 
 func main() {
 	// The initiator crashes at t=1 and recovers at t=3.
-	ids := core.IDs("N", 6)
-	cfg := config(ids, topology.Line(ids), 1)
+	nodes := core.Numbered("N", 6)
+	cfg := config(nodes, topology.Line(nodes), 1)
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1} // every message takes 1
-	cfg.Failures = core.Schedule{{Node: "N0", At: 1, Until: 3}}
+	cfg.Failures = core.Schedule{{Node: nodes.ID("N0"), At: 1, Until: 3}}
 	sim := core.New(cfg)
 	sim.Run()
-	fmt.Println("missing:", missing(sim, ids))
+	fmt.Println("missing:", missing(sim))
 	fmt.Println("violations:", sim.Violations())
 
 	// N3 is down when the value arrives, and N2 crashes before
 	// retransmitting it: the counterexample of lesson 5. Its trace is
 	// printed too.
 	fmt.Println()
-	cfg = config(ids, topology.Line(ids), 1)
+	cfg = config(nodes, topology.Line(nodes), 1)
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
 	cfg.Failures = core.Schedule{
-		{Node: "N3", At: 2, Until: 20},
-		{Node: "N2", At: 5, Until: 6},
+		{Node: nodes.ID("N3"), At: 2, Until: 20},
+		{Node: nodes.ID("N2"), At: 5, Until: 6},
 	}
 	sim = core.New(cfg)
 	sim.Run()
-	fmt.Println("missing:", missing(sim, ids))
+	fmt.Println("missing:", missing(sim))
 	fmt.Println("violations:", sim.Violations())
 
 	// Crashes at random and losses, on 100 seeds.
 	fmt.Println()
-	ids = core.IDs("N", 12)
+	nodes = core.Numbered("N", 12)
 	for _, net := range []struct {
 		name  string
-		build func([]core.NodeID) *topology.Graph
+		build func(core.Nodes) *topology.Graph
 	}{{"line", topology.Line}, {"ring", topology.Ring}, {"mesh", topology.FullMesh}} {
 		failed := 0
 		for seed := int64(1); seed <= 100; seed++ {
-			sim := core.New(withFailures(config(ids, net.build(ids), seed)))
+			sim := core.New(withFailures(config(nodes, net.build(nodes), seed)))
 			sim.Run()
-			if len(missing(sim, ids)) > 0 || len(sim.Violations()) > 0 {
+			if len(missing(sim)) > 0 || len(sim.Violations()) > 0 {
 				failed++
 			}
 		}
@@ -196,15 +196,4 @@ func withFailures(cfg core.SimConfig) core.SimConfig {
 	}
 	cfg.Loss = network.Bernoulli{P: 0.1}
 	return cfg
-}
-
-// sends counts the messages sent in a run.
-func sends(sim *core.Simulator) int {
-	sent := 0
-	for _, r := range sim.Logger().Records() {
-		if r.Kind == core.KindMsgSend {
-			sent++
-		}
-	}
-	return sent
 }

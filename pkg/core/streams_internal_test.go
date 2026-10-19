@@ -16,10 +16,10 @@ func TestStreamSeedsDistinct(t *testing.T) {
 			rs := newStreams(seed, rep)
 			for _, comp := range []string{streamDelays, streamFailures, streamAdversary, streamAlgorithm} {
 				for i := 0; i < 20; i++ {
-					node := NodeID(string(rune('A' + i)))
+					node := string(rune('A' + i))
 					a, b := rs.key(comp, node)
 					k := [2]uint64{a, b}
-					what := comp + "/" + string(node)
+					what := comp + "/" + node
 					if prev, dup := seen[k]; dup {
 						t.Fatalf("stream %s of seed %d replication %d collides with %s", what, seed, rep, prev)
 					}

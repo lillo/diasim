@@ -67,9 +67,10 @@ const (
 // Broadcast is a run of the broadcast campaign on n nodes, f of them
 // faulty (without seed). Bracha is configured for F = (n-1)/3.
 func Broadcast(n int, algo, failure string, f int) core.SimConfig {
-	ids := core.IDs("N", n)
+	nodes := core.Numbered("N", n)
+	ids := nodes.All()
 	cfg := core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, LogOutput: io.Discard,
 		MaxTime: BroadcastHorizon,
 	}
@@ -102,7 +103,7 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 				forged = bracha.Msg{Kind: "ECHO", Value: "FORGED"}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
-				Adversary: adversary.ForgeAndFlood{ForgedValue: forged}}
+				Adversary: &adversary.ForgeAndFlood{ForgedValue: forged}}
 		}
 	case "byz_broadcaster": // the broadcaster equivocates, f-1 followers amplify
 		if f >= 1 {
@@ -149,12 +150,17 @@ const (
 	raftHeartbeatInterval int64 = 20
 )
 
+// fakeLeader is the leader of the forged heartbeats: an ID that names no
+// node of any run.
+const fakeLeader core.NodeID = 1 << 30
+
 // Election is a run of the election campaign on n nodes, f of them faulty
 // (without seed).
 func Election(n int, algo, failure string, f int) core.SimConfig {
-	ids := core.IDs("N", n)
+	nodes := core.Numbered("N", n)
+	ids := nodes.All()
 	cfg := core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, LogOutput: io.Discard,
 		MaxTime: ElectionHorizon,
 	}
@@ -184,10 +190,10 @@ func Election(n int, algo, failure string, f int) core.SimConfig {
 			case "bully":
 				forged = bully.Coordinator{}
 			case "raft", "raft_pvcq":
-				forged = raft.AppendEntries{Term: 999, Leader: "FAKE"}
+				forged = raft.AppendEntries{Term: 999, Leader: fakeLeader}
 			}
 			cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: faulty,
-				Adversary: adversary.ForgeAndFlood{ForgedValue: forged}}
+				Adversary: &adversary.ForgeAndFlood{ForgedValue: forged}}
 		}
 	case "byz_leader": // the highest-priority node N(n-1) and f-1 followers are Byzantine
 		if f >= 1 {

@@ -19,10 +19,11 @@ import (
 // simulation is the simulation a student would have written first: flooding
 // on n nodes, the last f crash at t=1.
 func simulation(n, f int) core.SimConfig {
-	ids := core.IDs("N", n)
+	nodes := core.Numbered("N", n)
+	ids := nodes.All()
 	return core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "v"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 6},
 		Failures:  faults.Crash(ids[n-f:], 1),
 		MaxTime:   500,
@@ -157,9 +158,10 @@ func TestStringParameters(t *testing.T) {
 		Name: "switch", Seed: 5,
 		Parameters: []experiment.Parameter{experiment.Strings("failure", "none", "crash"), experiment.Ints("n", 6), experiment.Ints("f", 2)},
 		Build: func(s experiment.Scenario) core.SimConfig {
-			ids := core.IDs("N", s.Int("n"))
-			cfg := core.SimConfig{Nodes: ids, Topology: topology.Ring(ids),
-				Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"},
+			nodes := core.Numbered("N", s.Int("n"))
+			ids := nodes.All()
+			cfg := core.SimConfig{Nodes: nodes, Topology: topology.Ring(nodes),
+				Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "v"},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1}, MaxTime: 500}
 			switch s.String("failure") {
 			case "none":

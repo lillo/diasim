@@ -33,13 +33,13 @@ func BenchmarkScenario(b *testing.B) {
 	for _, s := range benchmarks {
 		s.Seed = 1
 		b.Run(s.String(), func(b *testing.B) {
-			ids := core.IDs("N", s.N)
-			topo := s.Graph(ids)
+			nodes := core.Numbered("N", s.N)
+			topo := s.Graph(nodes)
 			b.ReportAllocs()
 			b.ResetTimer()
 			events := 0
 			for range b.N {
-				cfg, done := s.Config(ids, topo)
+				cfg, done := s.Config(nodes, topo)
 				sim := core.New(cfg)
 				events = sim.Run()
 				if !done(sim) {
@@ -61,8 +61,8 @@ func TestScenarios(t *testing.T) {
 			if s.Validate() != nil {
 				continue
 			}
-			ids := core.IDs("N", s.N)
-			cfg, done := s.Config(ids, s.Graph(ids))
+			nodes := core.Numbered("N", s.N)
+			cfg, done := s.Config(nodes, s.Graph(nodes))
 			sim := core.New(cfg)
 			if sim.Run() == 0 || !done(sim) {
 				t.Errorf("%v did not reach its goal", s)

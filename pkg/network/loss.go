@@ -13,8 +13,6 @@
 package network
 
 import (
-	"math/rand"
-
 	"github.com/lillo/diasim/pkg/core"
 )
 
@@ -24,6 +22,6 @@ type Bernoulli struct {
 }
 
 // Lost implements core.LossModel.
-func (b Bernoulli) Lost(rng *rand.Rand, _, _ core.NodeID, _ any) bool {
+func (b Bernoulli) Lost(rng *core.Rand, _, _ core.NodeID, _ any) bool {
 	return b.P > 0 && rng.Float64() < b.P
 }

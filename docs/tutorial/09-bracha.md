@@ -169,7 +169,8 @@ type Bracha struct {
 ```
 
 The number of nodes n is not in the configuration: on a full mesh, a node's
-neighbours are all the other nodes, so n is `len(n.Neighbors()) + 1`.
+neighbours are all the other nodes, so n is `n.Degree() + 1` (`n.Degree()`
+is the number of a node's neighbours).
 
 ### Handlers
 
@@ -181,7 +182,7 @@ nothing. Three helpers keep the handlers short: `echo` sends an ECHO,
 
 ```go
 func (a *Bracha) OnStart(n *core.Node) {
-	if size := len(n.Neighbors()) + 1; size <= 3*a.F {
+	if size := n.Degree() + 1; size <= 3*a.F {
 		panic(fmt.Sprintf("bracha: %d nodes cannot tolerate F = %d: n > 3F is required", size, a.F))
 	}
 	if n.ID() == a.Initiator && !echoed.Get(n) {
@@ -246,7 +247,7 @@ func (a *Bracha) OnMessage(n *core.Node, m core.Message) {
 
 ```go
 func (a *Bracha) check(n *core.Node, v string) {
-	size := len(n.Neighbors()) + 1
+	size := n.Degree() + 1
 	if !readySent.Get(n) && (2*len(echoes.Get(n)[v]) > size+a.F || len(readies.Get(n)[v]) >= a.F+1) {
 		readySent.Set(n, true)
 		n.Broadcast(Ready{Value: v})

@@ -36,7 +36,7 @@ func (idleAlgo) OnTick(*core.Node)                  {}
 func logSignature(entries []core.LogEntry) []string {
 	sig := make([]string, len(entries))
 	for i, e := range entries {
-		sig[i] = fmt.Sprintf("%d|%s|%s|%s", e.Time, e.Kind, e.NodeID, e.Details)
+		sig[i] = fmt.Sprintf("%d|%s|%s|%s", e.Time, e.Kind, e.Node, e.Details)
 	}
 	return sig
 }
@@ -50,16 +50,16 @@ func TestScheduledEventsDeterministicOrder(t *testing.T) {
 	for i := range names {
 		names[i] = fmt.Sprintf("N%02d", i)
 	}
-	ids := nodeIDs(names...)
+	nodes := core.NewNodes(names...)
 	outages := core.Schedule{}
-	for _, id := range ids {
+	for _, id := range nodes.All() {
 		outages = append(outages, core.Outage{Node: id, At: 5, Until: 10})
 	}
 
 	run := func() []string {
 		sim := core.New(core.SimConfig{
-			Nodes:     ids,
-			Topology:  topology.FullMesh(ids),
+			Nodes:     nodes,
+			Topology:  topology.FullMesh(nodes),
 			Algorithm: idleAlgo{},
 			Seed:      1,
 			LogOutput: io.Discard,
@@ -84,7 +84,7 @@ func TestGraphNodesDeterministic(t *testing.T) {
 	for i := range names {
 		names[i] = fmt.Sprintf("N%02d", i)
 	}
-	g := topology.FullMesh(nodeIDs(names...))
+	g := topology.FullMesh(core.NewNodes(names...))
 	first := g.Nodes()
 	for i := 0; i < 30; i++ {
 		if got := g.Nodes(); !reflect.DeepEqual(first, got) {
@@ -93,39 +93,39 @@ func TestGraphNodesDeterministic(t *testing.T) {
 	}
 }
 
-// handlerRecorder records every handler invocation, keyed by node.
+// handlerRecorder records every handler invocation, keyed by node name.
 type handlerRecorder struct {
 	mu    sync.Mutex
-	calls map[core.NodeID][]string
+	calls map[string][]string
 }
 
 func newHandlerRecorder() *handlerRecorder {
-	return &handlerRecorder{calls: map[core.NodeID][]string{}}
+	return &handlerRecorder{calls: map[string][]string{}}
 }
 
-func (r *handlerRecorder) add(id core.NodeID, what string) {
+func (r *handlerRecorder) add(n *core.Node, what string) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.calls[id] = append(r.calls[id], what)
+	r.calls[n.Name()] = append(r.calls[n.Name()], what)
 }
 
-func (r *handlerRecorder) get(id core.NodeID) []string {
+func (r *handlerRecorder) get(name string) []string {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return append([]string(nil), r.calls[id]...)
+	return append([]string(nil), r.calls[name]...)
 }
 
 // lateSender: the sender sends one message to every neighbor at start and
 // keeps a timer running; every node records the handlers it executes.
 type lateSender struct {
-	sender core.NodeID
+	sender string // name
 	rec    *handlerRecorder
 }
 
 func (a *lateSender) OnStart(n *core.Node) {
-	a.rec.add(n.ID(), "start")
-	if n.ID() == a.sender {
-		for _, nb := range n.Neighbors() {
+	a.rec.add(n, "start")
+	if n.Name() == a.sender {
+		for nb := range n.Neighbors() {
 			n.Send(nb, "ping")
 		}
 	}
@@ -133,35 +133,35 @@ func (a *lateSender) OnStart(n *core.Node) {
 }
 
 func (a *lateSender) OnMessage(n *core.Node, msg core.Message) {
-	a.rec.add(n.ID(), "message")
+	a.rec.add(n, "message")
 	received.Set(n, true)
 }
 
 func (a *lateSender) OnTick(n *core.Node) {
-	a.rec.add(n.ID(), "tick")
+	a.rec.add(n, "tick")
 }
 
 // TestCrashedNodeRunsNoHandlers: B crashes before the message from A arrives
 // and before its own timer fires; no handler of B may run after the crash,
 // and B's state must not record the message.
 func TestCrashedNodeRunsNoHandlers(t *testing.T) {
-	ids := nodeIDs("A", "B")
+	nodes := core.NewNodes("A", "B")
 	rec := newHandlerRecorder()
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.FullMesh(ids),
+		Nodes:     nodes,
+		Topology:  topology.FullMesh(nodes),
 		Algorithm: &lateSender{sender: "A", rec: rec},
 		Delay:     &core.FixedDelay{Min: 5, Max: 5},
 		Seed:      1,
 		LogOutput: io.Discard,
-		Failures:  core.Schedule{{Node: "B", At: 2}},
+		Failures:  core.Schedule{{Node: nodes.ID("B"), At: 2}},
 	})
 	sim.Run()
 
 	if got := rec.get("B"); !reflect.DeepEqual(got, []string{"start"}) {
 		t.Errorf("handlers run on B = %v, want only [start] (B crashed at t=2)", got)
 	}
-	if received.Get(sim.Inspect("B")) {
+	if received.Get(sim.Inspect(nodes.ID("B"))) {
 		t.Errorf("crashed node B recorded a message delivered after its crash")
 	}
 }
@@ -185,7 +185,7 @@ func (a *limitedTicker) OnMessage(*core.Node, core.Message) {}
 func (a *limitedTicker) OnTick(n *core.Node) {
 	count := ticks.Get(n) + 1
 	ticks.Set(n, count)
-	a.rec.add(n.ID(), "tick")
+	a.rec.add(n, "tick")
 	if count < a.limit {
 		n.SetTimer(a.period)
 	}
@@ -196,21 +196,21 @@ func (a *limitedTicker) OnTick(n *core.Node) {
 // chain. Recovery is a clean restart: the tick set before the crash, due at
 // t=10 must not fire, so X ticks exactly `limit` times (at 15, 25, 35).
 func TestStaleTimersDiscardedAfterRecovery(t *testing.T) {
-	ids := nodeIDs("X", "Y")
+	nodes := core.NewNodes("X", "Y")
 	rec := newHandlerRecorder()
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.FullMesh(ids),
+		Nodes:     nodes,
+		Topology:  topology.FullMesh(nodes),
 		Algorithm: &limitedTicker{period: 10, limit: 3, rec: rec},
 		Seed:      1,
 		LogOutput: io.Discard,
-		Failures:  core.Schedule{{Node: "X", At: 3, Until: 5}},
+		Failures:  core.Schedule{{Node: nodes.ID("X"), At: 3, Until: 5}},
 	})
 	sim.Run()
 
 	var fires []int64
 	for _, e := range sim.Logger().Entries() {
-		if e.Kind == "TIMER_FIRE" && e.NodeID == "X" {
+		if e.Kind == "TIMER_FIRE" && e.Node == "X" {
 			fires = append(fires, e.Time)
 		}
 	}
@@ -222,13 +222,13 @@ func TestStaleTimersDiscardedAfterRecovery(t *testing.T) {
 	}
 }
 
-// arrivalOrder: every node except the sink sends its ID to the sink at start;
-// the sink records the order in which the messages are delivered.
+// arrivalOrder: every node except the sink sends its name to the sink at
+// start; the sink records the order in which the messages are delivered.
 type arrivalOrder struct{ sink core.NodeID }
 
 func (a *arrivalOrder) OnStart(n *core.Node) {
 	if n.ID() != a.sink {
-		n.Send(a.sink, string(n.ID()))
+		n.Send(a.sink, n.Name())
 	}
 }
 
@@ -246,23 +246,24 @@ func TestSimultaneousDeliveryOrderDeterministic(t *testing.T) {
 	for i := 0; i < 15; i++ {
 		names = append(names, fmt.Sprintf("S%02d", i))
 	}
-	ids := nodeIDs(names...)
+	nodes := core.NewNodes(names...)
+	sink := nodes.ID("SINK")
 
 	run := func() []string {
 		sim := core.New(core.SimConfig{
-			Nodes:     ids,
-			Topology:  topology.FullMesh(ids),
-			Algorithm: &arrivalOrder{sink: "SINK"},
+			Nodes:     nodes,
+			Topology:  topology.FullMesh(nodes),
+			Algorithm: &arrivalOrder{sink: sink},
 			Delay:     &core.FixedDelay{Min: 1, Max: 1},
 			Seed:      1,
 			LogOutput: io.Discard,
 		})
 		sim.Run()
-		return order.Get(sim.Inspect("SINK"))
+		return order.Get(sim.Inspect(sink))
 	}
 	first := run()
-	if len(first) != len(ids)-1 {
-		t.Fatalf("sink received %d messages, want %d", len(first), len(ids)-1)
+	if len(first) != nodes.Len()-1 {
+		t.Fatalf("sink received %d messages, want %d", len(first), nodes.Len()-1)
 	}
 	for i := 0; i < 30; i++ {
 		if got := run(); !reflect.DeepEqual(first, got) {
@@ -276,14 +277,14 @@ func TestSimultaneousDeliveryOrderDeterministic(t *testing.T) {
 type chatter struct{ hops int }
 
 func (a *chatter) OnStart(n *core.Node) {
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		n.Send(nb, a.hops)
 	}
 }
 
 func (a *chatter) OnMessage(n *core.Node, msg core.Message) {
 	if h := msg.Payload.(int); h > 0 {
-		for _, nb := range n.Neighbors() {
+		for nb := range n.Neighbors() {
 			n.Send(nb, h-1)
 		}
 	}
@@ -294,21 +295,21 @@ func (a *chatter) OnTick(*core.Node) {}
 // TestByzantineAdversaryActive: the initiator of a flood is Byzantine and
 // silent, so nobody else may receive the value.
 func TestByzantineAdversaryActive(t *testing.T) {
-	ids := nodeIDs("A", "B", "C", "D")
+	nodes := core.NewNodes("A", "B", "C", "D")
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.FullMesh(ids),
-		Algorithm: &arrivalOrder{sink: "D"},
+		Nodes:     nodes,
+		Topology:  topology.FullMesh(nodes),
+		Algorithm: &arrivalOrder{sink: nodes.ID("D")},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      1,
 		LogOutput: io.Discard,
 		Byzantine: &core.ByzantineConfig{
 			Adversary:           adversary.Intercept(adversary.Silent{}),
-			FixedByzantineNodes: []core.NodeID{"A"},
+			FixedByzantineNodes: nodes.IDs("A"),
 		},
 	})
 	sim.Run()
-	got := order.Get(sim.Inspect("D"))
+	got := order.Get(sim.Inspect(nodes.ID("D")))
 	for _, from := range got {
 		if from == "A" {
 			t.Fatalf("D received a message from the silent Byzantine node A: %v", got)
@@ -322,17 +323,17 @@ func TestByzantineAdversaryActive(t *testing.T) {
 // aliasingAlgo shares one slice between its state and the messages it sends,
 // then breaks the immutability rule in the way selected by `mode`.
 type aliasingAlgo struct {
-	sender  core.NodeID
+	sender  string // name
 	mutator string // "sender": the sender modifies the slice after sending; "receiver": a receiver modifies it
 }
 
 func (a *aliasingAlgo) OnStart(n *core.Node) {
-	if n.ID() != a.sender {
+	if n.Name() != a.sender {
 		return
 	}
 	s := []int{1, 2, 3}
 	shared.Set(n, s)
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		n.Send(nb, s)
 	}
 	n.SetTimer(1)
@@ -364,7 +365,7 @@ func payloadViolations(sim *core.Simulator) []string {
 	var out []string
 	for _, e := range sim.Logger().Entries() {
 		if e.Kind == "PAYLOAD_MUTATED" {
-			out = append(out, string(e.NodeID)+": "+e.Details)
+			out = append(out, e.Node+": "+e.Details)
 		}
 	}
 	return out
@@ -374,11 +375,12 @@ func payloadViolations(sim *core.Simulator) []string {
 // changed after the send or by a receiver is reported; with the check off,
 // nothing is reported; a well-behaved algorithm produces no reports.
 func TestPayloadIsolationCheck(t *testing.T) {
-	ids := nodeIDs("A", "B", "C")
+	nodes := core.NewNodes("A", "B", "C")
+	a, b, c := nodes.ID("A"), nodes.ID("B"), nodes.ID("C")
 	cfg := func(algo core.Algorithm, check bool) core.SimConfig {
 		return core.SimConfig{
-			Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algo,
-			Delay: linkDelays{{"A", "B"}: 3, {"A", "C"}: 5},
+			Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: algo,
+			Delay: linkDelays{{a, b}: 3, {a, c}: 5},
 			Seed:  1, LogOutput: io.Discard, CheckPayloadIsolation: check,
 		}
 	}
@@ -417,10 +419,10 @@ func TestPayloadIsolationCheck(t *testing.T) {
 // TestMaxTimeHorizon: a node that ticks forever stops at the horizon,
 // after processing exactly the events up to MaxTime.
 func TestMaxTimeHorizon(t *testing.T) {
-	ids := nodeIDs("A", "B")
+	nodes := core.NewNodes("A", "B")
 	rec := newHandlerRecorder()
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
 		Algorithm: &foreverTicker{rec: rec, period: 7},
 		LogOutput: io.Discard, MaxTime: 50,
 	})
@@ -454,7 +456,7 @@ func (a *foreverTicker) OnStart(n *core.Node) {
 	}
 	a.now[n.ID()] = 0
 	a.mu.Unlock()
-	a.rec.add(n.ID(), "start")
+	a.rec.add(n, "start")
 	n.SetTimer(a.period)
 }
 
@@ -465,7 +467,7 @@ func (a *foreverTicker) OnTick(n *core.Node) {
 	a.now[n.ID()] += a.period
 	at := a.now[n.ID()]
 	a.mu.Unlock()
-	a.rec.add(n.ID(), fmt.Sprintf("tick@%d", at))
+	a.rec.add(n, fmt.Sprintf("tick@%d", at))
 	n.SetTimer(a.period)
 }
 
@@ -482,7 +484,7 @@ func (a *lateSenders) OnStart(n *core.Node) {
 	case a.late[n.ID()]:
 		n.SetTimer(1)
 	default:
-		n.Send(a.sink, string(n.ID()))
+		n.Send(a.sink, n.Name())
 	}
 }
 
@@ -490,39 +492,42 @@ func (a *lateSenders) OnMessage(n *core.Node, msg core.Message) {
 	(&arrivalOrder{}).OnMessage(n, msg)
 }
 
-func (a *lateSenders) OnTick(n *core.Node) { n.Send(a.sink, string(n.ID())) }
+func (a *lateSenders) OnTick(n *core.Node) { n.Send(a.sink, n.Name()) }
 
 // TestCanonicalOrder fixes the order of simultaneous events: messages
-// created earlier first, then by sender ID; a crash
-// scheduled by the simulator comes before the node events of its instant.
+// created earlier first, then by sender in the order the nodes are declared
+// (SimConfig.Nodes), not by name; a crash scheduled by the simulator comes
+// before the node events of its instant.
 func TestCanonicalOrder(t *testing.T) {
 	// All four messages reach SINK at time 6. A and C send at time 1,
-	// B and D at time 0.
-	ids := nodeIDs("SINK", "D", "C", "B", "A")
+	// B and D at time 0. The nodes are declared in reverse alphabetical
+	// order, so that declaration order and name order differ.
+	nodes := core.NewNodes("SINK", "D", "C", "B", "A")
+	sink, a, b, c, d := nodes.ID("SINK"), nodes.ID("A"), nodes.ID("B"), nodes.ID("C"), nodes.ID("D")
 	delays := linkDelays{
-		{"A", "SINK"}: 5, {"C", "SINK"}: 5,
-		{"B", "SINK"}: 6, {"D", "SINK"}: 6,
+		{a, sink}: 5, {c, sink}: 5,
+		{b, sink}: 6, {d, sink}: 6,
 	}
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &lateSenders{sink: "SINK", late: map[core.NodeID]bool{"A": true, "C": true}},
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &lateSenders{sink: sink, late: map[core.NodeID]bool{a: true, c: true}},
 		Delay:     delays, LogOutput: io.Discard,
 	})
 	sim.Run()
-	v := order.Get(sim.Inspect("SINK"))
-	if want := []string{"B", "D", "A", "C"}; !reflect.DeepEqual(v, want) {
+	v := order.Get(sim.Inspect(sink))
+	if want := []string{"D", "B", "C", "A"}; !reflect.DeepEqual(v, want) {
 		t.Errorf("arrival order = %v, want %v", v, want)
 	}
 	t.Run("crash_first", func(t *testing.T) {
-		ids := nodeIDs("A", "B")
+		nodes := core.NewNodes("A", "B")
 		rec := newHandlerRecorder()
 		sim := core.New(core.SimConfig{
-			Nodes: ids, Topology: topology.FullMesh(ids),
+			Nodes: nodes, Topology: topology.FullMesh(nodes),
 			// A's message and B's own timer both arrive at time 3.
 			Algorithm: &lateSender{sender: "A", rec: rec},
 			Delay:     &core.FixedDelay{Min: 3, Max: 3},
 			LogOutput: io.Discard,
-			Failures:  core.Schedule{{Node: "B", At: 3}},
+			Failures:  core.Schedule{{Node: nodes.ID("B"), At: 3}},
 		})
 		sim.Run()
 		if got := rec.get("B"); len(got) != 1 || got[0] != "start" {

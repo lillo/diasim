@@ -33,19 +33,26 @@
 //
 //	func (a *Flood) OnTick(*core.Node) {}
 //
-//	ids := core.IDs("N", 5)
+//	nodes := core.Numbered("N", 5) // N0 ... N4
 //	sim := core.New(core.SimConfig{
-//		Nodes: ids, Topology: topology.Ring(ids),
-//		Algorithm: &Flood{Initiator: "N0"},
+//		Nodes: nodes, Topology: topology.Ring(nodes),
+//		Algorithm: &Flood{Initiator: nodes.ID("N0")},
 //		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 //		Seed:      42,
 //	})
 //	sim.Run()
-//	fmt.Println(outputs.Deliver.Last(sim)) // what every node delivered
+//	fmt.Println(core.ByName(sim, outputs.Deliver.Last(sim))) // what every node delivered
 //
 // [SimConfig] describes the run: nodes and topology, the algorithm, the
 // delay model, failures, Byzantine nodes and adversary, the horizon, where
-// the trace goes. The examples in github.com/lillo/diasim/examples are
+// the trace goes.
+//
+// Nodes have names, which the user chooses and the trace prints, and IDs
+// ([NodeID]), which the simulator and the algorithms use: [Nodes] is the
+// table between the two ([NewNodes], [Numbered]). The zero value of a
+// NodeID, [NoNode], means "no node". Values that hold IDs print them by name
+// in the trace ([Nodes.Sprint]; a message can choose its own form with
+// [Describer]). The examples in github.com/lillo/diasim/examples are
 // complete algorithms with their tests.
 //
 // # Writing an algorithm

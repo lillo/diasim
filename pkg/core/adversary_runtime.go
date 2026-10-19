@@ -2,8 +2,8 @@ package core
 
 import (
 	"fmt"
+	"iter"
 	"math"
-	"math/rand"
 	"sort"
 )
 
@@ -15,7 +15,7 @@ type advRuntime struct {
 	adv    Adversary
 	threat ThreatModel
 	budget Budget
-	rng    *rand.Rand
+	rng    *Rand
 
 	corruptions, crashes int
 	pending              map[NodeID]bool // corruptions decided, not yet effective
@@ -52,13 +52,18 @@ func newAdvRuntime(s *Simulator, adv Adversary) *advRuntime {
 
 // ── View ─────────────────────────────────────────────────────────────────────
 
-func (rt *advRuntime) Now() int64       { return rt.s.time }
-func (rt *advRuntime) Rand() *rand.Rand { return rt.rng }
-func (rt *advRuntime) Budget() Budget   { return rt.budget }
+func (rt *advRuntime) Now() int64     { return rt.s.time }
+func (rt *advRuntime) Rand() *Rand    { return rt.rng }
+func (rt *advRuntime) Budget() Budget { return rt.budget }
 
-func (rt *advRuntime) Nodes() []NodeID { return append([]NodeID(nil), rt.s.cfg.Nodes...) }
+func (rt *advRuntime) Nodes() []NodeID { return rt.s.cfg.Nodes.All() }
+func (rt *advRuntime) Names() Nodes    { return rt.s.cfg.Nodes }
 
-func (rt *advRuntime) Neighbors(id NodeID) []NodeID { return rt.s.cfg.Topology.Neighbors(id) }
+// name and msg print a node and a message by name, for the trace.
+func (rt *advRuntime) name(id NodeID) string { return rt.s.cfg.Nodes.Name(id) }
+func (rt *advRuntime) msg(id MsgID) string   { return rt.s.cfg.Nodes.Msg(id) }
+
+func (rt *advRuntime) Neighbors(id NodeID) iter.Seq[NodeID] { return rt.s.cfg.Topology.Neighbors(id) }
 
 func (rt *advRuntime) IsCorrupted(id NodeID) bool { return rt.s.IsByzantine(id) }
 
@@ -66,7 +71,7 @@ func (rt *advRuntime) IsCrashed(id NodeID) bool { return rt.s.IsCrashed(id) }
 
 func (rt *advRuntime) Correct() []NodeID {
 	var out []NodeID
-	for _, id := range rt.s.cfg.Nodes {
+	for _, id := range rt.s.cfg.Nodes.All() {
 		if rt.s.IsCorrect(id) {
 			out = append(out, id)
 		}
@@ -76,7 +81,7 @@ func (rt *advRuntime) Correct() []NodeID {
 
 func (rt *advRuntime) Puppets() []NodeID {
 	var out []NodeID
-	for _, id := range rt.s.cfg.Nodes {
+	for _, id := range rt.s.cfg.Nodes.All() {
 		if rt.s.IsByzantine(id) {
 			out = append(out, id)
 		}
@@ -121,32 +126,32 @@ func (rt *advRuntime) learn(p any) {
 	}
 	rt.known[k] = true
 	rt.knowledge = append(rt.knowledge, p)
-	rt.s.log.advEvent(KindAdvLearn, rt.s.time, "", "", "", fmt.Sprintf("%v", p))
+	rt.s.log.advEvent(KindAdvLearn, rt.s.time, NoNode, NoNode, NoNode, rt.s.cfg.Nodes.Sprint(p))
 }
 
 // ── Control ──────────────────────────────────────────────────────────────────
 
 func (rt *advRuntime) refuse(format string, args ...any) error {
 	why := fmt.Sprintf(format, args...)
-	rt.s.log.advEvent(KindAdvRefused, rt.s.time, "", "", "", why)
+	rt.s.log.advEvent(KindAdvRefused, rt.s.time, NoNode, NoNode, NoNode, why)
 	return fmt.Errorf("adversary: %s", why)
 }
 
-func (rt *advRuntime) node(id NodeID) *Node { return rt.s.nodes[id] }
+func (rt *advRuntime) node(id NodeID) *Node { return rt.s.node(id) }
 
 func (rt *advRuntime) Corrupt(id NodeID) error {
 	n := rt.node(id)
 	switch {
 	case n == nil:
-		return rt.refuse("corrupt %s: no such node", id)
+		return rt.refuse("corrupt %s: no such node", rt.name(id))
 	case n.byzantine || rt.pending[id]:
-		return rt.refuse("corrupt %s: already corrupted", id)
+		return rt.refuse("corrupt %s: already corrupted", rt.name(id))
 	case n.crashed:
-		return rt.refuse("corrupt %s: node crashed", id)
+		return rt.refuse("corrupt %s: node crashed", rt.name(id))
 	case rt.corruptions >= rt.budget.Corruptions:
-		return rt.refuse("corrupt %s: budget of %d corruptions exhausted", id, rt.budget.Corruptions)
+		return rt.refuse("corrupt %s: budget of %d corruptions exhausted", rt.name(id), rt.budget.Corruptions)
 	case rt.budget.Simultaneous > 0 && len(rt.Puppets())+len(rt.pending) >= rt.budget.Simultaneous:
-		return rt.refuse("corrupt %s: at most %d nodes corrupted at once", id, rt.budget.Simultaneous)
+		return rt.refuse("corrupt %s: at most %d nodes corrupted at once", rt.name(id), rt.budget.Simultaneous)
 	}
 	rt.corruptions++
 	if rt.budget.Delay > 0 {
@@ -173,11 +178,11 @@ func (rt *advRuntime) corruptNow(id NodeID) {
 func (rt *advRuntime) Release(id NodeID) error {
 	n := rt.node(id)
 	if n == nil || !n.byzantine {
-		return rt.refuse("release %s: not corrupted", id)
+		return rt.refuse("release %s: not corrupted", rt.name(id))
 	}
 	n.byzantine = false
 	t := rt.s.time
-	rt.s.log.advEvent(KindNodeRelease, t, id, "", "", "")
+	rt.s.log.advEvent(KindNodeRelease, t, id, NoNode, NoNode, "")
 	// A clean restart, as a correct node.
 	h := rt.s.hd.restart(n, t)
 	rt.s.commit.commitNodeEvent(t, n, &event{Time: t, Type: evStart, NodeID: id}, h)
@@ -188,11 +193,11 @@ func (rt *advRuntime) Crash(id NodeID) error {
 	n := rt.node(id)
 	switch {
 	case n == nil:
-		return rt.refuse("crash %s: no such node", id)
+		return rt.refuse("crash %s: no such node", rt.name(id))
 	case n.crashed:
-		return rt.refuse("crash %s: already crashed", id)
+		return rt.refuse("crash %s: already crashed", rt.name(id))
 	case rt.crashes >= rt.budget.Crashes:
-		return rt.refuse("crash %s: budget of %d crashes exhausted", id, rt.budget.Crashes)
+		return rt.refuse("crash %s: budget of %d crashes exhausted", rt.name(id), rt.budget.Crashes)
 	}
 	rt.crashes++
 	n.crashed = true
@@ -202,10 +207,10 @@ func (rt *advRuntime) Crash(id NodeID) error {
 
 func (rt *advRuntime) Slow(id NodeID, factor float64, until int64) error {
 	if rt.node(id) == nil || factor < 1 {
-		return rt.refuse("slow %s: no such node, or factor %.2f < 1", id, factor)
+		return rt.refuse("slow %s: no such node, or factor %.2f < 1", rt.name(id), factor)
 	}
 	rt.slow[id] = slowdown{factor: factor, until: until}
-	rt.s.log.advEvent(KindNodeSlow, rt.s.time, id, "", "", fmt.Sprintf("x%.2f until t=%d", factor, until))
+	rt.s.log.advEvent(KindNodeSlow, rt.s.time, id, NoNode, NoNode, fmt.Sprintf("x%.2f until t=%d", factor, until))
 	return nil
 }
 
@@ -221,16 +226,16 @@ func (rt *advRuntime) Inject(from, to NodeID, payload any, delay int64) error {
 	src, dst := rt.node(from), rt.node(to)
 	switch {
 	case src == nil || dst == nil:
-		return rt.refuse("inject %s→%s: no such node", from, to)
+		return rt.refuse("inject %s→%s: no such node", rt.name(from), rt.name(to))
 	case !rt.s.cfg.Topology.HasEdge(from, to):
-		return rt.refuse("inject %s→%s: not a link", from, to)
+		return rt.refuse("inject %s→%s: not a link", rt.name(from), rt.name(to))
 	case !src.byzantine && !rt.threat.Forge:
-		return rt.refuse("inject %s→%s: %s is not corrupted and the threat model does not allow forging", from, to, from)
+		return rt.refuse("inject %s→%s: %s is not corrupted and the threat model does not allow forging", rt.name(from), rt.name(to), rt.name(from))
 	}
 	if delay < 1 {
 		delay = 1
 	}
-	msg := &Message{From: from, To: to, Payload: payload}
+	msg := &Message{From: from, To: to, Payload: payload, origin: NoNode}
 	if src.byzantine {
 		src.sent++
 		msg.id, msg.origin = MsgID{From: from, Seq: src.sent}, from
@@ -246,11 +251,11 @@ func (rt *advRuntime) Redeliver(id MsgID, to NodeID, delay int64) error {
 	orig, ok := rt.seen[id]
 	switch {
 	case !rt.threat.Replay:
-		return rt.refuse("redeliver %s: the threat model does not allow replay", id)
+		return rt.refuse("redeliver %s: the threat model does not allow replay", rt.msg(id))
 	case !ok:
-		return rt.refuse("redeliver %s: message not seen", id)
+		return rt.refuse("redeliver %s: message not seen", rt.msg(id))
 	case rt.node(to) == nil:
-		return rt.refuse("redeliver %s: no node %s", id, to)
+		return rt.refuse("redeliver %s: no node %s", rt.msg(id), rt.name(to))
 	}
 	if delay < 1 {
 		delay = 1
@@ -265,7 +270,7 @@ func (rt *advRuntime) deliverLater(msg *Message, delay int64, kind Kind) {
 	t := rt.s.time
 	rt.injected++
 	rt.s.queue.Push(&event{Time: t + delay, Type: evMessage, NodeID: msg.To, Msg: msg,
-		CreatedAt: t, Origin: "", SeqNum: rt.injected})
+		CreatedAt: t, Origin: NoNode, SeqNum: rt.injected})
 	rt.s.log.advMessage(kind, t, msg, t+delay)
 }
 
@@ -298,20 +303,20 @@ func (rt *advRuntime) onSend(cs cause, t int64, n *Node, msg *Message, delay int
 	link := [2]NodeID{msg.From, msg.To}
 	if !own && rt.budget.Links > 0 && !rt.links[link] {
 		if len(rt.links) >= rt.budget.Links {
-			rt.refuse("link %s→%s: budget of %d links exhausted", msg.From, msg.To, rt.budget.Links)
+			rt.refuse("link %s→%s: budget of %d links exhausted", rt.name(msg.From), rt.name(msg.To), rt.budget.Links)
 			return keep
 		}
 		rt.links[link] = true
 	}
 	switch {
 	case f.Drop && !own && !rt.threat.Drop:
-		rt.refuse("drop %s: the threat model does not allow dropping messages", msg.id)
+		rt.refuse("drop %s: the threat model does not allow dropping messages", rt.msg(msg.id))
 		return keep
-	case (f.To != "" || f.Replace != nil) && !own && !rt.threat.Tamper:
-		rt.refuse("tamper with %s: the threat model does not allow it", msg.id)
+	case (f.Redirect || f.Replace != nil) && !own && !rt.threat.Tamper:
+		rt.refuse("tamper with %s: the threat model does not allow it", rt.msg(msg.id))
 		return keep
 	case f.Copies > 0 && !own && !rt.threat.Replay:
-		rt.refuse("duplicate %s: the threat model does not allow replay", msg.id)
+		rt.refuse("duplicate %s: the threat model does not allow replay", rt.msg(msg.id))
 		return keep
 	}
 	if f.Drop {
@@ -324,17 +329,17 @@ func (rt *advRuntime) onSend(cs cause, t int64, n *Node, msg *Message, delay int
 		d.delay = f.Delay
 		what = append(what, fmt.Sprintf("delayed to %d", f.Delay))
 	}
-	if f.To != "" {
+	if f.Redirect {
 		if rt.node(f.To) == nil {
-			rt.refuse("redirect %s: no node %s", msg.id, f.To)
+			rt.refuse("redirect %s: no node %s", rt.msg(msg.id), rt.name(f.To))
 			return keep
 		}
 		d.to, d.how = f.To, "tampered"
-		what = append(what, "redirected to "+string(f.To))
+		what = append(what, "redirected to "+rt.name(f.To))
 	}
 	if f.Replace != nil {
 		d.payload, d.how = f.Replace, "tampered"
-		what = append(what, fmt.Sprintf("replaced by %v", f.Replace))
+		what = append(what, "replaced by "+rt.s.cfg.Nodes.Sprint(f.Replace))
 	}
 	out := []delivery{d}
 	for i := 0; i < f.Copies; i++ {
@@ -350,7 +355,7 @@ func (rt *advRuntime) onSend(cs cause, t int64, n *Node, msg *Message, delay int
 }
 
 func fateEmpty(f Fate) bool {
-	return !f.Drop && f.Delay <= 0 && f.Copies <= 0 && f.To == "" && f.Replace == nil
+	return !f.Drop && f.Delay <= 0 && f.Copies <= 0 && !f.Redirect && f.Replace == nil
 }
 
 func joinWhat(w []string) string {

@@ -9,11 +9,11 @@ import (
 	"github.com/lillo/diasim/pkg/outputs"
 )
 
-var ids = core.IDs("N", 8)
+var nodes = core.Numbered("N", 8)
 
 // recorded runs a seed and returns the run and its decisions.
 func recorded(t *testing.T, seed int64) (*core.Simulator, *core.Decisions) {
-	sim := core.New(config(ids, seed))
+	sim := core.New(config(nodes, seed))
 	sim.Run()
 	d, err := core.DecisionsFrom(sim.Logger().Records())
 	if err != nil {
@@ -25,9 +25,9 @@ func recorded(t *testing.T, seed int64) (*core.Simulator, *core.Decisions) {
 // A replay is the recorded run, also with another seed and no failure
 // model: the decisions come from the trace.
 func TestReplayIsTheSameRun(t *testing.T) {
-	seed := firstFailing(ids)
+	seed := firstFailing(nodes)
 	sim, d := recorded(t, seed)
-	cfg := config(ids, 999)
+	cfg := config(nodes, 999)
 	cfg.Failures = nil
 	cfg.Replay = d
 	again := core.New(cfg)
@@ -38,9 +38,9 @@ func TestReplayIsTheSameRun(t *testing.T) {
 	if !reflect.DeepEqual(sim.Violations(), again.Violations()) {
 		t.Errorf("violations %v, recorded %v", again.Violations(), sim.Violations())
 	}
-	for _, id := range ids {
+	for _, id := range nodes.All() {
 		if !reflect.DeepEqual(sim.Emissions(id), again.Emissions(id)) {
-			t.Errorf("%s: outputs %v, recorded %v", id, again.Emissions(id), sim.Emissions(id))
+			t.Errorf("%s: outputs %v, recorded %v", sim.Name(id), again.Emissions(id), sim.Emissions(id))
 		}
 	}
 }
@@ -48,10 +48,10 @@ func TestReplayIsTheSameRun(t *testing.T) {
 // A change in what the algorithm sends stops the replay at the first
 // difference: here, the value a restarted node forgot.
 func TestReplayFindsTheFirstDifference(t *testing.T) {
-	seed := firstFailing(ids)
+	seed := firstFailing(nodes)
 	_, d := recorded(t, seed)
-	cfg := config(ids, seed)
-	cfg.Algorithm = &Flood{Initiator: ids[0], Value: "hello", Remember: true}
+	cfg := config(nodes, seed)
+	cfg.Algorithm = &Flood{Initiator: nodes.ID("N0"), Value: "hello", Remember: true}
 	cfg.Replay = d
 	sim := core.New(cfg)
 	sim.Run()
@@ -63,16 +63,16 @@ func TestReplayFindsTheFirstDifference(t *testing.T) {
 // The fix of lesson 6, on 50 seeds: no node delivers twice.
 func TestFix(t *testing.T) {
 	for seed := int64(1); seed <= 50; seed++ {
-		cfg := config(ids, seed)
-		cfg.Algorithm = &Flood{Initiator: ids[0], Value: "hello", Remember: true, KeepValue: true}
+		cfg := config(nodes, seed)
+		cfg.Algorithm = &Flood{Initiator: nodes.ID("N0"), Value: "hello", Remember: true, KeepValue: true}
 		sim := core.New(cfg)
 		sim.Run()
 		if v := sim.Violations(); len(v) > 0 {
 			t.Fatalf("seed %d: %v", seed, v)
 		}
-		for _, id := range ids {
+		for _, id := range nodes.All() {
 			if sim.IsCorrect(id) && len(outputs.Deliver.Values(sim, id)) == 0 {
-				t.Fatalf("seed %d: %s did not deliver", seed, id)
+				t.Fatalf("seed %d: %s did not deliver", seed, sim.Name(id))
 			}
 		}
 	}

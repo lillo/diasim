@@ -105,7 +105,7 @@ func (a *Algorithm) size(n *core.Node) int {
 	if len(a.Cluster) > 0 {
 		return len(a.Cluster)
 	}
-	return len(n.Neighbors()) + 1
+	return n.Degree() + 1
 }
 
 func (a *Algorithm) OnStart(n *core.Node) {

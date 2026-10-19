@@ -33,6 +33,7 @@ package ackflood
 import (
 	"fmt"
 	"reflect"
+	"slices"
 
 	"github.com/lillo/diasim/pkg/core"
 	"github.com/lillo/diasim/pkg/outputs"
@@ -100,7 +101,7 @@ type Algorithm struct {
 func (a *Algorithm) OnStart(n *core.Node) {
 	if n.ID() == a.Initiator {
 		a.deliver(n, a.Value)
-		a.forward(n, "", a.Value)
+		a.forward(n, core.NoNode, a.Value)
 		return
 	}
 	n.Broadcast(Msg{Kind: Hello})
@@ -123,7 +124,7 @@ func (a *Algorithm) OnMessage(n *core.Node, msg core.Message) {
 	case Hello:
 		if stateReceived.Get(n) && !statePending.Get(n)[msg.From] {
 			stateForwarded.Get(n)[msg.From] = false
-			a.forward(n, "", stateValue.Get(n), msg.From)
+			a.forward(n, core.NoNode, stateValue.Get(n), msg.From)
 		}
 	}
 }
@@ -140,7 +141,7 @@ func (a *Algorithm) OnTick(n *core.Node) {
 	// iteration order is random, and the order of sends decides which delay
 	// each message draws, so the run would not be reproducible.
 	v := stateValue.Get(n)
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if pending[nb] {
 			n.Send(nb, Msg{Kind: Flood, Value: v})
 		}
@@ -162,7 +163,7 @@ func (a *Algorithm) deliver(n *core.Node, v any) {
 // is given) not already sent it, except exclude, and waits for their ACKs.
 func (a *Algorithm) forward(n *core.Node, exclude core.NodeID, v any, to ...core.NodeID) {
 	if len(to) == 0 {
-		to = n.Neighbors()
+		to = slices.Collect(n.Neighbors())
 	}
 	forwarded, pending := stateForwarded.Get(n), statePending.Get(n)
 	sent := false

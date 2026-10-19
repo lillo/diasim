@@ -10,7 +10,6 @@ import (
 
 	"github.com/lillo/diasim/pkg/core"
 	"github.com/lillo/diasim/pkg/stats"
-	"github.com/lillo/diasim/pkg/trace"
 )
 
 // Options control the execution of a campaign.
@@ -55,14 +54,12 @@ func (c *Campaign) One(p Scenario, replica int) *core.Simulator {
 // execute runs one replica of a scenario and measures it.
 func (c *Campaign) execute(idx int, p Scenario, replica int) RunRecord {
 	cfg := c.config(p, replica)
-	counts := trace.Counter{}
 	cfg.LogOutput = io.Discard
 	cfg.DiscardTrace = true
-	cfg.Trace = append(append([]core.Sink(nil), cfg.Trace...), counts)
 	sim := core.New(cfg)
 	steps := sim.Run()
 	r := Run{Scenario: p, Replica: replica, Seed: cfg.Seed, Replication: cfg.Replication, Config: cfg,
-		Sim: sim, Nodes: cfg.Nodes, Steps: steps, End: sim.Time(), EndReason: sim.EndReason(), Counts: counts}
+		Sim: sim, Nodes: cfg.Nodes.All(), Steps: steps, End: sim.Time(), EndReason: sim.EndReason()}
 	rec := RunRecord{Scenario: p, Replica: replica, Seed: cfg.Seed, Replication: cfg.Replication,
 		Steps: steps, End: r.End, EndReason: r.EndReason, Obs: map[string]Obs{}, index: idx}
 	for _, m := range c.Measures {
@@ -76,7 +73,8 @@ func (c *Campaign) execute(idx int, p Scenario, replica int) RunRecord {
 // results there. It returns an error, without running anything, if the
 // campaign has no Build, if two of its measures, or a measure and a
 // parameter, have the same name (the second would overwrite the first in
-// the results: rename one by setting Measure.Name), or if a run has no
+// the results: rename one by setting Measure.Name), if the configuration of
+// a scenario is invalid (core.SimConfig.Validate), or if a run has no
 // horizon (SimConfig.MaxTime).
 func (c *Campaign) Run(opt Options) (*Results, error) {
 	workers := opt.Workers
@@ -98,7 +96,11 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 	}
 	pts := c.scenarios()
 	for _, p := range pts {
-		if cfg := c.config(p, 0); cfg.MaxTime <= 0 {
+		cfg := c.config(p, 0)
+		if err := cfg.Validate(); err != nil {
+			return nil, fmt.Errorf("experiment: campaign %s, scenario %v: %w", c.Name, p, err)
+		}
+		if cfg.MaxTime <= 0 {
 			return nil, fmt.Errorf("experiment: campaign %s, scenario %v: every run of a campaign needs a horizon: set SimConfig.MaxTime in Build", c.Name, p)
 		}
 	}

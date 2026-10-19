@@ -47,7 +47,7 @@ func (s *SplitBrain) Group(id core.NodeID) int { return s.groups[id] }
 func (s *SplitBrain) OnEvent(p *core.Puppet, _ core.Event) {
 	for _, a := range p.Honest() {
 		if a.IsSend() {
-			a = a.WithPayload(s.Lie(a.Payload, s.groups[a.SendTo]))
+			a = a.WithPayload(s.Lie(a.Payload(), s.groups[a.To()]))
 		}
 		p.Perform(a)
 	}
@@ -80,7 +80,7 @@ func (c *ChaseLeader) OnEvent(p *core.Puppet, ev core.Event) {
 // OnInstant corrupts the current leader.
 func (c *ChaseLeader) OnInstant(ctl core.Control) {
 	l := CurrentLeader(ctl)
-	if l == "" || ctl.IsCorrupted(l) || ctl.IsCrashed(l) {
+	if l == core.NoNode || ctl.IsCorrupted(l) || ctl.IsCrashed(l) {
 		return
 	}
 	if ctl.Corrupt(l) == nil {
@@ -89,21 +89,22 @@ func (c *ChaseLeader) OnInstant(ctl core.Control) {
 }
 
 // CurrentLeader is the leader recognised by most correct nodes, according
-// to their last outputs.Leader ("" if none). Ties go to the smallest ID.
+// to their last outputs.Leader (core.NoNode if none). Ties go to the
+// smallest ID.
 func CurrentLeader(v core.View) core.NodeID {
 	votes := map[core.NodeID]int{}
 	for _, id := range v.Correct() {
-		var last core.NodeID
+		last := core.NoNode
 		for _, e := range v.Emissions(id) {
 			if e.Name == outputs.Leader.Name() && e.Instance == "" {
 				last, _ = e.Value.(core.NodeID)
 			}
 		}
-		if last != "" {
+		if last != core.NoNode {
 			votes[last]++
 		}
 	}
-	best, n := core.NodeID(""), 0
+	best, n := core.NoNode, 0
 	for l, c := range votes {
 		if c > n || (c == n && l < best) {
 			best, n = l, c

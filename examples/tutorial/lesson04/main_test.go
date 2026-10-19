@@ -12,36 +12,36 @@ import (
 
 // crashRun is the run of main: a line of six nodes, unit delays, and N2
 // down from crash to recover.
-func crashRun(crash, recover int64) (*core.Simulator, []core.NodeID) {
-	ids := core.IDs("N", 6)
-	cfg := config(ids, topology.Line(ids), 1)
+func crashRun(crash, recover int64) *core.Simulator {
+	nodes := core.Numbered("N", 6)
+	cfg := config(nodes, topology.Line(nodes), 1)
 	cfg.LogOutput = io.Discard
 	cfg.Delay = &core.FixedDelay{Min: 1, Max: 1}
-	cfg.Failures = core.Schedule{{Node: "N2", At: crash, Until: recover}}
+	cfg.Failures = core.Schedule{{Node: nodes.ID("N2"), At: crash, Until: recover}}
 	sim := core.New(cfg)
 	sim.Run()
-	return sim, ids
+	return sim
 }
 
 // N2 is down when the value goes by: it never gets it, and nor does any
 // node behind it, although at the end every node is up.
 func TestCrashAtTheWrongTime(t *testing.T) {
-	sim, ids := crashRun(1, 10)
-	want := []core.NodeID{"N2", "N3", "N4", "N5"}
-	if got := missing(sim, ids); !slices.Equal(got, want) {
+	sim := crashRun(1, 10)
+	want := []string{"N2", "N3", "N4", "N5"}
+	if got := missing(sim); !slices.Equal(got, want) {
 		t.Errorf("missing %v, want %v", got, want)
 	}
-	for _, id := range ids {
+	for _, id := range sim.Nodes().All() {
 		if !sim.IsCorrect(id) {
-			t.Errorf("%s is not up at the end", id)
+			t.Errorf("%s is not up at the end", sim.Name(id))
 		}
 	}
 }
 
 // The same crash after N2 forwarded the value harms nobody.
 func TestCrashAtAnotherTime(t *testing.T) {
-	sim, ids := crashRun(3, 10)
-	if got := missing(sim, ids); len(got) > 0 {
+	sim := crashRun(3, 10)
+	if got := missing(sim); len(got) > 0 {
 		t.Errorf("missing %v, want none", got)
 	}
 }
@@ -49,16 +49,16 @@ func TestCrashAtAnotherTime(t *testing.T) {
 // With losses, redundancy helps: the full mesh never misses the value in
 // these runs, the line often does.
 func TestLosses(t *testing.T) {
-	ids := core.IDs("N", 12)
-	failed := func(build func([]core.NodeID) *topology.Graph) int {
+	nodes := core.Numbered("N", 12)
+	failed := func(build func(core.Nodes) *topology.Graph) int {
 		n := 0
 		for seed := int64(1); seed <= 100; seed++ {
-			cfg := config(ids, build(ids), seed)
+			cfg := config(nodes, build(nodes), seed)
 			cfg.LogOutput = io.Discard
 			cfg.Loss = network.Bernoulli{P: 0.1}
 			sim := core.New(cfg)
 			sim.Run()
-			if len(missing(sim, ids)) > 0 {
+			if len(missing(sim)) > 0 {
 				n++
 			}
 		}

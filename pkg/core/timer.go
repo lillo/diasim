@@ -73,7 +73,7 @@ func (t Timer) arm(n *Node, delay, period int64) {
 	st.gen++
 	st.pending = true
 	st.period = period
-	n.runtime.AddAction(Action{Type: ActionSetTimer, Delay: delay, timer: t.name, timerGen: st.gen})
+	n.runtime.AddAction(Action{typ: ActionSetTimer, delay: delay, timer: t.name, timerGen: st.gen})
 }
 
 // Stop cancels the timer; it does nothing if the timer is not pending.
@@ -119,5 +119,5 @@ func rearm(n *Node, ev *event) *Action {
 	if !ok || st.gen != ev.TimerGen || st.period == 0 {
 		return nil
 	}
-	return &Action{Type: ActionSetTimer, Delay: st.period, timer: ev.Timer, timerGen: st.gen}
+	return &Action{typ: ActionSetTimer, delay: st.period, timer: ev.Timer, timerGen: st.gen}
 }

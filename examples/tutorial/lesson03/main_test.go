@@ -12,7 +12,7 @@ import (
 // network is a topology the tests run on, with its name.
 type network struct {
 	name  string
-	build func(ids []core.NodeID) *topology.Graph
+	build func(nodes core.Nodes) *topology.Graph
 }
 
 // networks are the topologies of the tests: all connected. A slice, not a
@@ -31,13 +31,13 @@ func TestEveryNodeDeliversOnce(t *testing.T) {
 	for _, net := range networks {
 		for _, size := range []int{2, 5, 12} {
 			for seed := int64(1); seed <= 50; seed++ {
-				ids := core.IDs("N", size)
-				sim := core.New(config(ids, net.build(ids), seed))
+				nodes := core.Numbered("N", size)
+				sim := core.New(config(nodes, net.build(nodes), seed))
 				sim.Run()
-				for _, id := range ids {
+				for _, id := range nodes.All() {
 					got := outputs.Deliver.Values(sim, id)
 					if len(got) != 1 || got[0] != "hello" {
-						t.Fatalf("%s, %d nodes, seed %d: %s delivered %v", net.name, size, seed, id, got)
+						t.Fatalf("%s, %d nodes, seed %d: %s delivered %v", net.name, size, seed, sim.Name(id), got)
 					}
 				}
 				if v := sim.Violations(); len(v) > 0 {
@@ -50,12 +50,12 @@ func TestEveryNodeDeliversOnce(t *testing.T) {
 
 // The oracle reads the state, the test above the outputs: they agree.
 func TestOracleAgreesWithOutputs(t *testing.T) {
-	ids := core.IDs("N", 6)
-	sim := core.New(config(ids, topology.Ring(ids), 7))
+	nodes := core.Numbered("N", 6)
+	sim := core.New(config(nodes, topology.Ring(nodes), 7))
 	sim.Run()
-	for _, id := range ids {
+	for _, id := range nodes.All() {
 		if Received(sim, id) != (len(outputs.Deliver.Values(sim, id)) == 1) {
-			t.Errorf("%s: oracle %v, outputs %v", id, Received(sim, id), outputs.Deliver.Values(sim, id))
+			t.Errorf("%s: oracle %v, outputs %v", sim.Name(id), Received(sim, id), outputs.Deliver.Values(sim, id))
 		}
 	}
 }
@@ -65,21 +65,16 @@ func TestOracleAgreesWithOutputs(t *testing.T) {
 // initiator.
 func TestMessagesPerLink(t *testing.T) {
 	for _, net := range networks {
-		ids := core.IDs("N", 12)
-		topo := net.build(ids)
+		nodes := core.Numbered("N", 12)
+		topo := net.build(nodes)
 		links := 0
-		for _, id := range ids {
-			links += len(topo.Neighbors(id))
+		for _, id := range nodes.All() {
+			links += topo.Degree(id)
 		}
-		sim := core.New(config(ids, topo, 3))
+		sim := core.New(config(nodes, topo, 3))
 		sim.Run()
-		sent := 0
-		for _, r := range sim.Logger().Records() {
-			if r.Kind == core.KindMsgSend {
-				sent++
-			}
-		}
-		if want := links - (len(ids) - 1); sent != want {
+		sent := sim.Count(core.KindMsgSend)
+		if want := links - (nodes.Len() - 1); sent != want {
 			t.Errorf("%s: %d messages, want %d (%d directed links)", net.name, sent, want, links)
 		}
 	}
@@ -87,9 +82,9 @@ func TestMessagesPerLink(t *testing.T) {
 
 // Same seed, same execution: the traces are identical record by record.
 func TestDeterminism(t *testing.T) {
-	ids := core.IDs("N", 8)
+	nodes := core.Numbered("N", 8)
 	trace := func(seed int64) string {
-		sim := core.New(config(ids, topology.Ring(ids), seed))
+		sim := core.New(config(nodes, topology.Ring(nodes), seed))
 		sim.Run()
 		return fmt.Sprint(sim.Logger().Records())
 	}
@@ -122,17 +117,17 @@ func (d slowLink) Delay(from, to core.NodeID, _ any) int64 {
 // direct message. Random delays between 1 and 5 never produce this order.
 // Every node must still deliver once, and N1 at time 5.
 func TestSlowLink(t *testing.T) {
-	ids := core.IDs("N", 6)
-	cfg := config(ids, topology.Ring(ids), 1)
-	cfg.Delay = slowLink{From: "N0", To: "N1", Slow: 50}
+	nodes := core.Numbered("N", 6)
+	cfg := config(nodes, topology.Ring(nodes), 1)
+	cfg.Delay = slowLink{From: nodes.ID("N0"), To: nodes.ID("N1"), Slow: 50}
 	sim := core.New(cfg)
 	sim.Run()
-	for _, id := range ids {
+	for _, id := range nodes.All() {
 		if got := outputs.Deliver.Values(sim, id); len(got) != 1 || got[0] != "hello" {
-			t.Fatalf("%s delivered %v", id, got)
+			t.Fatalf("%s delivered %v", sim.Name(id), got)
 		}
 	}
-	if e := sim.Emissions("N1"); e[0].Time != 5 {
+	if e := sim.Emissions(nodes.ID("N1")); e[0].Time != 5 {
 		t.Errorf("N1 delivered at t=%d, want 5 (the long way round)", e[0].Time)
 	}
 }

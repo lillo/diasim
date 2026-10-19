@@ -52,21 +52,21 @@ func (a *Flood) deliver(n *core.Node, v any) {
 }
 
 func main() {
-	ids := core.IDs("N", 6) // N0 ... N5
+	nodes := core.Numbered("N", 6) // N0 ... N5
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &Flood{Initiator: "N0", Value: "hello"},
+		Nodes:     nodes,
+		Topology:  topology.Ring(nodes),
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5}, // every message takes 1 to 5 time units
 		Seed:      1,
 		LogOutput: io.Discard, // no trace for now (lesson 2)
 	})
 	steps := sim.Run()
 
-	fmt.Println("delivered:", outputs.Deliver.Last(sim))
-	for _, id := range ids {
+	fmt.Println("delivered:", core.ByName(sim, outputs.Deliver.Last(sim)))
+	for _, id := range nodes.All() {
 		for _, e := range sim.Emissions(id) {
-			fmt.Printf("  %s delivered %v at t=%d\n", e.Node, e.Value, e.Time)
+			fmt.Printf("  %s delivered %v at t=%d\n", sim.Name(e.Node), e.Value, e.Time)
 		}
 	}
 	fmt.Println("events:", steps, "- ended at t =", sim.Time())

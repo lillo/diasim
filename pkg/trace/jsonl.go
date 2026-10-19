@@ -6,7 +6,7 @@
 // # Saving a trace
 //
 // A trace goes to sinks (core.Sink, SimConfig.Trace); the simulator also
-// keeps it in memory (Simulator.Logger().Records()) unless
+// keeps it in memory (Simulator.Logger().All()) unless
 // SimConfig.DiscardTrace is set. JSONWriter is a sink that writes JSON
 // Lines, one record per line:
 //
@@ -17,13 +17,15 @@
 //	w.Close()
 //
 // Each line holds the record's fields: "t" (time), "kind", "level",
-// "node", "event" (the node event that caused it), "from", "to", "seq"
+// "node", "event" (the node event that caused it), "from", "to" (nodes by
+// name), "seq"
 // (with "from", the message id sender#seq), "link", "at" (a delivery or
 // firing time), "payload" and "payload_type" (as text), "name", "text",
 // "count"; empty fields are omitted. Payloads are written as text with
 // their Go type: they come back as text, which is what a person or a tool
 // needs, and what a replay compares (core.DecisionsFrom accepts a trace
-// read back from JSON).
+// read back from JSON). The first record, RUN, also lists the names of the
+// nodes in ID order ("nodes"): the reader maps names back to IDs with it.
 //
 // # Reading a trace
 //
@@ -33,7 +35,7 @@
 // message, a time window, a minimum level):
 //
 //	recs, _ := trace.ReadJSONFile("run.jsonl")
-//	trace.WriteSteps(os.Stdout, recs, trace.Filter{Node: "N3"})
+//	trace.WriteSteps(os.Stdout, recs, trace.Filter{Node: "N3"})  // by name
 //
 // The command cmd/trace does the same from the command line. Counter is a
 // sink that only counts the records of each kind (campaigns use it to
@@ -54,31 +56,42 @@ import (
 // written as text with their Go type: an arbitrary Go value cannot be read
 // back, and the text is what a person or a tool inspecting the trace needs.
 type jsonRecord struct {
-	Time        int64  `json:"t"`
-	Kind        string `json:"kind"`
-	Level       string `json:"level"`
-	Count       int32  `json:"count,omitempty"`
-	Node        string `json:"node,omitempty"`
-	Event       int64  `json:"event,omitempty"`
-	From        string `json:"from,omitempty"`
-	To          string `json:"to,omitempty"`
-	Seq         int64  `json:"seq,omitempty"`
-	Link        int64  `json:"link,omitempty"`
-	At          int64  `json:"at,omitempty"`
-	Payload     string `json:"payload,omitempty"`
-	PayloadType string `json:"payload_type,omitempty"`
-	Name        string `json:"name,omitempty"`
-	Text        string `json:"text,omitempty"`
+	Time        int64    `json:"t"`
+	Kind        string   `json:"kind"`
+	Level       string   `json:"level"`
+	Count       int32    `json:"count,omitempty"`
+	Nodes       []string `json:"nodes,omitempty"`
+	Node        string   `json:"node,omitempty"`
+	Event       int64    `json:"event,omitempty"`
+	From        string   `json:"from,omitempty"`
+	To          string   `json:"to,omitempty"`
+	Seq         int64    `json:"seq,omitempty"`
+	Link        int64    `json:"link,omitempty"`
+	At          int64    `json:"at,omitempty"`
+	Payload     string   `json:"payload,omitempty"`
+	PayloadType string   `json:"payload_type,omitempty"`
+	Name        string   `json:"name,omitempty"`
+	Text        string   `json:"text,omitempty"`
 }
 
-func toJSON(r core.Record) jsonRecord {
+// name is the name of a node, "" for NoNode (omitted from the JSON).
+func name(ns core.Nodes, id core.NodeID) string {
+	if id == core.NoNode {
+		return ""
+	}
+	return ns.Name(id)
+}
+
+func toJSON(r core.Record, ns core.Nodes) jsonRecord {
 	j := jsonRecord{
 		Time: r.Time, Kind: r.Kind.String(), Level: r.Level.String(), Count: r.Count,
-		Node: string(r.Node), Event: r.Event, From: string(r.From), To: string(r.To),
+		Node: name(ns, r.Node), Event: r.Event, From: name(ns, r.From), To: name(ns, r.To),
 		Seq: r.Seq, Link: r.Link, At: r.At, Name: r.Name, Text: r.Text,
 	}
-	if r.Payload != nil {
-		j.Payload, j.PayloadType = fmt.Sprintf("%v", r.Payload), fmt.Sprintf("%T", r.Payload)
+	if nodes, ok := r.Payload.(core.Nodes); ok && r.Kind == core.KindRun {
+		j.Nodes = nodes.Names()
+	} else if r.Payload != nil {
+		j.Payload, j.PayloadType = ns.Sprint(r.Payload), fmt.Sprintf("%T", r.Payload)
 	}
 	return j
 }
@@ -93,16 +106,37 @@ func parseLevel(s string) core.Level {
 	return core.LevelInfo
 }
 
-func fromJSON(j jsonRecord) core.Record {
+// id is the ID of a node name, NoNode for "".
+func id(ns core.Nodes, name string) (core.NodeID, error) {
+	if name == "" {
+		return core.NoNode, nil
+	}
+	if id, ok := ns.Lookup(name); ok {
+		return id, nil
+	}
+	return core.NoNode, fmt.Errorf("unknown node %q (no RUN record with the nodes before it?)", name)
+}
+
+func fromJSON(j jsonRecord, ns core.Nodes) (core.Record, error) {
 	r := core.Record{
 		Time: j.Time, Kind: core.ParseKind(j.Kind), Level: parseLevel(j.Level), Count: j.Count,
-		Node: core.NodeID(j.Node), Event: j.Event, From: core.NodeID(j.From), To: core.NodeID(j.To),
-		Seq: j.Seq, Link: j.Link, At: j.At, Name: j.Name, Text: j.Text,
+		Event: j.Event, Seq: j.Seq, Link: j.Link, At: j.At, Name: j.Name, Text: j.Text,
 	}
-	if j.PayloadType != "" {
+	var err error
+	for _, f := range []struct {
+		dst  *core.NodeID
+		name string
+	}{{&r.Node, j.Node}, {&r.From, j.From}, {&r.To, j.To}} {
+		if *f.dst, err = id(ns, f.name); err != nil {
+			return r, err
+		}
+	}
+	if r.Kind == core.KindRun {
+		r.Payload = ns
+	} else if j.PayloadType != "" {
 		r.Payload = j.Payload // the text of the payload
 	}
-	return r
+	return r, nil
 }
 
 // Counter is a sink that counts the records of each kind.
@@ -113,6 +147,7 @@ func (c Counter) Emit(r core.Record) { c[r.Kind]++ }
 
 // JSONWriter is a sink that writes each record as one JSON object per line.
 type JSONWriter struct {
+	ns  core.Nodes // from the RUN record
 	w   *bufio.Writer
 	c   io.Closer
 	enc *json.Encoder
@@ -132,8 +167,11 @@ func NewJSONWriter(w io.Writer) *JSONWriter {
 
 // Emit implements core.Sink.
 func (w *JSONWriter) Emit(r core.Record) {
+	if nodes, ok := r.Payload.(core.Nodes); ok && r.Kind == core.KindRun {
+		w.ns = nodes
+	}
 	if w.err == nil {
-		w.err = w.enc.Encode(toJSON(r))
+		w.err = w.enc.Encode(toJSON(r, w.ns))
 	}
 }
 
@@ -159,6 +197,7 @@ func (w *JSONWriter) Close() error {
 // ReadJSON reads a JSON Lines trace. Payloads come back as their text.
 func ReadJSON(r io.Reader) ([]core.Record, error) {
 	var out []core.Record
+	var ns core.Nodes
 	dec := json.NewDecoder(r)
 	for {
 		var j jsonRecord
@@ -167,7 +206,14 @@ func ReadJSON(r io.Reader) ([]core.Record, error) {
 		} else if err != nil {
 			return out, fmt.Errorf("trace: record %d: %w", len(out)+1, err)
 		}
-		out = append(out, fromJSON(j))
+		if j.Kind == core.KindRun.String() {
+			ns = core.NewNodes(j.Nodes...)
+		}
+		rec, err := fromJSON(j, ns)
+		if err != nil {
+			return out, fmt.Errorf("trace: record %d: %w", len(out)+1, err)
+		}
+		out = append(out, rec)
 	}
 }
 

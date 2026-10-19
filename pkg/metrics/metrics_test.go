@@ -23,7 +23,8 @@ func run(cfg core.SimConfig) *core.Simulator {
 
 // Flooding on a line A-B-C-D with delay 2: deliveries at 0, 2, 4, 6.
 func TestBroadcastMeasures(t *testing.T) {
-	ids := core.IDs("N", 4)
+	nodes := core.Numbered("N", 4)
+	ids := nodes.All()
 	line := topology.New()
 	for _, id := range ids {
 		line.AddNode(id)
@@ -31,8 +32,8 @@ func TestBroadcastMeasures(t *testing.T) {
 	for i := 0; i+1 < len(ids); i++ {
 		line.AddBiEdge(ids[i], ids[i+1])
 	}
-	sim := run(core.SimConfig{Nodes: ids, Topology: line, Delay: &core.FixedDelay{Min: 2, Max: 2},
-		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"}})
+	sim := run(core.SimConfig{Nodes: nodes, Topology: line, Delay: &core.FixedDelay{Min: 2, Max: 2},
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "v"}})
 	if r := metrics.ValidityRate(sim, ids, "v"); r != 1 {
 		t.Errorf("validity rate %v", r)
 	}
@@ -41,12 +42,12 @@ func TestBroadcastMeasures(t *testing.T) {
 			t.Errorf("latency %.2f = %v %v, want %v", q, got, ok, want)
 		}
 	}
-	if _, v := metrics.BroadcastViolation(sim, ids, "N0", "v"); v || !metrics.Totality(sim, ids) {
+	if _, v := metrics.BroadcastViolation(sim, ids, nodes.ID("N0"), "v"); v || !metrics.Totality(sim, ids) {
 		t.Errorf("violation %v, totality %v", v, metrics.Totality(sim, ids))
 	}
 	// N2 crashes at 3: N3 never gets the value.
-	sim = run(core.SimConfig{Nodes: ids, Topology: line, Delay: &core.FixedDelay{Min: 2, Max: 2},
-		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "v"}, Failures: core.Schedule{{Node: "N2", At: 3}}})
+	sim = run(core.SimConfig{Nodes: nodes, Topology: line, Delay: &core.FixedDelay{Min: 2, Max: 2},
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "v"}, Failures: core.Schedule{{Node: nodes.ID("N2"), At: 3}}})
 	if got := metrics.ValidityRate(sim, ids, "v"); got != 2.0/3 {
 		t.Errorf("validity rate with a crash %v, want 2/3", got)
 	}
@@ -58,7 +59,8 @@ func TestBroadcastMeasures(t *testing.T) {
 // SplitBrain on Bracha with a coalition of 3 out of 7 (configured for f=2):
 // agreement breaks, and BroadcastViolation says when.
 func TestFirstViolation(t *testing.T) {
-	ids := core.IDs("N", 7)
+	nodes := core.Numbered("N", 7)
+	ids := nodes.All()
 	lie := func(p any, g int) any {
 		if m, ok := p.(bracha.Msg); ok {
 			m.Value = []string{"x", "y"}[g]
@@ -67,19 +69,19 @@ func TestFirstViolation(t *testing.T) {
 		return p
 	}
 	for seed := int64(1); seed < 20; seed++ {
-		sim := run(core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Seed: seed,
+		sim := run(core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Seed: seed,
 			Delay:     &core.SeededDelay{Min: 1, Max: 5},
-			Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "v", F: 2},
-			Byzantine: &core.ByzantineConfig{FixedByzantineNodes: []core.NodeID{"N0", "N5", "N6"},
+			Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "v", F: 2},
+			Byzantine: &core.ByzantineConfig{FixedByzantineNodes: nodes.IDs("N0", "N5", "N6"),
 				Adversary: &adversary.SplitBrain{Lie: lie}}})
 		d := metrics.Deliveries(sim, ids)
 		values := map[any]bool{}
 		for _, v := range d {
 			values[v] = true
 		}
-		tv, violated := metrics.BroadcastViolation(sim, ids, "N0", "v")
+		tv, violated := metrics.BroadcastViolation(sim, ids, nodes.ID("N0"), "v")
 		if violated != (len(values) > 1) {
-			t.Fatalf("seed %d: violated %v, delivered %v", seed, violated, d)
+			t.Fatalf("seed %d: violated %v, delivered %v", seed, violated, core.ByName(sim, d))
 		}
 		if !violated {
 			continue
@@ -113,7 +115,7 @@ type forked struct{}
 
 func (forked) OnStart(n *core.Node) {
 	v := "a"
-	if n.ID() == "N1" {
+	if n.Name() == "N1" {
 		n.SetTimer(5)
 		return
 	}
@@ -123,15 +125,17 @@ func (forked) OnMessage(*core.Node, core.Message) {}
 func (forked) OnTick(n *core.Node)                { outputs.Commit.Emit(n, "b") }
 
 func TestReplicationMeasures(t *testing.T) {
-	ids := core.IDs("N", 3)
-	sim := run(core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: forked{}})
+	nodes := core.Numbered("N", 3)
+	ids := nodes.All()
+	sim := run(core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: forked{}})
 	if tv, ok := metrics.LogViolation(sim, ids); !ok || tv != 5 {
 		t.Errorf("log violation %v %v, want at 5", tv, ok)
 	}
 	values := []any{"a", "b", "c"}
-	ids = core.IDs("N", 5)
-	sim = run(core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Seed: 2, MaxTime: 2000,
-		Delay: &core.SeededDelay{Min: 1, Max: 4}, Algorithm: &raft.Algorithm{Initiator: "N4", Values: values}})
+	nodes = core.Numbered("N", 5)
+	ids = nodes.All()
+	sim = run(core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Seed: 2, MaxTime: 2000,
+		Delay: &core.SeededDelay{Min: 1, Max: 4}, Algorithm: &raft.Algorithm{Initiator: nodes.ID("N4"), Values: values}})
 	if r := metrics.ValuesCorrectRate(sim, ids, values, true); r != 1 {
 		t.Errorf("values correct %v", r)
 	}
@@ -152,7 +156,7 @@ func TestReplicationMeasures(t *testing.T) {
 type emitter struct{ Own, Value any }
 
 func (e emitter) OnStart(n *core.Node) {
-	if n.ID() == "N0" {
+	if n.Name() == "N0" {
 		outputs.Deliver.Emit(n, e.Own)
 		return
 	}
@@ -164,9 +168,10 @@ func (emitter) OnTick(*core.Node)                  {}
 // Values are compared by type and content: "1" is not 1, and values that
 // == cannot compare (slices) are compared by content, without a panic.
 func TestValuesByTypeAndContent(t *testing.T) {
-	ids := core.IDs("N", 3)
+	nodes := core.Numbered("N", 3)
+	ids := nodes.All()
 	cfg := func(own, v any) core.SimConfig {
-		return core.SimConfig{Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: emitter{Own: own, Value: v}}
+		return core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: emitter{Own: own, Value: v}}
 	}
 	sim := run(cfg("1", 1))
 	if metrics.Agreement(sim, ids) {
@@ -179,7 +184,7 @@ func TestValuesByTypeAndContent(t *testing.T) {
 	if !metrics.Agreement(sim, ids) || metrics.ValidityRate(sim, ids, []int{1, 2}) != 1 {
 		t.Errorf("equal slices: agreement %v, validity rate %v", metrics.Agreement(sim, ids), metrics.ValidityRate(sim, ids, []int{1, 2}))
 	}
-	if _, violated := metrics.BroadcastViolation(sim, ids, "N0", []int{1, 2}); violated {
+	if _, violated := metrics.BroadcastViolation(sim, ids, nodes.ID("N0"), []int{1, 2}); violated {
 		t.Errorf("equal slices: a violation")
 	}
 }

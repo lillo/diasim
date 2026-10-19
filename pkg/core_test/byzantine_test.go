@@ -13,21 +13,19 @@ import (
 	"github.com/lillo/diasim/pkg/topology"
 )
 
-func makeIDs(n int) []core.NodeID {
-	ids := make([]core.NodeID, n)
-	for i := range ids {
-		ids[i] = core.NodeID(fmt.Sprintf("N%d", i))
-	}
-	return ids
+// makeIDs returns n nodes N0 ... N(n-1) and their IDs, in order.
+func makeIDs(n int) (core.Nodes, []core.NodeID) {
+	nodes := core.Numbered("N", n)
+	return nodes, nodes.All()
 }
 
 // ── Bracha: no failures (baseline) ──────────────────────────────────────────
 
 func TestBrachaNoFailures(t *testing.T) {
-	ids := makeIDs(7)
+	nodes, ids := makeIDs(7)
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: 2},
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "hello", F: 2},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 	})
@@ -35,7 +33,7 @@ func TestBrachaNoFailures(t *testing.T) {
 
 	if !bracha.AllCorrectDelivered(sim, ids, "hello") {
 		for _, id := range ids {
-			t.Logf("  %s: delivered=%v", id, bracha.Delivered(sim, id))
+			t.Logf("  %s: delivered=%v", sim.Name(id), bracha.Delivered(sim, id))
 		}
 		t.Fatal("not all nodes delivered")
 	}
@@ -47,7 +45,7 @@ func TestBrachaByzantineSilent(t *testing.T) {
 	for _, n := range []int{4, 7, 10, 13} {
 		f := (n - 1) / 3 // max Byzantine faults
 		t.Run(fmt.Sprintf("n=%d_f=%d", n, f), func(t *testing.T) {
-			ids := makeIDs(n)
+			nodes, ids := makeIDs(n)
 			// Make the last f nodes Byzantine (never the broadcaster N0).
 			byzNodes := make([]core.NodeID, f)
 			for i := 0; i < f; i++ {
@@ -55,8 +53,8 @@ func TestBrachaByzantineSilent(t *testing.T) {
 			}
 
 			sim := core.New(core.SimConfig{
-				Nodes: ids, Topology: topology.FullMesh(ids),
-				Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "secure", F: f},
+				Nodes: nodes, Topology: topology.FullMesh(nodes),
+				Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "secure", F: f},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 				LogOutput: io.Discard,
 				Byzantine: &core.ByzantineConfig{
@@ -80,15 +78,15 @@ func TestBrachaByzantineCorrupting(t *testing.T) {
 	for _, n := range []int{7, 10, 13} {
 		f := (n - 1) / 3
 		t.Run(fmt.Sprintf("n=%d_f=%d", n, f), func(t *testing.T) {
-			ids := makeIDs(n)
+			nodes, ids := makeIDs(n)
 			byzNodes := make([]core.NodeID, f)
 			for i := 0; i < f; i++ {
 				byzNodes[i] = ids[n-1-i]
 			}
 
 			sim := core.New(core.SimConfig{
-				Nodes: ids, Topology: topology.FullMesh(ids),
-				Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "truth", F: f},
+				Nodes: nodes, Topology: topology.FullMesh(nodes),
+				Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "truth", F: f},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 				LogOutput: io.Discard,
 				Byzantine: &core.ByzantineConfig{
@@ -115,10 +113,10 @@ func TestBrachaByzantineCorrupting(t *testing.T) {
 // ── Flooding naive: fails under crash ───────────────────────────────────────
 
 func TestFloodingNaiveFailsUnderCrash(t *testing.T) {
-	ids := makeIDs(10)
+	nodes, ids := makeIDs(10)
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "data"},
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "data"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 		Failures: &core.FailureConfig{
@@ -139,14 +137,14 @@ func TestFloodingNaiveFailsUnderCrash(t *testing.T) {
 // ── Flooding naive: fails under Byzantine ───────────────────────────────────
 
 func TestFloodingNaiveFailsUnderByzantine(t *testing.T) {
-	ids := makeIDs(10)
+	nodes, ids := makeIDs(10)
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &naiveflood.Algorithm{Initiator: "N0", Value: "real"},
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "real"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 		Byzantine: &core.ByzantineConfig{
-			FixedByzantineNodes: []core.NodeID{"N1", "N2", "N3"},
+			FixedByzantineNodes: nodes.IDs("N1", "N2", "N3"),
 			Adversary:           adversary.Intercept(adversary.Corrupting{CorruptedValue: naiveflood.Msg{Value: "fake"}}),
 		},
 	})
@@ -163,10 +161,10 @@ func TestFloodingNaiveFailsUnderByzantine(t *testing.T) {
 // ── Flooding (with ACK): survives crash, fails under Byzantine ──────────────
 
 func TestFloodingWithACKSurvivesCrash(t *testing.T) {
-	ids := makeIDs(10)
+	nodes, ids := makeIDs(10)
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &ackflood.Algorithm{Initiator: "N0", Value: "data"},
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "data"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 		Failures: &core.FailureConfig{
@@ -197,7 +195,7 @@ func TestFloodingWithACKSurvivesCrash(t *testing.T) {
 
 func TestBrachaResilienceScaling(t *testing.T) {
 	n := 31 // large enough to test several f values
-	ids := makeIDs(n)
+	nodes, ids := makeIDs(n)
 	maxF := (n - 1) / 3 // = 10
 
 	for f := 0; f <= maxF; f++ {
@@ -208,8 +206,8 @@ func TestBrachaResilienceScaling(t *testing.T) {
 			}
 
 			sim := core.New(core.SimConfig{
-				Nodes: ids, Topology: topology.FullMesh(ids),
-				Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "scale", F: maxF},
+				Nodes: nodes, Topology: topology.FullMesh(nodes),
+				Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "scale", F: maxF},
 				Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 				LogOutput: io.Discard,
 				Byzantine: &core.ByzantineConfig{
@@ -231,7 +229,7 @@ func TestBrachaResilienceScaling(t *testing.T) {
 
 func TestBrachaBreaksOverThreshold(t *testing.T) {
 	n := 10
-	ids := makeIDs(n)
+	nodes, ids := makeIDs(n)
 	f := (n - 1) / 3 // 3
 
 	// Make f+1 = 4 nodes Byzantine (exceeds threshold).
@@ -241,8 +239,8 @@ func TestBrachaBreaksOverThreshold(t *testing.T) {
 	}
 
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids),
-		Algorithm: &bracha.Algorithm{Broadcaster: "N0", Value: "broken", F: f},
+		Nodes: nodes, Topology: topology.FullMesh(nodes),
+		Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "broken", F: f},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1}, Seed: 42,
 		LogOutput: io.Discard,
 		Byzantine: &core.ByzantineConfig{

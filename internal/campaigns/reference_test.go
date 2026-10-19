@@ -65,12 +65,16 @@ func scenarioRuns() []run {
 func fingerprint(r run) string {
 	sim := core.New(r.cfg())
 	steps := sim.Run()
+	// The fingerprint hashes the trace as text, by name, with the event that
+	// caused each record: what happened, independent of how the simulator
+	// represents records and nodes.
 	h := sha256.New()
-	recs := sim.Logger().Records()
-	for _, rec := range recs {
-		fmt.Fprintf(h, "%+v\n", rec)
+	ns, records := sim.Nodes(), 0
+	for rec := range sim.Logger().All() {
+		fmt.Fprintf(h, "%d %s\n", rec.Event, rec.Entry(ns))
+		records++
 	}
-	return fmt.Sprintf("%s steps=%d records=%d sha=%x", r.name, steps, len(recs), h.Sum(nil)[:12])
+	return fmt.Sprintf("%s steps=%d records=%d sha=%x", r.name, steps, records, h.Sum(nil)[:12])
 }
 
 func TestReferenceScenarios(t *testing.T) {

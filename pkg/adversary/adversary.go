@@ -7,7 +7,7 @@
 //
 //	sim := core.New(core.SimConfig{...,
 //		Byzantine: &core.ByzantineConfig{
-//			FixedByzantineNodes: []core.NodeID{"N5", "N6"},
+//			FixedByzantineNodes: nodes.IDs("N5", "N6"),
 //			Adversary:           adversary.Intercept(adversary.Silent{}),
 //		}})
 //
@@ -54,9 +54,8 @@
 package adversary
 
 import (
-	"math/rand"
-
 	"github.com/lillo/diasim/pkg/core"
+	"slices"
 )
 
 // Base implements every method of core.Adversary as "behave correctly and
@@ -82,7 +81,7 @@ func (Base) OnInstant(core.Control) {}
 type Interceptor interface {
 	// InterceptSend receives the send action of puppet from, the puppet's
 	// neighbours and the adversary's random stream for that puppet.
-	InterceptSend(from core.NodeID, action core.Action, neighbors []core.NodeID, rng *rand.Rand) []core.Action
+	InterceptSend(from core.NodeID, action core.Action, neighbors []core.NodeID, rng *core.Rand) []core.Action
 }
 
 // Intercept turns an interceptor into a local adversary: every puppet
@@ -98,7 +97,7 @@ type intercepting struct {
 func (a intercepting) OnEvent(p *core.Puppet, _ core.Event) {
 	for _, act := range p.Honest() {
 		if act.IsSend() {
-			p.Perform(a.ic.InterceptSend(p.ID(), act, p.Neighbors(), p.Rand())...)
+			p.Perform(a.ic.InterceptSend(p.ID(), act, slices.Collect(p.Neighbors()), p.Rand())...)
 		} else {
 			p.Perform(act)
 		}
@@ -110,7 +109,7 @@ func (a intercepting) OnEvent(p *core.Puppet, _ core.Event) {
 type Silent struct{}
 
 // InterceptSend sends nothing.
-func (Silent) InterceptSend(core.NodeID, core.Action, []core.NodeID, *rand.Rand) []core.Action {
+func (Silent) InterceptSend(core.NodeID, core.Action, []core.NodeID, *core.Rand) []core.Action {
 	return nil
 }
 
@@ -120,7 +119,7 @@ type Corrupting struct {
 }
 
 // InterceptSend sends the message with CorruptedValue as payload.
-func (c Corrupting) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *rand.Rand) []core.Action {
+func (c Corrupting) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *core.Rand) []core.Action {
 	return []core.Action{a.WithPayload(c.CorruptedValue)}
 }
 
@@ -133,7 +132,7 @@ type Equivocating struct {
 }
 
 // InterceptSend corrupts the message with probability CorruptFraction.
-func (e Equivocating) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, rng *rand.Rand) []core.Action {
+func (e Equivocating) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, rng *core.Rand) []core.Action {
 	if rng.Float64() < e.CorruptFraction {
 		a = a.WithPayload(e.CorruptedValue)
 	}
@@ -146,19 +145,18 @@ func (e Equivocating) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeI
 // nodes and the reactions of the correct ones feed each other, and the
 // number of messages grows without limit within a few units of time.)
 //
-//	Adversary: adversary.ForgeAndFlood{ForgedValue: Coordinator{}}
+//	Adversary: &adversary.ForgeAndFlood{ForgedValue: Coordinator{}}
 type ForgeAndFlood struct {
 	Base
 	ForgedValue any // the payload of the flood
-}
 
-// lastFlood is the time of a corrupted node's last flood.
-var lastFlood = core.NewVarWith("adversary_lastFlood", func() int64 { return -1 })
+	flooded map[core.NodeID]int64 // the time of each puppet's last flood, plus 1
+}
 
 // OnEvent runs the honest algorithm, keeps its actions other than sends
 // (timers, state), and, if the puppet would send and has not flooded at
 // this time yet, sends ForgedValue to every neighbour.
-func (f ForgeAndFlood) OnEvent(p *core.Puppet, _ core.Event) {
+func (f *ForgeAndFlood) OnEvent(p *core.Puppet, _ core.Event) {
 	sends := false
 	for _, act := range p.Honest() {
 		if act.IsSend() {
@@ -167,9 +165,12 @@ func (f ForgeAndFlood) OnEvent(p *core.Puppet, _ core.Event) {
 			p.Perform(act)
 		}
 	}
-	if sends && lastFlood.Get(p.Node()) != p.Now() {
-		lastFlood.Set(p.Node(), p.Now())
-		for _, nb := range p.Neighbors() {
+	if f.flooded == nil {
+		f.flooded = map[core.NodeID]int64{}
+	}
+	if sends && f.flooded[p.ID()] != p.Now()+1 {
+		f.flooded[p.ID()] = p.Now() + 1
+		for nb := range p.Neighbors() {
 			p.Send(nb, f.ForgedValue)
 		}
 	}

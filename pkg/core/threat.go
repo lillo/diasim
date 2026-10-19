@@ -1,7 +1,5 @@
 package core
 
-import "math/rand"
-
 // ThreatModel is what the adversary can do to the messages of correct nodes
 // (SimConfig.Threat). The zero value is the standard model of Byzantine
 // fault tolerance: reliable, authenticated channels whose content the
@@ -43,5 +41,5 @@ func DolevYao() ThreatModel {
 // from the sending node's own loss stream. Ready-made models are in package
 // network.
 type LossModel interface {
-	Lost(rng *rand.Rand, from, to NodeID, payload any) bool
+	Lost(rng *Rand, from, to NodeID, payload any) bool
 }

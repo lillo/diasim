@@ -165,7 +165,7 @@ t=29   DEBUG MSG_SEND       N2         to=N5 payload=Vote(term=1,granted=false)
 t=29   DEBUG MSG_SCHED      N2         to=N5 deliverAt=39 payload=Vote(term=1,granted=false)
 t=30   INFO  NODE_RECOVER   N6         node recovered
 t=30   INFO  NODE_START     N6         node initialised
-t=30   INFO  OUTPUT         N6         leader=
+t=30   INFO  OUTPUT         N6         leader=-
 t=30   DEBUG TIMER_SET      N6         fireAt=49 timer=election
 t=30   WARN  MSG_DROP       N0         from=N3 reason=node crashed
 t=30   WARN  MSG_DROP       N0         from=N5 reason=node crashed
@@ -589,7 +589,7 @@ t=89   INFO  MSG_DELIVER    N2         from=N3 payload=AppendEntriesReply(term=3
 t=89   INFO  MSG_DELIVER    N2         from=N4 payload=AppendEntriesReply(term=3,ok=true,match=1)
 t=90   INFO  NODE_RECOVER   N0         node recovered
 t=90   INFO  NODE_START     N0         node initialised
-t=90   INFO  OUTPUT         N0         leader=
+t=90   INFO  OUTPUT         N0         leader=-
 t=90   DEBUG TIMER_SET      N0         fireAt=106 timer=election
 t=90   DEBUG TIMER_SET      N0         fireAt=110 timer=clientRetry
 t=90   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election

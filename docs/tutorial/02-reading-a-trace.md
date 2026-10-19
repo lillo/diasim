@@ -67,11 +67,13 @@ func (m Msg) String() string { return fmt.Sprintf("FLOOD(%v)", m.Value) }
 
 A node can write its own lines in the trace with the method `n.Note`, which
 takes a format and arguments like `fmt.Printf`. In the code below, a node
-notes when it ignores a copy of the value it already has:
+notes when it ignores a copy of the value it already has. The sender
+`m.From` is an identifier; `n.NameOf` gives its name, which is what a person
+reading the trace wants:
 
 ```go
 if received.Get(n) {
-	n.Note("already have it, ignoring the copy from %s", m.From)
+	n.Note("already have it, ignoring the copy from %s", n.NameOf(m.From))
 	return
 }
 ```

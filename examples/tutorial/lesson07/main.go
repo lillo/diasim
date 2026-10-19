@@ -55,7 +55,7 @@ func (a *Flood) OnStart(n *core.Node) {
 		a.deliver(n, a.Value)
 	}
 	if received.Get(n) {
-		a.forward(n, "")
+		a.forward(n, core.NoNode)
 	}
 }
 
@@ -85,7 +85,7 @@ func (a *Flood) OnTick(n *core.Node) {
 	}
 	// In neighbour order, not by ranging over the map: Go visits a map in a
 	// random order, and the run would not be reproducible (lesson 3).
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if pending.Get(n)[nb] {
 			n.Send(nb, Msg{Value: value.Get(n)})
 		}
@@ -102,7 +102,7 @@ func (a *Flood) deliver(n *core.Node, v any) {
 // forward sends the value to every neighbour but except, and waits for
 // their acknowledgements.
 func (a *Flood) forward(n *core.Node, except core.NodeID) {
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if nb != except {
 			n.Send(nb, Msg{Value: value.Get(n)})
 			pending.Get(n)[nb] = true
@@ -114,11 +114,11 @@ func (a *Flood) forward(n *core.Node, except core.NodeID) {
 }
 
 // config is the simulation of the previous lessons, on any topology.
-func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
+func config(nodes core.Nodes, topo core.TopologyReader, seed int64) core.SimConfig {
 	return core.SimConfig{
-		Nodes:     ids,
+		Nodes:     nodes,
 		Topology:  topo,
-		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
 		LogOutput: os.Stdout,
@@ -126,12 +126,12 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 	}
 }
 
-// missing returns the nodes that did not deliver.
-func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
-	var out []core.NodeID
-	for _, id := range ids {
+// missing returns the names of the nodes that did not deliver.
+func missing(sim *core.Simulator) []string {
+	var out []string
+	for _, id := range sim.Nodes().All() {
 		if len(outputs.Deliver.Values(sim, id)) == 0 {
-			out = append(out, id)
+			out = append(out, sim.Name(id))
 		}
 	}
 	return out
@@ -139,39 +139,35 @@ func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
 
 // everyNodeDelivered is a stop condition: it holds when every node has
 // delivered.
-func everyNodeDelivered(ids []core.NodeID) func(*core.Simulator) bool {
-	return func(sim *core.Simulator) bool {
-		return len(missing(sim, ids)) == 0
-	}
+func everyNodeDelivered(sim *core.Simulator) bool {
+	return len(missing(sim)) == 0
 }
 
 // everyLiveNodeDelivered holds when every node that is up now has
 // delivered. It is a trap: see the third run of main.
-func everyLiveNodeDelivered(ids []core.NodeID) func(*core.Simulator) bool {
-	return func(sim *core.Simulator) bool {
-		for _, id := range ids {
-			if !sim.IsCrashed(id) && len(outputs.Deliver.Values(sim, id)) == 0 {
-				return false
-			}
+func everyLiveNodeDelivered(sim *core.Simulator) bool {
+	for _, id := range sim.Nodes().All() {
+		if !sim.IsCrashed(id) && len(outputs.Deliver.Values(sim, id)) == 0 {
+			return false
 		}
-		return true
 	}
+	return true
 }
 
 // report prints how a run ended.
-func report(name string, sim *core.Simulator, ids []core.NodeID) {
+func report(name string, sim *core.Simulator) {
 	end := sim.EndReason()
 	if end == "" {
 		end = "no event left"
 	}
 	fmt.Printf("%s: ended at t=%d (%s), %d messages, missing %v, down %v\n",
-		name, sim.Time(), end, sends(sim), missing(sim, ids), down(sim, ids))
+		name, sim.Time(), end, sim.Count(core.KindMsgSend), missing(sim), down(sim))
 }
 
 func main() {
-	ids := core.IDs("N", 6)
+	nodes := core.Numbered("N", 6)
 	ring := func() core.SimConfig {
-		cfg := config(ids, topology.Ring(ids), 1)
+		cfg := config(nodes, topology.Ring(nodes), 1)
 		cfg.LogOutput = io.Discard
 		cfg.Delay = &core.FixedDelay{Min: 1, Max: 1} // every message takes 1
 		return cfg
@@ -180,56 +176,45 @@ func main() {
 	// N2 crashes permanently: its neighbours retransmit to it forever. The
 	// horizon ends the run.
 	cfg := ring()
-	cfg.Failures = core.Schedule{{Node: "N2", At: 1}}
+	cfg.Failures = core.Schedule{{Node: nodes.ID("N2"), At: 1}}
 	cfg.MaxTime = 200
 	sim := core.New(cfg)
 	sim.Run()
-	report("horizon       ", sim, ids)
+	report("horizon       ", sim)
 
 	// The same, with a stop condition: the run ends when the job is done.
 	cfg = ring()
-	cfg.Failures = core.Schedule{{Node: "N2", At: 1}}
+	cfg.Failures = core.Schedule{{Node: nodes.ID("N2"), At: 1}}
 	cfg.MaxTime = 200
-	cfg.StopWhen = everyLiveNodeDelivered(ids)
+	cfg.StopWhen = everyLiveNodeDelivered
 	sim = core.New(cfg)
 	sim.Run()
-	report("stop condition", sim, ids)
+	report("stop condition", sim)
 
 	// The trap: N2 is down only until t=30, but the run stops before it
 	// recovers.
 	cfg = ring()
-	cfg.Failures = core.Schedule{{Node: "N2", At: 1, Until: 30}}
+	cfg.Failures = core.Schedule{{Node: nodes.ID("N2"), At: 1, Until: 30}}
 	cfg.MaxTime = 200
-	cfg.StopWhen = everyLiveNodeDelivered(ids)
+	cfg.StopWhen = everyLiveNodeDelivered
 	sim = core.New(cfg)
 	sim.Run()
-	report("trap          ", sim, ids)
+	report("trap          ", sim)
 
 	// The right condition for a crash that ends: every node delivered.
-	cfg.StopWhen = everyNodeDelivered(ids)
+	cfg.StopWhen = everyNodeDelivered
 	sim = core.New(cfg)
 	sim.Run()
-	report("every node    ", sim, ids)
+	report("every node    ", sim)
 }
 
-// down returns the nodes that are crashed at the end of the run.
-func down(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
-	var out []core.NodeID
-	for _, id := range ids {
+// down returns the names of the nodes that are crashed at the end of the run.
+func down(sim *core.Simulator) []string {
+	var out []string
+	for _, id := range sim.Nodes().All() {
 		if sim.IsCrashed(id) {
-			out = append(out, id)
+			out = append(out, sim.Name(id))
 		}
 	}
 	return out
-}
-
-// sends counts the messages sent in a run.
-func sends(sim *core.Simulator) int {
-	sent := 0
-	for _, r := range sim.Logger().Records() {
-		if r.Kind == core.KindMsgSend {
-			sent++
-		}
-	}
-	return sent
 }

@@ -194,19 +194,19 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 	if c.adversary != nil && n.byzantine {
 		for _, a := range actions {
 			if a.IsSend() {
-				c.log.byzantineSend(cs, t, a.SendTo, a.Payload)
+				c.log.byzantineSend(cs, t, a.to, a.payload)
 			}
 		}
 	}
 
 	for _, a := range actions {
-		switch a.Type {
+		switch a.typ {
 
 		case ActionSend:
-			to := a.SendTo
+			to := a.to
 			n.sent++
 			id := MsgID{From: from, Seq: n.sent}
-			c.log.msgSend(cs, t, id, to, a.Payload)
+			c.log.msgSend(cs, t, id, to, a.payload)
 			if !c.topo.HasEdge(from, to) {
 				c.log.msgDropped(cs, t, id, to, "not a neighbor")
 				continue
@@ -215,7 +215,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 				c.log.msgDropped(cs, t, id, to, "link failed")
 				continue
 			}
-			if c.loss != nil && c.loss.Lost(n.lossRand(), from, to, a.Payload) {
+			if c.loss != nil && c.loss.Lost(n.lossRand(), from, to, a.payload) {
 				c.log.msgDropped(cs, t, id, to, "lost")
 				continue
 			}
@@ -226,7 +226,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			link := n.linkSent[to]
 			var delay int64
 			if c.replay != nil {
-				d, why := c.replay.delay(from, to, link, a.Payload)
+				d, why := c.replay.delay(from, to, link, a.payload)
 				if why != "" {
 					if c.replay.diverge(why) {
 						c.log.divergence(cs, t, why)
@@ -235,14 +235,14 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 				}
 				delay = d
 			} else if rd, ok := c.delay.(RandomDelay); ok {
-				delay = rd.RandomDelay(n.delayRand(), from, to, a.Payload)
+				delay = rd.RandomDelay(n.delayRand(), from, to, a.payload)
 			} else {
-				delay = c.delay.Delay(from, to, a.Payload)
+				delay = c.delay.Delay(from, to, a.payload)
 			}
 			if delay < 1 {
 				delay = 1
 			}
-			msg := &Message{From: from, To: to, Payload: a.Payload, id: id, origin: from}
+			msg := &Message{From: from, To: to, Payload: a.payload, id: id, origin: from}
 			if c.adv != nil {
 				deliveries := c.adv.onSend(cs, t, n, msg, delay)
 				if len(deliveries) == 0 {
@@ -261,16 +261,16 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			}
 			deliverAt := t + delay
 			if c.checkPayloads {
-				msg.fingerprint = payloadFingerprint(a.Payload)
+				msg.fingerprint = payloadFingerprint(a.payload)
 			}
 			c.schedule(created(&event{Time: deliverAt, Type: evMessage, NodeID: to, Msg: msg}))
-			c.log.msgScheduled(cs, t, id, to, link, deliverAt, a.Payload)
+			c.log.msgScheduled(cs, t, id, to, link, deliverAt, a.payload)
 
 		case actionOutput:
 			c.commitOutput(cs, t, n, a)
 
 		case actionNote:
-			c.log.note(cs, t, a.Payload.(string))
+			c.log.note(cs, t, a.payload.(string))
 
 		case actionStop:
 			if !n.stopRequested {
@@ -279,7 +279,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			}
 
 		case ActionSetTimer:
-			delay := a.Delay
+			delay := a.delay
 			if delay < 1 {
 				delay = 1
 			}

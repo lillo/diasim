@@ -7,14 +7,14 @@ import (
 	"github.com/lillo/diasim/pkg/core"
 )
 
-var ids = core.IDs("N", 7) // n = 7, F = 2
+var seven = core.Numbered("N", 7) // n = 7, F = 2
 
 // runWith runs Bracha with the given Byzantine nodes and adversary (none if
 // coalition is empty).
-func runWith(seed int64, coalition []core.NodeID, adv core.Adversary) *core.Simulator {
-	cfg := config(ids, 2, seed)
+func runWith(seed int64, coalition []string, adv core.Adversary) *core.Simulator {
+	cfg := config(seven, 2, seed)
 	if len(coalition) > 0 {
-		cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: coalition, Adversary: adv}
+		cfg.Byzantine = &core.ByzantineConfig{FixedByzantineNodes: seven.IDs(coalition...), Adversary: adv}
 	}
 	sim := core.New(cfg)
 	sim.Run()
@@ -26,10 +26,10 @@ func runWith(seed int64, coalition []core.NodeID, adv core.Adversary) *core.Simu
 func TestNoFaults(t *testing.T) {
 	for seed := int64(1); seed <= 20; seed++ {
 		sim := runWith(seed, nil, nil)
-		if o := outcome(sim, ids); o["hello"] != 7 {
+		if o := outcome(sim); o["hello"] != 7 {
 			t.Fatalf("seed %d: %v", seed, o)
 		}
-		if got, want := sends(sim), (7-1)*(2*7+1); got != want {
+		if got, want := sim.Count(core.KindMsgSend), (7-1)*(2*7+1); got != want {
 			t.Fatalf("seed %d: %d messages, want %d", seed, got, want)
 		}
 	}
@@ -39,8 +39,8 @@ func TestNoFaults(t *testing.T) {
 // delivers the initiator's value, and only that.
 func TestLiars(t *testing.T) {
 	for seed := int64(1); seed <= 100; seed++ {
-		sim := runWith(seed, []core.NodeID{"N5", "N6"}, adversary.Intercept(liar{Value: "evil"}))
-		if o := outcome(sim, ids); o["hello"] != 5 {
+		sim := runWith(seed, []string{"N5", "N6"}, adversary.Intercept(liar{Value: "evil"}))
+		if o := outcome(sim); o["hello"] != 5 {
 			t.Fatalf("seed %d: %v", seed, o)
 		}
 	}
@@ -50,8 +50,8 @@ func TestLiars(t *testing.T) {
 // nodes all deliver the same value, or none does.
 func TestByzantineInitiator(t *testing.T) {
 	for seed := int64(1); seed <= 100; seed++ {
-		sim := runWith(seed, []core.NodeID{"N0", "N6"}, splitBrain())
-		if o := outcome(sim, ids); o["hello"] > 0 && o["evil"] > 0 {
+		sim := runWith(seed, []string{"N0", "N6"}, splitBrain())
+		if o := outcome(sim); o["hello"] > 0 && o["evil"] > 0 {
 			t.Fatalf("seed %d: correct nodes disagree: %v", seed, o)
 		}
 	}
@@ -62,8 +62,8 @@ func TestByzantineInitiator(t *testing.T) {
 func TestCoalitionTooLarge(t *testing.T) {
 	split := 0
 	for seed := int64(1); seed <= 100; seed++ {
-		sim := runWith(seed, []core.NodeID{"N0", "N5", "N6"}, splitBrain())
-		if o := outcome(sim, ids); o["hello"] > 0 && o["evil"] > 0 {
+		sim := runWith(seed, []string{"N0", "N5", "N6"}, splitBrain())
+		if o := outcome(sim); o["hello"] > 0 && o["evil"] > 0 {
 			split++
 		}
 	}
@@ -79,6 +79,6 @@ func TestResilienceCheck(t *testing.T) {
 			t.Error("6 nodes with F = 2 started")
 		}
 	}()
-	six := core.IDs("N", 6)
+	six := core.Numbered("N", 6)
 	core.New(config(six, 2, 1)).Run()
 }

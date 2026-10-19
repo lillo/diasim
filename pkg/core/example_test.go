@@ -35,16 +35,16 @@ func (a *Flood) OnTick(*core.Node) {}
 
 // A first simulation: naive flooding on a ring of five nodes.
 func Example() {
-	ids := core.IDs("N", 5)
+	nodes := core.Numbered("N", 5)
 	sim := core.New(core.SimConfig{
-		Nodes: ids, Topology: topology.Ring(ids),
-		Algorithm: &Flood{Initiator: "N0"},
+		Nodes: nodes, Topology: topology.Ring(nodes),
+		Algorithm: &Flood{Initiator: nodes.ID("N0")},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      42,
 		LogOutput: io.Discard, // no text trace
 	})
 	steps := sim.Run()
-	fmt.Println(outputs.Deliver.Last(sim))
+	fmt.Println(core.ByName(sim, outputs.Deliver.Last(sim)))
 	fmt.Println(steps, "events, ended at t =", sim.Time())
 	// Output:
 	// map[N0:hello N1:hello N2:hello N3:hello N4:hello]

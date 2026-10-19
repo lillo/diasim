@@ -9,11 +9,12 @@ import (
 )
 
 func TestSchedules(t *testing.T) {
-	got := append(faults.Crash([]core.NodeID{"N1"}, 2), faults.CrashRecover([]core.NodeID{"N2", "N3"}, 3, 7)...)
+	nodes := core.Numbered("N", 4)
+	got := append(faults.Crash(nodes.IDs("N1"), 2), faults.CrashRecover(nodes.IDs("N2", "N3"), 3, 7)...)
 	want := core.Schedule{
-		{Node: "N1", At: 2},
-		{Node: "N2", At: 3, Until: 7},
-		{Node: "N3", At: 3, Until: 7},
+		{Node: nodes.ID("N1"), At: 2},
+		{Node: nodes.ID("N2"), At: 3, Until: 7},
+		{Node: nodes.ID("N3"), At: 3, Until: 7},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)

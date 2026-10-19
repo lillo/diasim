@@ -1,5 +1,7 @@
 package core
 
+import "iter"
+
 // Node is the view an algorithm has of the node it runs on. A handler reads
 // and updates the node's state (Var), and records sends and timers, which
 // the simulator carries out when the handler returns.
@@ -10,6 +12,8 @@ package core
 // IsCorrect), not to the algorithm.
 type Node struct {
 	id        NodeID
+	name      string
+	nodes     Nodes // the run's nodes, for NameOf
 	crashed   bool
 	byzantine bool // persists through crashes and recoveries
 	// restartCount counts the recoveries of this node. A timer remembers the
@@ -48,9 +52,11 @@ type Node struct {
 	stopRequested bool
 }
 
-func newNode(id NodeID, topo TopologyReader, buf actionBuffer) *Node {
+func newNode(id NodeID, nodes Nodes, topo TopologyReader, buf actionBuffer) *Node {
 	return &Node{
 		id:       id,
+		name:     nodes.Name(id),
+		nodes:    nodes,
 		state:    make(map[string]any),
 		topology: topo,
 		runtime:  buf,
@@ -60,8 +66,19 @@ func newNode(id NodeID, topo TopologyReader, buf actionBuffer) *Node {
 // ID returns the node's identifier.
 func (n *Node) ID() NodeID { return n.id }
 
-// Neighbors returns the nodes this node can send messages to.
-func (n *Node) Neighbors() []NodeID { return n.topology.Neighbors(n.id) }
+// Name returns the node's name (see Nodes), for notes and debugging.
+func (n *Node) Name() string { return n.name }
+
+// NameOf returns the name of node id, for notes and debugging:
+// n.Note("copy from %s", n.NameOf(m.From)).
+func (n *Node) NameOf(id NodeID) string { return n.nodes.Name(id) }
+
+// Neighbors returns the nodes this node can send messages to, in the order
+// of the topology: for nb := range n.Neighbors() { ... }.
+func (n *Node) Neighbors() iter.Seq[NodeID] { return n.topology.Neighbors(n.id) }
+
+// Degree returns the number of the node's neighbours.
+func (n *Node) Degree() int { return n.topology.Degree(n.id) }
 
 // IsNeighbor reports whether this node can send messages to id.
 func (n *Node) IsNeighbor(id NodeID) bool { return n.topology.HasEdge(n.id, id) }
@@ -98,9 +115,9 @@ func (n *Node) lookupStable(key string) (any, bool) {
 // or build a new value). SimConfig.CheckPayloadIsolation detects violations.
 func (n *Node) Send(to NodeID, payload any) {
 	n.runtime.AddAction(Action{
-		Type:    ActionSend,
-		SendTo:  to,
-		Payload: payload,
+		typ:     ActionSend,
+		to:      to,
+		payload: payload,
 	})
 }
 
@@ -108,7 +125,7 @@ func (n *Node) Send(to NodeID, payload any) {
 // neighbour order: n.Broadcast(p) sends to all neighbours,
 // n.Broadcast(p, msg.From) to all but the sender of msg.
 func (n *Node) Broadcast(payload any, except ...NodeID) {
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if !containsID(except, nb) {
 			n.Send(nb, payload)
 		}
@@ -140,14 +157,20 @@ func (n *Node) SetTimer(delay int64) {
 		delay = 1
 	}
 	n.runtime.AddAction(Action{
-		Type:  ActionSetTimer,
-		Delay: delay,
+		typ:   ActionSetTimer,
+		delay: delay,
 	})
 }
 
-// TopologyReader is the network topology as the simulator sees it.
+// TopologyReader is the network topology as the simulator sees it: who can
+// send to whom. Neighbors is an iterator, so that a topology need not
+// materialize its links (a full mesh can compute them).
 type TopologyReader interface {
-	Neighbors(id NodeID) []NodeID
+	// Neighbors yields the nodes id can send to, always in the same order.
+	Neighbors(id NodeID) iter.Seq[NodeID]
+	// Degree is the number of id's neighbours.
+	Degree(id NodeID) int
+	// HasEdge reports whether from can send to to.
 	HasEdge(from, to NodeID) bool
 }
 

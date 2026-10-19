@@ -2,7 +2,6 @@ package experiment
 
 import (
 	"github.com/lillo/diasim/pkg/core"
-	"github.com/lillo/diasim/pkg/trace"
 )
 
 // Run is a finished run, as the measures see it.
@@ -17,8 +16,7 @@ type Run struct {
 	Steps       int             // events processed
 	End         int64           // time of the last event
 	EndReason   string          // see core.Simulator.EndReason
-	// Counts are the trace records of each kind (messages sent: Counts[core.KindMsgSend]).
-	Counts trace.Counter
+
 }
 
 // Correct returns the nodes neither crashed nor Byzantine at the end.
@@ -122,7 +120,7 @@ func Steps() Measure {
 
 // Messages is the number of messages sent.
 func Messages() Measure {
-	return CountOf("messages", func(r Run) float64 { return float64(r.Counts[core.KindMsgSend]) })
+	return CountOf("messages", func(r Run) float64 { return float64(r.Sim.Count(core.KindMsgSend)) })
 }
 
 // Terminated: the run was not cut by the horizon (MaxTime): it ended by

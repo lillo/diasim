@@ -153,11 +153,11 @@ func run(s experiment.Scenario) core.SimConfig {
 
 	switch a := s.String("algorithm"); a {
 	case "naive":
-		cfg.Algorithm = &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
+		cfg.Algorithm = &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello"}
 	case "reliable":
-		cfg.Algorithm = &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello"}
 	case "bracha":
-		cfg.Algorithm = &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (len(ids) - 1) / 3}
+		cfg.Algorithm = &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "hello", F: (len(ids) - 1) / 3}
 	default:
 		panic("unknown algorithm " + a)
 	}

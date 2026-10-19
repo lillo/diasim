@@ -1,6 +1,6 @@
 package core
 
-import "math/rand"
+import "iter"
 
 // The adversary (roadmap item C3, specification in §3.0-bis of the roadmap).
 //
@@ -70,14 +70,16 @@ func (p *Puppet) ID() NodeID { return p.n.id }
 func (p *Puppet) Now() int64 { return p.n.now }
 
 // Neighbors returns the neighbours of the corrupted node.
-func (p *Puppet) Neighbors() []NodeID { return p.n.Neighbors() }
+func (p *Puppet) Neighbors() iter.Seq[NodeID] { return p.n.Neighbors() }
 
 // Rand returns the node's adversary stream (reproducible, see streams.go).
-func (p *Puppet) Rand() *rand.Rand { return p.n.adversaryRand() }
+func (p *Puppet) Rand() *Rand { return p.n.adversaryRand() }
 
-// Node returns the node, to read and write its state with the algorithm's
-// variables (the adversary knows everything about its puppets).
-func (p *Puppet) Node() *Node { return p.n }
+// State returns the corrupted node's state, read-only, to read with the
+// algorithm's variables: the adversary knows everything about its puppets.
+// It cannot write it: what a puppet does is decided by the adversary anyway,
+// and state of its own the adversary keeps in itself.
+func (p *Puppet) State() NodeView { return NodeView{p.n} }
 
 // Honest runs the correct algorithm on the event and returns the actions it
 // records, without performing them: the adversary decides what to do with
@@ -114,12 +116,12 @@ func (p *Puppet) Perform(a ...Action) { p.out.actions = append(p.out.actions, a.
 
 // Send sends payload as the corrupted node.
 func (p *Puppet) Send(to NodeID, payload any) {
-	p.Perform(Action{Type: ActionSend, SendTo: to, Payload: payload})
+	p.Perform(Action{typ: ActionSend, to: to, payload: payload})
 }
 
 // Broadcast sends payload to every neighbour except the ones listed.
 func (p *Puppet) Broadcast(payload any, except ...NodeID) {
-	for _, nb := range p.Neighbors() {
+	for nb := range p.Neighbors() {
 		if !containsID(except, nb) {
 			p.Send(nb, payload)
 		}
@@ -127,10 +129,10 @@ func (p *Puppet) Broadcast(payload any, except ...NodeID) {
 }
 
 // IsSend reports whether the action sends a message.
-func (a Action) IsSend() bool { return a.Type == ActionSend }
+func (a Action) IsSend() bool { return a.typ == ActionSend }
 
 // WithPayload returns the action with another payload.
-func (a Action) WithPayload(p any) Action { a.Payload = p; return a }
+func (a Action) WithPayload(p any) Action { a.payload = p; return a }
 
 // WithTo returns the action with another destination.
-func (a Action) WithTo(to NodeID) Action { a.SendTo = to; return a }
+func (a Action) WithTo(to NodeID) Action { a.to = to; return a }

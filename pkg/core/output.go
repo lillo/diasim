@@ -71,7 +71,7 @@ func (o Output[T]) Emit(n *Node, v T) { o.EmitFor(n, "", v) }
 // EmitFor declares a value for one instance of the algorithm (the broadcast
 // of one sender, the consensus of one slot); Once applies per instance.
 func (o Output[T]) EmitFor(n *Node, instance string, v T) {
-	n.runtime.AddAction(Action{Type: actionOutput, Payload: v, outName: o.name, outSem: o.sem, instance: instance})
+	n.runtime.AddAction(Action{typ: actionOutput, payload: v, outName: o.name, outSem: o.sem, instance: instance})
 }
 
 // Last returns, for every node that emitted the output (single instance),
@@ -81,11 +81,11 @@ func (o Output[T]) Last(s *Simulator) map[NodeID]T { return o.LastFor(s, "") }
 // LastFor is Last for one instance.
 func (o Output[T]) LastFor(s *Simulator, instance string) map[NodeID]T {
 	out := make(map[NodeID]T)
-	for _, id := range s.cfg.Nodes {
-		for _, e := range s.nodes[id].emissions {
+	for _, n := range s.nodes[1:] {
+		for _, e := range n.emissions {
 			if e.Name == o.name && e.Instance == instance {
 				if v, ok := e.Value.(T); ok {
-					out[id] = v
+					out[n.id] = v
 				}
 			}
 		}
@@ -97,7 +97,7 @@ func (o Output[T]) LastFor(s *Simulator, instance string) map[NodeID]T {
 // for a Sequence, the sequence.
 func (o Output[T]) Values(s *Simulator, id NodeID) []T {
 	var out []T
-	if n := s.nodes[id]; n != nil {
+	if n := s.node(id); n != nil {
 		for _, e := range n.emissions {
 			if e.Name == o.name && e.Instance == "" {
 				if v, ok := e.Value.(T); ok {
@@ -126,18 +126,18 @@ type Emission struct {
 // carries the time and the node, and keeps its place among the node's
 // actions.
 func (n *Node) Note(format string, args ...any) {
-	n.runtime.AddAction(Action{Type: actionNote, Payload: fmt.Sprintf(format, args...)})
+	n.runtime.AddAction(Action{typ: actionNote, payload: fmt.Sprintf(format, args...)})
 }
 
 // RequestStop declares that, as far as this node is concerned, the run can
 // end. With SimConfig.StopOnRequest the run ends after the instant in which
 // every node that is not crashed has requested it. A restart clears the
 // request.
-func (n *Node) RequestStop() { n.runtime.AddAction(Action{Type: actionStop}) }
+func (n *Node) RequestStop() { n.runtime.AddAction(Action{typ: actionStop}) }
 
 // commitOutput records an emission and checks the semantics of its output.
 func (c *committer) commitOutput(cs cause, t int64, n *Node, a Action) {
-	e := Emission{Time: t, Node: n.id, Name: a.outName, Instance: a.instance, Value: a.Payload}
+	e := Emission{Time: t, Node: n.id, Name: a.outName, Instance: a.instance, Value: a.payload}
 	n.emissions = append(n.emissions, e)
 	c.log.output(cs, t, e)
 	if a.outSem == Once {
@@ -178,7 +178,7 @@ func (c *committer) violation(cs cause, t int64, n *Node, text string) {
 // Emissions returns the output values node id emitted, of every output,
 // in order.
 func (s *Simulator) Emissions(id NodeID) []Emission {
-	if n := s.nodes[id]; n != nil {
+	if n := s.node(id); n != nil {
 		return append([]Emission(nil), n.emissions...)
 	}
 	return nil
@@ -187,8 +187,8 @@ func (s *Simulator) Emissions(id NodeID) []Emission {
 // Violations returns the violations of output semantics, by time and node.
 func (s *Simulator) Violations() []Violation {
 	var out []Violation
-	for _, id := range s.cfg.Nodes {
-		out = append(out, s.nodes[id].violations...)
+	for _, n := range s.nodes[1:] {
+		out = append(out, n.violations...)
 	}
 	sort.SliceStable(out, func(i, j int) bool {
 		if out[i].Time != out[j].Time {

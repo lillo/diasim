@@ -25,9 +25,8 @@ func expect(t *testing.T, what string, got, want any) {
 }
 
 func replayConfig(algo core.Algorithm) core.SimConfig {
-	ids := goldenIDs(7)
 	return core.SimConfig{
-		Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: algo,
+		Nodes: goldenNodes, Topology: topology.FullMesh(goldenNodes), Algorithm: algo,
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 11,
 		LogOutput: io.Discard, MaxTime: 400,
 		Failures: &core.FailureConfig{NodeFailureRate: 0.3, LinkFailureRate: 0.1,
@@ -36,8 +35,7 @@ func replayConfig(algo core.Algorithm) core.SimConfig {
 }
 
 func raftAlgo() core.Algorithm {
-	ids := goldenIDs(7)
-	return &raft.Algorithm{Initiator: ids[0], Values: []any{"v1", "v2", "v3"}}
+	return &raft.Algorithm{Initiator: goldenNodes.ID("N0"), Values: []any{"v1", "v2", "v3"}}
 }
 
 // signature is a trace without its header (which names the seed), as a
@@ -89,7 +87,7 @@ func TestReplayReproducesRun(t *testing.T) {
 			t.Fatalf("divergence: %s", why)
 		}
 		sameTrace(t, sim.Logger().Records(), recorded)
-		expect(t, "committed", fmt.Sprint(raft.Committed(sim, "N3")), fmt.Sprint(raft.Committed(orig, "N3")))
+		expect(t, "committed", fmt.Sprint(raft.Committed(sim, goldenNodes.ID("N3"))), fmt.Sprint(raft.Committed(orig, goldenNodes.ID("N3"))))
 	})
 }
 
@@ -131,11 +129,11 @@ type chatty struct {
 }
 
 func (c *chatty) OnMessage(n *core.Node, m core.Message) {
-	if n.ID() == "N2" && !c.done {
+	if n.Name() == "N2" && !c.done {
 		c.done = true
 		switch c.change {
 		case "extra":
-			n.Send("N4", ackflood.Msg{Kind: "FLOOD_HELLO"})
+			n.Send(goldenNodes.ID("N4"), ackflood.Msg{Kind: "FLOOD_HELLO"})
 		case "payload":
 			c.Algorithm.OnMessage(n, core.Message{From: m.From, To: m.To, Payload: ackflood.Msg{Kind: "FLOOD", Value: "changed"}})
 			return
@@ -148,13 +146,13 @@ func (c *chatty) OnMessage(n *core.Node, m core.Message) {
 type pinger struct{ count int64 }
 
 func (p pinger) OnStart(n *core.Node) {
-	if n.ID() == "N0" {
+	if n.Name() == "N0" {
 		tA.Start(n, 1)
 	}
 }
 func (pinger) OnMessage(*core.Node, core.Message) {}
 func (p pinger) OnTick(n *core.Node) {
-	n.Send("N1", fmt.Sprintf("ping %d", n.Now()))
+	n.Send(goldenNodes.ID("N1"), fmt.Sprintf("ping %d", n.Now()))
 	if n.Now() < p.count {
 		tA.Start(n, 1)
 	}
@@ -163,7 +161,7 @@ func (p pinger) OnTick(n *core.Node) {
 var tA = core.NewTimer("a")
 
 func TestReplayDetectsDivergence(t *testing.T) {
-	flood := func() core.Algorithm { return &ackflood.Algorithm{Initiator: "N0", Value: "x"} }
+	flood := func() core.Algorithm { return &ackflood.Algorithm{Initiator: goldenNodes.ID("N0"), Value: "x"} }
 	record := func(algo core.Algorithm) *core.Decisions {
 		cfg := replayConfig(algo)
 		cfg.Failures = nil
@@ -210,8 +208,8 @@ func TestReplayDetectsDivergence(t *testing.T) {
 				}
 			}
 			expect(t, "DIVERGENCE records", divs, []string{why})
-			if tc.name != "fewer messages" && !strings.Contains(end.Details(), "stopped: divergence") {
-				t.Errorf("the run did not stop at the divergence: %s", end.Details())
+			if tc.name != "fewer messages" && !strings.Contains(end.Details(goldenNodes), "stopped: divergence") {
+				t.Errorf("the run did not stop at the divergence: %s", end.Details(goldenNodes))
 			}
 		})
 	}

@@ -3,17 +3,27 @@
 // core.TopologyReader).
 //
 // A Graph is directed; AddBiEdge adds a link in both directions. Ring, Line
-// and FullMesh build the common topologies over a list of nodes:
+// and FullMesh build the common topologies over the nodes of a run:
 //
-//	ids := core.IDs("N", 8)
-//	cfg := core.SimConfig{Nodes: ids, Topology: topology.Ring(ids), ...}
+//	nodes := core.Numbered("N", 8)
+//	cfg := core.SimConfig{Nodes: nodes, Topology: topology.Ring(nodes), ...}
+//
+// A custom graph names its nodes by ID:
+//
+//	g := topology.New()
+//	g.AddBiEdge(nodes.ID("N0"), nodes.ID("N3"))
 //
 // A node's neighbours (Node.Neighbors, the targets of Node.Broadcast) are
 // its outgoing links, in the order they were added: the order is part of the
 // configuration, so runs are reproducible.
 package topology
 
-import "github.com/lillo/diasim/pkg/core"
+import (
+	"iter"
+	"slices"
+
+	"github.com/lillo/diasim/pkg/core"
+)
 
 // Graph is a directed communication graph. Its zero value is not usable:
 // create one with New.
@@ -64,11 +74,14 @@ func (g *Graph) Nodes() []core.NodeID {
 	return ids
 }
 
-// Neighbors returns the nodes id has a link to, in the order the links were
-// added. The slice belongs to the graph: do not modify it.
-func (g *Graph) Neighbors(id core.NodeID) []core.NodeID {
-	return g.edges[id]
+// Neighbors yields the nodes id has a link to, in the order the links were
+// added.
+func (g *Graph) Neighbors(id core.NodeID) iter.Seq[core.NodeID] {
+	return slices.Values(g.edges[id])
 }
+
+// Degree returns the number of links from id.
+func (g *Graph) Degree(id core.NodeID) int { return len(g.edges[id]) }
 
 // HasEdge reports whether there is a link from one node to the other.
 func (g *Graph) HasEdge(from, to core.NodeID) bool {
@@ -77,7 +90,8 @@ func (g *Graph) HasEdge(from, to core.NodeID) bool {
 }
 
 // Ring connects each node to the next one, and the last to the first.
-func Ring(ids []core.NodeID) *Graph {
+func Ring(nodes core.Nodes) *Graph {
+	ids := nodes.All()
 	g := New()
 	k := len(ids)
 	for i := 0; i < k; i++ {
@@ -88,7 +102,8 @@ func Ring(ids []core.NodeID) *Graph {
 
 // Line connects each node to the next one: a path, whose first and last
 // nodes have one neighbour.
-func Line(ids []core.NodeID) *Graph {
+func Line(nodes core.Nodes) *Graph {
+	ids := nodes.All()
 	g := New()
 	for _, id := range ids {
 		g.AddNode(id)
@@ -100,7 +115,8 @@ func Line(ids []core.NodeID) *Graph {
 }
 
 // FullMesh connects every node to every other.
-func FullMesh(ids []core.NodeID) *Graph {
+func FullMesh(nodes core.Nodes) *Graph {
+	ids := nodes.All()
 	g := New()
 	for i := 0; i < len(ids); i++ {
 		for j := i + 1; j < len(ids); j++ {

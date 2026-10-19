@@ -43,12 +43,13 @@ nodes are Byzantine and who the adversary is:
 
 ```go
 cfg.Byzantine = &core.ByzantineConfig{
-	FixedByzantineNodes: []core.NodeID{"N3"},
+	FixedByzantineNodes: nodes.IDs("N3"),
 	Adversary:           adversary.Intercept(liar{Value: "evil"}),
 }
 ```
 
-- `FixedByzantineNodes` lists the Byzantine nodes: here N3.
+- `FixedByzantineNodes` lists the Byzantine nodes: here N3 (`nodes.IDs`
+  turns a list of names into a list of identifiers).
   (`ByzantineNodeRate`, instead, draws a fraction of the nodes at random.)
 - `Adversary` is the adversary that runs them, a value of type
   `core.Adversary`. Package `github.com/lillo/diasim/pkg/adversary` has ready-made ones, and
@@ -77,8 +78,8 @@ type liar struct {
 	To    []core.NodeID
 }
 
-func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *rand.Rand) []core.Action {
-	if _, ok := a.Payload.(Msg); ok && (len(l.To) == 0 || slices.Contains(l.To, a.SendTo)) {
+func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *core.Rand) []core.Action {
+	if _, ok := a.Payload().(Msg); ok && (len(l.To) == 0 || slices.Contains(l.To, a.To())) {
 		a = a.WithPayload(Msg{Value: l.Value})
 	}
 	return []core.Action{a}
@@ -88,11 +89,11 @@ func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *ra
 - `InterceptSend` is the method of the interface `adversary.Interceptor`.
   Its parameters are the sender, the send it is about to perform, the
   neighbours of the node and a random stream; the liar uses only the send.
-- A send is a `core.Action`: `a.SendTo` is the receiver, `a.Payload` the
+- A send is a `core.Action`: `a.To()` is the receiver, `a.Payload()` the
   message, and `a.WithPayload(p)` returns the same send with another
   message.
 - `To` restricts the lie to some receivers: with `To` empty the liar lies to
-  everybody; with `To: []core.NodeID{"N5"}`, only to N5. `slices.Contains`,
+  everybody; with `To: nodes.IDs("N5")`, only to N5. `slices.Contains`,
   from Go's standard library, says whether a list contains an element.
 
 `adversary.Intercept(liar{...})` turns the interceptor into an adversary:
@@ -172,7 +173,7 @@ Could redundancy help, as it did with losses in lesson 4? The third part of
 100 seeds:
 
 ```
-one liar in a mesh of 12: 28 runs out of 100 with correct nodes fooled, 42 nodes in all
+one liar in a mesh of 12: 31 runs out of 100 with correct nodes fooled, 48 nodes in all
 ```
 
 In a full mesh every node receives `hello` directly from N0. But it also

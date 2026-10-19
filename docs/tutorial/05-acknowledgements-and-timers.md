@@ -118,7 +118,7 @@ retransmissions:
 
 ```go
 func (a *Flood) forward(n *core.Node, except core.NodeID) {
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if nb != except {
 			n.Send(nb, Msg{Value: value.Get(n)})
 			pending.Get(n)[nb] = true
@@ -132,8 +132,9 @@ func (a *Flood) forward(n *core.Node, except core.NodeID) {
 
 `n.Neighbors()` lists the node's neighbours, and `n.Send(nb, msg)` sends a
 message to one of them: `Broadcast` of lesson 1 is a `Send` to each
-neighbour. The initiator calls `forward(n, "")` in `OnStart` (`""` excludes
-nobody); a node that receives the value for the first time calls
+neighbour. The initiator calls `forward(n, core.NoNode)` in `OnStart`
+(`core.NoNode`, "no node", excludes nobody); a node that receives the value
+for the first time calls
 `forward(n, m.From)`:
 
 ```go
@@ -168,7 +169,7 @@ func (a *Flood) OnTick(n *core.Node) {
 	if !retry.Fired(n) {
 		return
 	}
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if pending.Get(n)[nb] {
 			n.Send(nb, Msg{Value: value.Get(n)})
 		}
@@ -290,8 +291,8 @@ at random, and recovering, and with 10% of the messages lost. It counts the
 runs where some node delivers twice, with a helper `deliveredTwice`:
 
 ```
-line:  30 runs out of 100 with a node that delivers twice
-ring:  43 runs out of 100 with a node that delivers twice
+line:  31 runs out of 100 with a node that delivers twice
+ring:  45 runs out of 100 with a node that delivers twice
 mesh: 100 runs out of 100 with a node that delivers twice
 ```
 

@@ -43,7 +43,7 @@ func (a *Flood) OnMessage(n *core.Node, m core.Message) {
 		return // not ours
 	}
 	if received.Get(n) {
-		n.Note("already have it, ignoring the copy from %s", m.From)
+		n.Note("already have it, ignoring the copy from %s", n.NameOf(m.From))
 		return
 	}
 	a.deliver(n, msg.Value)
@@ -69,11 +69,11 @@ func main() {
 	jsonl := trace.NewJSONWriter(f)
 	defer jsonl.Close()
 
-	ids := core.IDs("N", 6)
+	nodes := core.Numbered("N", 6)
 	sim := core.New(core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &Flood{Initiator: "N0", Value: "hello"},
+		Nodes:     nodes,
+		Topology:  topology.Ring(nodes),
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      1,
 		LogOutput: os.Stdout,      // the trace as text (the default)

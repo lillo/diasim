@@ -25,9 +25,9 @@ quarter of the nodes crashing at random, and looks for the first seed with a
 violation:
 
 ```go
-func firstFailing(ids []core.NodeID) int64 {
+func firstFailing(nodes core.Nodes) int64 {
 	for seed := int64(1); ; seed++ {
-		sim := core.New(config(ids, seed))
+		sim := core.New(config(nodes, seed))
 		sim.Run()
 		if len(sim.Violations()) > 0 {
 			return seed
@@ -43,7 +43,7 @@ It finds seed 3, and runs it again saving its trace in
 f, err := os.Create("results/lesson10.jsonl")
 ...
 jsonl := trace.NewJSONWriter(f)
-cfg := config(ids, seed)
+cfg := config(nodes, seed)
 cfg.Trace = []core.Sink{jsonl}
 sim := core.New(cfg)
 sim.Run()
@@ -152,7 +152,7 @@ that would give a completely different run on its own: another seed, 999,
 and no failure model at all.
 
 ```go
-cfg = config(ids, 999)
+cfg = config(nodes, 999)
 cfg.Failures = nil
 again := replay(cfg, "results/lesson10.jsonl")
 ```

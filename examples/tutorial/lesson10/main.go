@@ -72,7 +72,7 @@ func (a *Flood) OnStart(n *core.Node) {
 	if !a.Remember {
 		if n.ID() == a.Initiator {
 			a.deliver(n, a.Value)
-			a.forward(n, "")
+			a.forward(n, core.NoNode)
 		}
 		return
 	}
@@ -80,7 +80,7 @@ func (a *Flood) OnStart(n *core.Node) {
 		a.deliver(n, a.Value)
 	}
 	if a.has(n) {
-		a.forward(n, "")
+		a.forward(n, core.NoNode)
 	}
 }
 
@@ -110,7 +110,7 @@ func (a *Flood) OnTick(n *core.Node) {
 	}
 	// In neighbour order, not by ranging over the map: Go visits a map in a
 	// random order, and the run would not be reproducible (lesson 3).
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if pending.Get(n)[nb] {
 			n.Send(nb, Msg{Value: a.valueOf(n)})
 		}
@@ -129,7 +129,7 @@ func (a *Flood) deliver(n *core.Node, v any) {
 // forward sends the value to every neighbour but except, and waits for
 // their acknowledgements.
 func (a *Flood) forward(n *core.Node, except core.NodeID) {
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if nb != except {
 			n.Send(nb, Msg{Value: a.valueOf(n)})
 			pending.Get(n)[nb] = true
@@ -141,11 +141,11 @@ func (a *Flood) forward(n *core.Node, except core.NodeID) {
 }
 
 // config is the simulation of lesson 5 with crashes at random and losses.
-func config(ids []core.NodeID, seed int64) core.SimConfig {
+func config(nodes core.Nodes, seed int64) core.SimConfig {
 	return core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
+		Nodes:     nodes,
+		Topology:  topology.Ring(nodes),
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
 		LogOutput: io.Discard,
@@ -159,9 +159,9 @@ func config(ids []core.NodeID, seed int64) core.SimConfig {
 }
 
 // firstFailing returns the first seed whose run has a violation.
-func firstFailing(ids []core.NodeID) int64 {
+func firstFailing(nodes core.Nodes) int64 {
 	for seed := int64(1); ; seed++ {
-		sim := core.New(config(ids, seed))
+		sim := core.New(config(nodes, seed))
 		sim.Run()
 		if len(sim.Violations()) > 0 {
 			return seed
@@ -186,10 +186,10 @@ func replay(cfg core.SimConfig, path string) *core.Simulator {
 }
 
 func main() {
-	ids := core.IDs("N", 8)
+	nodes := core.Numbered("N", 8)
 
 	// 1. Find a run that goes wrong, and save its trace.
-	seed := firstFailing(ids)
+	seed := firstFailing(nodes)
 	if err := os.MkdirAll("results", 0o755); err != nil {
 		panic(err)
 	}
@@ -198,32 +198,32 @@ func main() {
 		panic(err)
 	}
 	jsonl := trace.NewJSONWriter(f)
-	cfg := config(ids, seed)
+	cfg := config(nodes, seed)
 	cfg.Trace = []core.Sink{jsonl}
 	sim := core.New(cfg)
 	sim.Run()
 	jsonl.Close()
-	fmt.Printf("seed %d: %v\n", seed, sim.Violations())
+	fmt.Printf("seed %d: %s\n", seed, nodes.Sprint(sim.Violations()))
 
 	// 2. Replay it: the same run, whatever the seed and the failure model.
-	cfg = config(ids, 999)
+	cfg = config(nodes, 999)
 	cfg.Failures = nil
 	again := replay(cfg, "results/lesson10.jsonl")
-	fmt.Printf("replay: %v, divergence %q\n", again.Violations(), again.Divergence())
+	fmt.Printf("replay: %s, divergence %q\n", nodes.Sprint(again.Violations()), again.Divergence())
 
 	// 3. Replay it with a first fix: received on stable storage.
-	cfg = config(ids, seed)
-	cfg.Algorithm = &Flood{Initiator: ids[0], Value: "hello", Remember: true}
+	cfg = config(nodes, seed)
+	cfg.Algorithm = &Flood{Initiator: nodes.ID("N0"), Value: "hello", Remember: true}
 	fixed := replay(cfg, "results/lesson10.jsonl")
 	fmt.Printf("first fix: ended %q at t=%d\n  %s\n", fixed.EndReason(), fixed.Time(), fixed.Divergence())
 
 	// 4. Replay it with the fix of lesson 6: value on stable storage too.
-	cfg.Algorithm = &Flood{Initiator: ids[0], Value: "hello", Remember: true, KeepValue: true}
+	cfg.Algorithm = &Flood{Initiator: nodes.ID("N0"), Value: "hello", Remember: true, KeepValue: true}
 	fixed = replay(cfg, "results/lesson10.jsonl")
 	fmt.Printf("second fix: ended %q at t=%d\n  %s\n", fixed.EndReason(), fixed.Time(), fixed.Divergence())
 
 	// 5. The second fix on the run of the same seed, without replay.
 	sim = core.New(cfg)
 	sim.Run()
-	fmt.Printf("second fix, seed %d: %v\n", seed, sim.Violations())
+	fmt.Printf("second fix, seed %d: %s\n", seed, nodes.Sprint(sim.Violations()))
 }

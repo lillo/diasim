@@ -285,7 +285,7 @@ func Leaders(sim *core.Simulator, nodes []core.NodeID) map[core.NodeID]core.Node
 	out := map[core.NodeID]core.NodeID{}
 	last := outputs.Leader.Last(sim)
 	for _, id := range Correct(sim, nodes) {
-		if l, ok := last[id]; ok && l != "" {
+		if l, ok := last[id]; ok && l != core.NoNode {
 			out[id] = l
 		}
 	}
@@ -322,7 +322,10 @@ func ElectionTime(sim *core.Simulator, nodes []core.NodeID) (float64, bool) {
 	for _, id := range correct {
 		for _, e := range sim.Emissions(id) {
 			if e.Name == outputs.Leader.Name() && e.Instance == "" {
-				l, _ := e.Value.(core.NodeID)
+				l, ok := e.Value.(core.NodeID)
+				if !ok {
+					l = core.NoNode
+				}
 				evs = append(evs, ev{e.Time, id, l})
 			}
 		}
@@ -336,7 +339,7 @@ func ElectionTime(sim *core.Simulator, nodes []core.NodeID) (float64, bool) {
 		}
 		count := map[core.NodeID]int{}
 		for _, l := range cur {
-			if l != "" {
+			if l != core.NoNode {
 				count[l]++
 				if 2*count[l] > len(correct) {
 					return float64(t), true

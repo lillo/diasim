@@ -1,6 +1,6 @@
 package core
 
-import "math/rand"
+import "iter"
 
 // InFlight is a message the adversary sees when it is sent (OnSend).
 type InFlight struct {
@@ -18,11 +18,12 @@ type InFlight struct {
 // Fate is the adversary's decision on a message in flight. The zero Fate
 // lets the message through unchanged.
 type Fate struct {
-	Drop    bool   // the message is lost (ThreatModel.Drop)
-	Delay   int64  // > 0: the new delay (asynchrony: always allowed)
-	Copies  int    // extra deliveries of the same message (ThreatModel.Replay)
-	To      NodeID // != "": deliver to another node (ThreatModel.Tamper)
-	Replace any    // != nil: deliver this payload instead (ThreatModel.Tamper)
+	Drop     bool   // the message is lost (ThreatModel.Drop)
+	Delay    int64  // > 0: the new delay (asynchrony: always allowed)
+	Copies   int    // extra deliveries of the same message (ThreatModel.Replay)
+	Redirect bool   // deliver to To instead of the receiver (ThreatModel.Tamper)
+	To       NodeID // the new receiver, with Redirect
+	Replace  any    // != nil: deliver this payload instead (ThreatModel.Tamper)
 }
 
 // Budget limits what the adversary can do during the run. The initial
@@ -39,8 +40,10 @@ type Budget struct {
 // Observed, Inspect and Emissions show only corrupted nodes.
 type View interface {
 	Now() int64
+	// Nodes returns the IDs of all the nodes; Names, their names.
 	Nodes() []NodeID
-	Neighbors(id NodeID) []NodeID
+	Names() Nodes
+	Neighbors(id NodeID) iter.Seq[NodeID]
 	Inspect(id NodeID) NodeView
 	Emissions(id NodeID) []Emission
 	IsCorrupted(id NodeID) bool
@@ -51,7 +54,7 @@ type View interface {
 	// (ThreatModel.Knowledge = Observed; nil otherwise).
 	Knowledge() []any
 	// Rand returns the adversary's own stream.
-	Rand() *rand.Rand
+	Rand() *Rand
 }
 
 // Control is the view plus the actions of the adversary. An action the

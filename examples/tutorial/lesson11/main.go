@@ -5,7 +5,6 @@ package main
 
 import (
 	"fmt"
-	"math/rand"
 	"os"
 
 	"github.com/lillo/diasim/examples/broadcast/ackflood"
@@ -25,21 +24,22 @@ import (
 // value "hello"; Bracha is configured for F = (n-1)/3. The faulty nodes are
 // the last f, never N0.
 func run(s experiment.Scenario) core.SimConfig {
-	ids := core.IDs("N", s.Int("n"))
+	nodes := core.Numbered("N", s.Int("n"))
+	ids := nodes.All()
 	cfg := core.SimConfig{
-		Nodes:    ids,
-		Topology: topology.FullMesh(ids),
+		Nodes:    nodes,
+		Topology: topology.FullMesh(nodes),
 		Delay:    &core.SeededDelay{Min: 1, Max: 10},
 		MaxTime:  300,
 	}
 
 	switch a := s.String("algorithm"); a {
 	case "naive":
-		cfg.Algorithm = &naiveflood.Algorithm{Initiator: "N0", Value: "hello"}
+		cfg.Algorithm = &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello"}
 	case "reliable":
-		cfg.Algorithm = &ackflood.Algorithm{Initiator: "N0", Value: "hello"}
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello"}
 	case "bracha":
-		cfg.Algorithm = &bracha.Algorithm{Broadcaster: "N0", Value: "hello", F: (len(ids) - 1) / 3}
+		cfg.Algorithm = &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "hello", F: (len(ids) - 1) / 3}
 	default:
 		panic("unknown algorithm " + a)
 	}
@@ -63,8 +63,8 @@ func run(s experiment.Scenario) core.SimConfig {
 // every value its node sends becomes Value.
 type liar struct{ Value any }
 
-func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *rand.Rand) []core.Action {
-	switch m := a.Payload.(type) {
+func (l liar) InterceptSend(_ core.NodeID, a core.Action, _ []core.NodeID, _ *core.Rand) []core.Action {
+	switch m := a.Payload().(type) {
 	case naiveflood.Msg:
 		m.Value = l.Value
 		a = a.WithPayload(m)
@@ -118,7 +118,7 @@ func main() {
 		if r.Scenario.String("algorithm") == "naive" && r.Scenario.String("failure") == "liar" &&
 			r.Scenario.Int("f") == 1 && r.Obs["validity"].Value == 0 {
 			sim := c.One(r.Scenario, r.Replica)
-			fmt.Printf("\nnaive, liar, f=1, replica %d: %v\n", r.Replica, outputs.Deliver.Last(sim))
+			fmt.Printf("\nnaive, liar, f=1, replica %d: %v\n", r.Replica, core.ByName(sim, outputs.Deliver.Last(sim)))
 			break
 		}
 	}

@@ -53,7 +53,7 @@ func (a *Flood) OnStart(n *core.Node) {
 		a.deliver(n, a.Value)
 	}
 	if received.Get(n) {
-		a.forward(n, "")
+		a.forward(n, core.NoNode)
 	}
 }
 
@@ -83,7 +83,7 @@ func (a *Flood) OnTick(n *core.Node) {
 	}
 	// In neighbour order, not by ranging over the map: Go visits a map in a
 	// random order, and the run would not be reproducible (lesson 3).
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if pending.Get(n)[nb] {
 			n.Send(nb, Msg{Value: value.Get(n)})
 		}
@@ -100,7 +100,7 @@ func (a *Flood) deliver(n *core.Node, v any) {
 // forward sends the value to every neighbour but except, and waits for
 // their acknowledgements.
 func (a *Flood) forward(n *core.Node, except core.NodeID) {
-	for _, nb := range n.Neighbors() {
+	for nb := range n.Neighbors() {
 		if nb != except {
 			n.Send(nb, Msg{Value: value.Get(n)})
 			pending.Get(n)[nb] = true
@@ -136,11 +136,11 @@ func campaign() experiment.Campaign {
 // run is the run of a scenario: flooding with the interval of the
 // scenario, on a ring, under losses or random crashes.
 func run(s experiment.Scenario) core.SimConfig {
-	ids := core.IDs("N", s.Int("n"))
+	nodes := core.Numbered("N", s.Int("n"))
 	cfg := core.SimConfig{
-		Nodes:     ids,
-		Topology:  topology.Ring(ids),
-		Algorithm: &Flood{Initiator: "N0", Value: "hello", Retry: int64(s.Int("retry"))},
+		Nodes:     nodes,
+		Topology:  topology.Ring(nodes),
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello", Retry: int64(s.Int("retry"))},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		MaxTime:   1000,
 	}

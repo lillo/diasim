@@ -13,11 +13,11 @@
 //
 // A first simulation, naive flooding on a ring of five nodes:
 //
-//	ids := core.IDs("N", 5)
+//	nodes := core.Numbered("N", 5)
 //	sim := core.New(core.SimConfig{
-//		Nodes:     ids,
-//		Topology:  topology.Ring(ids),
-//		Algorithm: &Flood{Initiator: "N0"},
+//		Nodes:     nodes,
+//		Topology:  topology.Ring(nodes),
+//		Algorithm: &Flood{Initiator: nodes.ID("N0")},
 //		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 //		Seed:      42,
 //	})

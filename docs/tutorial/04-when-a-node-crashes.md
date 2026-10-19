@@ -37,10 +37,10 @@ crash a specific node at a specific time, you specify a **schedule**: the
 list of the periods in which nodes are down.
 
 ```go
-cfg := config(ids, topology.Line(ids), 1)
+cfg := config(nodes, topology.Line(nodes), 1)
 cfg.Delay = &core.FixedDelay{Min: 1, Max: 1} // every message takes 1
 cfg.Failures = core.Schedule{
-	{Node: "N2", At: 1, Until: 10},
+	{Node: nodes.ID("N2"), At: 1, Until: 10},
 }
 ```
 
@@ -56,9 +56,9 @@ A node can appear in several outages, to crash and recover several times:
 
 ```go
 cfg.Failures = core.Schedule{
-	{Node: "N2", At: 1, Until: 10},  // N2 crashes at 1 and recovers at 10,
-	{Node: "N2", At: 30, Until: 40}, // and again from 30 to 40
-	{Node: "N5", At: 5},             // N5 crashes at 5, permanently
+	{Node: nodes.ID("N2"), At: 1, Until: 10},  // N2 crashes at 1 and recovers at 10,
+	{Node: nodes.ID("N2"), At: 30, Until: 40}, // and again from 30 to 40
+	{Node: nodes.ID("N5"), At: 5},             // N5 crashes at 5, permanently
 }
 ```
 
@@ -115,14 +115,15 @@ sends twice on the same link. N3, N4 and N5 depend on N2, and they never
 get it either. The run ends at t=10, when no event is left.
 
 The last two lines printed above come from two small helpers defined in
-`main.go`. The first, `missing`, lists the nodes that delivered nothing:
+`main.go`. The first, `missing`, lists the nodes that delivered nothing, by
+name (`sim.Nodes()` are the nodes of the run):
 
 ```go
-func missing(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
-	var out []core.NodeID
-	for _, id := range ids {
+func missing(sim *core.Simulator) []string {
+	var out []string
+	for _, id := range sim.Nodes().All() {
 		if len(outputs.Deliver.Values(sim, id)) == 0 {
-			out = append(out, id)
+			out = append(out, sim.Name(id))
 		}
 	}
 	return out
@@ -230,30 +231,32 @@ At the start of the run, the simulator draws:
 
 Each of these nodes crashes once, and always recovers. Every draw comes from
 the seed: the same seed gives the same crashes, and another seed other
-crashes. With seed 1 the run prints the crashes and the recoveries (the
+crashes. With seed 10 the run prints the crashes and the recoveries (the
 `NODE_CRASH` and `NODE_RECOVER` records of the trace) and the two helpers:
 
 ```
-t=6   NODE_CRASH   N9
-t=8   NODE_CRASH   N10
-t=10  NODE_CRASH   N5
-t=13  NODE_RECOVER N9
-t=17  NODE_RECOVER N5
-t=22  NODE_RECOVER N10
-missing: [N5 N6 N7 N8 N9]
+t=8   NODE_CRASH   N6
+t=8   NODE_CRASH   N5
+t=10  NODE_CRASH   N8
+t=17  NODE_RECOVER N6
+t=21  NODE_RECOVER N8
+t=25  NODE_RECOVER N5
+missing: [N5 N6 N7 N8]
 down at the end: []
 ```
 
-On the ring, the value leaves N0 in both directions. Going down, N11 and
-N10 get it, but N10 forwards it to N9 while N9 is down (from t=6 to t=13).
-Going up, N1 to N4 get it, but N4 forwards it to N5 while N5 is down (from
-t=10 to t=17). The two crashes stop the value in both directions, and the
-five nodes between them never get it, although every node is up at the end.
-One crash would not have been enough on a ring: the value would have gone
-round the other way.
+On the ring, the value leaves N0 in both directions. Going down, N11, N10
+and N9 get it, and N9's message reaches N8 at t=10, the very instant N8
+crashes: the crash comes first, and the message is dropped. Going up, N1 to
+N4 get it, but N4's message reaches N5 at t=13, while N5 is down (from t=8
+to t=25). The two crashes stop the value in both directions, and the four
+nodes between them never get it, although every node is up at the end. One
+crash would not have been enough on a ring: the value would have gone round
+the other way.
 
-A schedule can name links too: `core.Outage{From: "N0", To: "N1", At: 3,
-Until: 8}` makes the link from N0 to N1 fail between t=3 and t=8. And
+A schedule can name links too: `core.Outage{Link: &core.Link{From:
+nodes.ID("N0"), To: nodes.ID("N1")}, At: 3, Until: 8}` makes the link from
+N0 to N1 fail between t=3 and t=8. And
 `LinkFailureRate` draws link failures at random, as `NodeFailureRate` does
 for nodes: a fraction of the links fail, each once, at a random time and for
 a random duration. A message sent on a failed link is lost (`MSG_DROP` with
@@ -266,14 +269,14 @@ not satisfy it under failures. They check what we found:
 
 ```go
 func TestCrashAtTheWrongTime(t *testing.T) {
-	sim, ids := crashRun(1, 10)
-	want := []core.NodeID{"N2", "N3", "N4", "N5"}
-	if got := missing(sim, ids); !slices.Equal(got, want) {
+	sim := crashRun(1, 10)
+	want := []string{"N2", "N3", "N4", "N5"}
+	if got := missing(sim); !slices.Equal(got, want) {
 		t.Errorf("missing %v, want %v", got, want)
 	}
-	for _, id := range ids {
+	for _, id := range sim.Nodes().All() {
 		if !sim.IsCorrect(id) {
-			t.Errorf("%s is not up at the end", id)
+			t.Errorf("%s is not up at the end", sim.Name(id))
 		}
 	}
 }
@@ -292,7 +295,7 @@ flooding reliable, and fix this counterexample.
 
 ## Exercises
 
-1. Run the crash of N2 on a ring (`topology.Ring(ids)`). Which nodes miss
+1. Run the crash of N2 on a ring (`topology.Ring(nodes)`). Which nodes miss
    the value now, and why?
 2. Crash the initiator: N0 down from t=1 to t=3. Look at `sim.Violations()`
    and at the outputs of N0. What happened at the restart? (Lesson 6 is

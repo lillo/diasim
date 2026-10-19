@@ -36,13 +36,8 @@ import (
 
 var update = flag.Bool("update", false, "rewrite the golden files")
 
-func goldenIDs(n int) []core.NodeID {
-	ids := make([]core.NodeID, n)
-	for i := range ids {
-		ids[i] = core.NodeID(fmt.Sprintf("N%d", i))
-	}
-	return ids
-}
+// goldenNodes are the nodes of every golden scenario: N0 ... N6.
+var goldenNodes = core.Numbered("N", 7)
 
 type goldenScenario struct {
 	name  string
@@ -98,13 +93,14 @@ func TestGolden(t *testing.T) {
 }
 
 func runGolden(algo, topo string, sc goldenScenario) string {
-	ids := goldenIDs(7)
-	g := topology.FullMesh(ids)
+	nodes := goldenNodes
+	ids := nodes.All()
+	g := topology.FullMesh(nodes)
 	if topo == "ring" {
-		g = topology.Ring(ids)
+		g = topology.Ring(nodes)
 	}
 	cfg := core.SimConfig{
-		Nodes: ids, Topology: g, Algorithm: goldenAlgorithms(ids)[algo],
+		Nodes: nodes, Topology: g, Algorithm: goldenAlgorithms(ids)[algo],
 		Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
 		LogOutput: io.Discard, MaxTime: 300,
 	}
@@ -163,9 +159,10 @@ func TestOutputsMatchState(t *testing.T) {
 	for _, algo := range goldenOrder {
 		for _, sc := range goldenScenarios {
 			t.Run(fmt.Sprintf("%s_%s", algo, sc.name), func(t *testing.T) {
-				ids := goldenIDs(7)
+				nodes := goldenNodes
+				ids := nodes.All()
 				cfg := core.SimConfig{
-					Nodes: ids, Topology: topology.FullMesh(ids), Algorithm: goldenAlgorithms(ids)[algo],
+					Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: goldenAlgorithms(ids)[algo],
 					Delay: &core.SeededDelay{Min: 1, Max: 10}, Seed: 3,
 					LogOutput: io.Discard, MaxTime: 300,
 				}
@@ -191,22 +188,22 @@ func TestOutputsMatchState(t *testing.T) {
 							state, ok = bracha.DeliveredValue(sim, id)
 						}
 					case "bully":
-						if l := bully.Leader(sim, id); l != "" && leaders[id] != l {
-							t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
+						if l := bully.Leader(sim, id); l != core.NoNode && leaders[id] != l {
+							t.Errorf("%s: leader output %q, state %q", sim.Name(id), sim.Name(leaders[id]), sim.Name(l))
 						}
 					case "raft", "raft_pvcq":
-						checkSeq(t, id, commits, raft.Committed(sim, id))
-						if l := raft.CurrentLeader(sim, id); l != "" && leaders[id] != l {
-							t.Errorf("%s: leader output %q, state %q", id, leaders[id], l)
+						checkSeq(t, sim.Name(id), commits, raft.Committed(sim, id))
+						if l := raft.CurrentLeader(sim, id); l != core.NoNode && leaders[id] != l {
+							t.Errorf("%s: leader output %q, state %q", sim.Name(id), sim.Name(leaders[id]), sim.Name(l))
 						}
 					}
 					if got, out := delivered[id]; ok != out || got != state {
-						t.Errorf("%s: delivered output %v (%v), state %v (%v)", id, got, out, state, ok)
+						t.Errorf("%s: delivered output %v (%v), state %v (%v)", sim.Name(id), got, out, state, ok)
 					}
 				}
 				for _, v := range sim.Violations() {
 					if sim.RestartCount(v.Node) == 0 {
-						t.Errorf("violation on a node that never restarted: %+v", v)
+						t.Errorf("violation on node %s, which never restarted: %+v", sim.Name(v.Node), v)
 					}
 				}
 			})
@@ -214,9 +211,9 @@ func TestOutputsMatchState(t *testing.T) {
 	}
 }
 
-func checkSeq(t *testing.T, id core.NodeID, outputs, state []any) {
+func checkSeq(t *testing.T, name string, outputs, state []any) {
 	t.Helper()
 	if fmt.Sprint(outputs) != fmt.Sprint(state) {
-		t.Errorf("%s: commit outputs %v, committed state %v", id, outputs, state)
+		t.Errorf("%s: commit outputs %v, committed state %v", name, outputs, state)
 	}
 }

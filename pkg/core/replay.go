@@ -5,7 +5,7 @@ import (
 	"runtime/debug"
 )
 
-// The decision record (roadmap item C6b). Every choice the simulator makes
+// The decision record. Every choice the simulator makes
 // that the algorithm does not — the delay of each message, the schedule of
 // failures, which nodes are Byzantine — is in the trace: the delays in the
 // MSG_SCHED records, keyed by link and position on the link, the failures
@@ -20,7 +20,7 @@ import (
 // divergence instead of silently becoming another execution.
 //
 // Not yet replayed: the choices of the Byzantine adversary, which still
-// draws from the random generator (roadmap B5).
+// draws from the random generator.
 
 // LinkMsg identifies a message by its link and its position on the link:
 // the K-th message sent on From→To.
@@ -54,6 +54,9 @@ type ScheduledFailure struct {
 
 // Decisions are the simulator's choices in a run.
 type Decisions struct {
+	// Nodes are the nodes of the recorded run: a replay must have the same
+	// (names, in the same order).
+	Nodes Nodes
 	// Seed and Replication of the recorded run: a replay derives the
 	// algorithms' own random streams (Node.Rand) from them, so that
 	// randomized algorithms make the same choices.
@@ -77,13 +80,18 @@ func DecisionsFrom(recs []Record) (*Decisions, error) {
 			if r.Link == 0 {
 				return nil, fmt.Errorf("record %d: MSG_SCHED without link position (trace from an older version?)", i+1)
 			}
-			d.Delays[LinkMsg{r.From, r.To, r.Link}] = RecordedDelay{Delay: r.At - r.Time, Payload: fmt.Sprint(r.Payload)}
+			d.Delays[LinkMsg{r.From, r.To, r.Link}] = RecordedDelay{Delay: r.At - r.Time, Payload: d.Nodes.Sprint(r.Payload)}
 		case KindSchedule:
 			d.Schedule = append(d.Schedule, ScheduledFailure{Time: r.At, Kind: r.Name, Node: r.Node, From: r.From, To: r.To})
 		case KindNodeByzantine:
 			d.Byzantine = append(d.Byzantine, r.Node)
 		case KindRun:
 			d.Seed, d.Replication = r.Link, int(r.Count)
+			ns, ok := r.Payload.(Nodes)
+			if !ok {
+				return nil, fmt.Errorf("record %d: RUN without the nodes of the run (trace from an older version?)", i+1)
+			}
+			d.Nodes = ns
 		}
 	}
 	return d, nil
@@ -102,10 +110,10 @@ type replayer struct {
 func (rp *replayer) delay(from, to NodeID, k int64, payload any) (int64, string) {
 	rec, ok := rp.d.Delays[LinkMsg{from, to, k}]
 	if !ok {
-		return 0, fmt.Sprintf("message %d on %s→%s was not sent in the recorded run", k, from, to)
+		return 0, fmt.Sprintf("message %d on %s→%s was not sent in the recorded run", k, rp.d.Nodes.Name(from), rp.d.Nodes.Name(to))
 	}
-	if p := fmt.Sprint(payload); p != rec.Payload {
-		return 0, fmt.Sprintf("message %d on %s→%s has payload %s, recorded %s", k, from, to, p, rec.Payload)
+	if p := rp.d.Nodes.Sprint(payload); p != rec.Payload {
+		return 0, fmt.Sprintf("message %d on %s→%s has payload %s, recorded %s", k, rp.d.Nodes.Name(from), rp.d.Nodes.Name(to), p, rec.Payload)
 	}
 	rp.used++
 	return rec.Delay, ""
@@ -146,7 +154,7 @@ func (s *Simulator) Divergence() string {
 
 // runHeader describes the run in the trace: what is needed to reproduce it.
 func (s *Simulator) runHeader() string {
-	h := fmt.Sprintf("seed=%d nodes=%d delay=%s", s.cfg.Seed, len(s.cfg.Nodes), describeDelay(s.cfg.Delay))
+	h := fmt.Sprintf("seed=%d nodes=%d delay=%s", s.cfg.Seed, s.cfg.Nodes.Len(), describeDelay(s.cfg.Delay))
 	if s.cfg.Replication != 0 {
 		h += fmt.Sprintf(" replication=%d", s.cfg.Replication)
 	}
@@ -185,6 +193,6 @@ func (s *Simulator) endReplay() {
 		return
 	}
 	if why := s.replay.finish(); why != "" {
-		s.log.divergence(cause{}, s.time, why)
+		s.log.divergence(cause{node: NoNode}, s.time, why)
 	}
 }

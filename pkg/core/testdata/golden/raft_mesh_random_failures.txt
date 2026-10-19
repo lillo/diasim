@@ -190,7 +190,7 @@ t=31   INFO  MSG_DELIVER    N1         from=N6 payload=Vote(term=1,granted=false
 t=36   INFO  MSG_DELIVER    N2         from=N1 payload=Vote(term=1,granted=false)
 t=37   INFO  NODE_RECOVER   N0         node recovered
 t=37   INFO  NODE_START     N0         node initialised
-t=37   INFO  OUTPUT         N0         leader=
+t=37   INFO  OUTPUT         N0         leader=-
 t=37   DEBUG TIMER_SET      N0         fireAt=54 timer=election
 t=37   DEBUG TIMER_SET      N0         fireAt=57 timer=clientRetry
 t=39   INFO  TIMER_FIRE     N5         timer=election
@@ -223,7 +223,7 @@ t=39   DEBUG MSG_SEND       N6         to=N5 payload=RequestVote(term=2,cand=N6,
 t=39   DEBUG MSG_SCHED      N6         to=N5 deliverAt=44 payload=RequestVote(term=2,cand=N6,last=0@0)
 t=40   INFO  NODE_RECOVER   N3         node recovered
 t=40   INFO  NODE_START     N3         node initialised
-t=40   INFO  OUTPUT         N3         leader=
+t=40   INFO  OUTPUT         N3         leader=-
 t=40   DEBUG TIMER_SET      N3         fireAt=68 timer=election
 t=40   INFO  MSG_DELIVER    N1         from=N2 payload=Vote(term=1,granted=false)
 t=41   INFO  MSG_DELIVER    N2         from=N5 payload=RequestVote(term=2,cand=N5,last=0@0)
@@ -392,13 +392,13 @@ t=61   DEBUG TIMER_SET      N3         fireAt=81 timer=election
 t=61   DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=61   DEBUG MSG_SCHED      N3         to=N5 deliverAt=64 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=61   INFO  MSG_DELIVER    N2         from=N0 payload=RequestVote(term=3,cand=N0,last=0@0)
-t=61   INFO  OUTPUT         N2         leader=
+t=61   INFO  OUTPUT         N2         leader=-
 t=61   DEBUG MSG_SEND       N2         to=N0 payload=Vote(term=3,granted=false)
 t=61   DEBUG MSG_SCHED      N2         to=N0 deliverAt=71 payload=Vote(term=3,granted=false)
 t=62   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
 t=62   INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=62   INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=3,ok=false,match=0)
-t=62   INFO  OUTPUT         N5         leader=
+t=62   INFO  OUTPUT         N5         leader=-
 t=62   DEBUG TIMER_SET      N5         fireAt=77 timer=election
 t=63   DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
 t=63   INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=2,ok=true,match=1)
@@ -412,7 +412,7 @@ t=64   DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=2,o
 t=64   DEBUG MSG_SCHED      N4         to=N5 deliverAt=65 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=64   INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=64   INFO  MSG_DELIVER    N4         from=N0 payload=RequestVote(term=3,cand=N0,last=0@0)
-t=64   INFO  OUTPUT         N4         leader=
+t=64   INFO  OUTPUT         N4         leader=-
 t=64   DEBUG MSG_SEND       N4         to=N0 payload=Vote(term=3,granted=false)
 t=64   DEBUG MSG_SCHED      N4         to=N0 deliverAt=71 payload=Vote(term=3,granted=false)
 t=64   INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=2,leader=N5,prev=0@0,n=1,commit=0)
@@ -432,7 +432,7 @@ t=66   INFO  MSG_DELIVER    N5         from=N0 payload=RequestVote(term=3,cand=N
 t=66   DEBUG MSG_SEND       N5         to=N0 payload=Vote(term=3,granted=false)
 t=66   DEBUG MSG_SCHED      N5         to=N0 deliverAt=70 payload=Vote(term=3,granted=false)
 t=66   INFO  MSG_DELIVER    N6         from=N0 payload=RequestVote(term=3,cand=N0,last=0@0)
-t=66   INFO  OUTPUT         N6         leader=
+t=66   INFO  OUTPUT         N6         leader=-
 t=66   DEBUG MSG_SEND       N6         to=N0 payload=Vote(term=3,granted=false)
 t=66   DEBUG MSG_SCHED      N6         to=N0 deliverAt=67 payload=Vote(term=3,granted=false)
 t=66   INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=2,ok=true,match=1)
@@ -451,11 +451,11 @@ t=67   INFO  MSG_DELIVER    N0         from=N6 payload=Vote(term=3,granted=false
 t=68   DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
 t=68   DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
 t=68   INFO  MSG_DELIVER    N1         from=N0 payload=RequestVote(term=3,cand=N0,last=0@0)
-t=68   INFO  OUTPUT         N1         leader=
+t=68   INFO  OUTPUT         N1         leader=-
 t=68   DEBUG MSG_SEND       N1         to=N0 payload=Vote(term=3,granted=false)
 t=68   DEBUG MSG_SCHED      N1         to=N0 deliverAt=72 payload=Vote(term=3,granted=false)
 t=68   INFO  MSG_DELIVER    N3         from=N0 payload=RequestVote(term=3,cand=N0,last=0@0)
-t=68   INFO  OUTPUT         N3         leader=
+t=68   INFO  OUTPUT         N3         leader=-
 t=68   DEBUG MSG_SEND       N3         to=N0 payload=Vote(term=3,granted=false)
 t=68   DEBUG MSG_SCHED      N3         to=N0 deliverAt=77 payload=Vote(term=3,granted=false)
 t=69   INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=3,ok=false,match=0)

@@ -166,11 +166,11 @@ func runChild(s bench.Scenario) (result, error) {
 
 // runOne runs a scenario in this process, with the profiles requested.
 func runOne(s bench.Scenario, cpuProfile, memProfile, traceFile string) result {
-	ids := core.IDs("N", s.N)
+	nodes := core.Numbered("N", s.N)
 	start := time.Now()
-	topo := s.Graph(ids)
+	topo := s.Graph(nodes)
 	build := time.Since(start)
-	cfg, done := s.Config(ids, topo)
+	cfg, done := s.Config(nodes, topo)
 
 	if cpuProfile != "" {
 		f := create(cpuProfile)

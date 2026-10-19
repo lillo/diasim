@@ -61,11 +61,11 @@ lessons 1 and 2, with the topology and the seed as parameters. This is just
 a convenience for these tests:
 
 ```go
-func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimConfig {
+func config(nodes core.Nodes, topo core.TopologyReader, seed int64) core.SimConfig {
 	return core.SimConfig{
-		Nodes:     ids,
+		Nodes:     nodes,
 		Topology:  topo,
-		Algorithm: &Flood{Initiator: ids[0], Value: "hello"},
+		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      seed,
 		LogOutput: io.Discard, // no trace: hundreds of runs
@@ -73,7 +73,7 @@ func config(ids []core.NodeID, topo core.TopologyReader, seed int64) core.SimCon
 }
 ```
 
-The initiator is the first node, `ids[0]`. The trace is discarded: a test
+The initiator is N0. The trace is discarded: a test
 runs hundreds of simulations, and their traces are not needed unless one fails.
 
 For the same reason, the test file lists the topologies to try, each with
@@ -107,13 +107,13 @@ func TestEveryNodeDeliversOnce(t *testing.T) {
 	for _, net := range networks {                     // 3 topologies
 		for _, size := range []int{2, 5, 12} {         // 3 sizes
 			for seed := int64(1); seed <= 50; seed++ { // 50 seeds
-				ids := core.IDs("N", size)
-				sim := core.New(config(ids, net.build(ids), seed))
+				nodes := core.Numbered("N", size)
+				sim := core.New(config(nodes, net.build(nodes), seed))
 				sim.Run()
-				for _, id := range ids {
+				for _, id := range nodes.All() {
 					got := outputs.Deliver.Values(sim, id)
 					if len(got) != 1 || got[0] != "hello" {
-						t.Fatalf("%s, %d nodes, seed %d: %s delivered %v", net.name, size, seed, id, got)
+						t.Fatalf("%s, %d nodes, seed %d: %s delivered %v", net.name, size, seed, sim.Name(id), got)
 					}
 				}
 				if v := sim.Violations(); len(v) > 0 {
@@ -129,7 +129,7 @@ Step by step:
 
 1. The three nested loops choose a topology, a number of nodes and a seed.
    Each combination defines one simulation run.
-2. `core.IDs("N", size)` creates the nodes, `net.build(ids)` the topology,
+2. `core.Numbered("N", size)` creates the nodes, `net.build(nodes)` the topology,
    and `config(...)` the configuration; `core.New` creates the simulator and
    `sim.Run()` runs it.
 3. For every node, `outputs.Deliver.Values(sim, id)` returns the list of
@@ -181,17 +181,17 @@ The test makes the link N0→N1 take 50:
 
 ```go
 func TestSlowLink(t *testing.T) {
-	ids := core.IDs("N", 6)
-	cfg := config(ids, topology.Ring(ids), 1)
-	cfg.Delay = slowLink{From: "N0", To: "N1", Slow: 50}
+	nodes := core.Numbered("N", 6)
+	cfg := config(nodes, topology.Ring(nodes), 1)
+	cfg.Delay = slowLink{From: nodes.ID("N0"), To: nodes.ID("N1"), Slow: 50}
 	sim := core.New(cfg)
 	sim.Run()
-	for _, id := range ids {
+	for _, id := range nodes.All() {
 		if got := outputs.Deliver.Values(sim, id); len(got) != 1 || got[0] != "hello" {
-			t.Fatalf("%s delivered %v", id, got)
+			t.Fatalf("%s delivered %v", sim.Name(id), got)
 		}
 	}
-	if e := sim.Emissions("N1"); e[0].Time != 5 {
+	if e := sim.Emissions(nodes.ID("N1")); e[0].Time != 5 {
 		t.Errorf("N1 delivered at t=%d, want 5 (the long way round)", e[0].Time)
 	}
 }
@@ -230,7 +230,8 @@ the same variable as the algorithm, `received`. `Set` accepts only a
 `*core.Node`, so an oracle cannot change the state of a node.
 
 A view of a node that does not exist is empty, and `Get` on it returns the
-zero value: `Received(sim, "N9")` on six nodes is `false`, not an error.
+zero value: `Received(sim, 9)` on six nodes, whose identifiers are 0 to 5,
+is `false`, not an error.
 `view.Exists()` tells the two cases apart.
 
 An oracle is an ordinary Go function. DIASIM imposes no interface on it:
@@ -256,12 +257,12 @@ a node has received the value exactly when it delivered it once.
 
 ```go
 func TestOracleAgreesWithOutputs(t *testing.T) {
-	ids := core.IDs("N", 6)
-	sim := core.New(config(ids, topology.Ring(ids), 7))
+	nodes := core.Numbered("N", 6)
+	sim := core.New(config(nodes, topology.Ring(nodes), 7))
 	sim.Run()
-	for _, id := range ids {
+	for _, id := range nodes.All() {
 		if Received(sim, id) != (len(outputs.Deliver.Values(sim, id)) == 1) {
-			t.Errorf("%s: oracle %v, outputs %v", id, Received(sim, id), outputs.Deliver.Values(sim, id))
+			t.Errorf("%s: oracle %v, outputs %v", sim.Name(id), Received(sim, id), outputs.Deliver.Values(sim, id))
 		}
 	}
 }
@@ -274,40 +275,35 @@ even if the algorithm still does what it promises.
 
 ## Checking the cost
 
-The third test we consider checks the number of messages. The trace kept in
-memory (lesson 2) has a `MSG_SEND` record for every message sent, so
-counting them gives the cost of the run:
+The third test we consider checks the number of messages. The trace has a
+`MSG_SEND` record for every message sent (lesson 2), and the simulator
+counts the records of each kind: `sim.Count(core.KindMsgSend)` is the cost
+of the run.
 
 ```go
 func TestMessagesPerLink(t *testing.T) {
 	for _, net := range networks {
-		ids := core.IDs("N", 12)
-		topo := net.build(ids)
+		nodes := core.Numbered("N", 12)
+		topo := net.build(nodes)
 		links := 0
-		for _, id := range ids {
-			links += len(topo.Neighbors(id))
+		for _, id := range nodes.All() {
+			links += topo.Degree(id)
 		}
-		sim := core.New(config(ids, topo, 3))
+		sim := core.New(config(nodes, topo, 3))
 		sim.Run()
-		sent := 0
-		for _, r := range sim.Logger().Records() {
-			if r.Kind == core.KindMsgSend {
-				sent++
-			}
-		}
-		if want := links - (len(ids) - 1); sent != want {
+		sent := sim.Count(core.KindMsgSend)
+		if want := links - (nodes.Len() - 1); sent != want {
 			t.Errorf("%s: %d messages, want %d (%d directed links)", net.name, sent, want, links)
 		}
 	}
 }
 ```
 
-- `topo.Neighbors(id)` returns the neighbours of a node. Summing their
-  number over all nodes counts every link twice, once from each end: the
-  result, `links`, is 2m.
-- `sim.Logger().Records()` returns the records of the trace; `r.Kind` is the
-  kind of a record, and `core.KindMsgSend` the kind of a send.
-- The expected count is 2m − (n − 1): `links - (len(ids) - 1)`.
+- `topo.Degree(id)` is the number of neighbours of a node. Summing it over
+  all nodes counts every link twice, once from each end: the result,
+  `links`, is 2m.
+- `core.KindMsgSend` is the kind of the records of a send.
+- The expected count is 2m − (n − 1): `links - (nodes.Len() - 1)`.
 
 ## Checking determinism
 
@@ -316,9 +312,9 @@ property too, and it can be tested:
 
 ```go
 func TestDeterminism(t *testing.T) {
-	ids := core.IDs("N", 8)
+	nodes := core.Numbered("N", 8)
 	trace := func(seed int64) string {
-		sim := core.New(config(ids, topology.Ring(ids), seed))
+		sim := core.New(config(nodes, topology.Ring(nodes), seed))
 		sim.Run()
 		return fmt.Sprint(sim.Logger().Records())
 	}
