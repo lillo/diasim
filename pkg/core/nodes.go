@@ -119,6 +119,19 @@ func (ns Nodes) All() []NodeID {
 	return ids
 }
 
+// Index returns the position of node id in the order the nodes were given
+// (from 0), or -1 if it is not one of them; At is its inverse.
+func (ns Nodes) Index(id NodeID) int {
+	if !ns.Has(id) {
+		return -1
+	}
+	return int(id) - 1
+}
+
+// At returns the node in position i, 0 <= i < Len(), in the order the nodes
+// were given.
+func (ns Nodes) At(i int) NodeID { return NodeID(i + 1) }
+
 // Has reports whether id is the ID of one of the nodes.
 func (ns Nodes) Has(id NodeID) bool { return id >= 1 && int(id) <= len(ns.names) }
 

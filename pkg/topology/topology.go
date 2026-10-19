@@ -3,10 +3,16 @@
 // core.TopologyReader).
 //
 // A Graph is directed; AddBiEdge adds a link in both directions. Ring, Line
-// and FullMesh build the common topologies over the nodes of a run:
+// and FullMesh build the common topologies over the nodes of a run (a full
+// mesh is computed, not stored):
 //
 //	nodes := core.Numbered("N", 8)
 //	cfg := core.SimConfig{Nodes: nodes, Topology: topology.Ring(nodes), ...}
+//
+// Star, Tree, Grid, Torus and Random generate other common topologies;
+// Random takes options:
+//
+//	topology.Random(nodes, topology.Degree(4), topology.Seed(7))
 //
 // A custom graph names its nodes by ID:
 //
@@ -25,26 +31,43 @@ import (
 	"github.com/lillo/diasim/pkg/core"
 )
 
-// Graph is a directed communication graph. Its zero value is not usable:
-// create one with New.
+// setAbove is the degree above which a node keeps the set of its
+// neighbours, so that HasEdge does not scan a long list.
+const setAbove = 16
+
+// Graph is a directed communication graph. Its zero value is an empty
+// graph; New returns one too.
+//
+// The links of a node are a list indexed by its ID, so that reading them
+// costs no lookup; HasEdge scans the list of a node with few links, and uses
+// a set for a node with many. A full mesh (FullMesh) stores no links at all
+// until one is added to it.
 type Graph struct {
-	edges   map[core.NodeID][]core.NodeID
-	edgeSet map[[2]core.NodeID]struct{}
-	order   []core.NodeID // insertion order, so that Nodes() is deterministic
+	mesh  *core.Nodes                // a full mesh over these nodes, computed (FullMesh)
+	adj   [][]core.NodeID            // by ID: the links, in insertion order
+	sets  []map[core.NodeID]struct{} // by ID: the links as a set, for nodes of high degree
+	known []bool                     // by ID: the node was added
+	order []core.NodeID              // insertion order, so that Nodes() is deterministic
 }
 
 // New returns an empty graph.
-func New() *Graph {
-	return &Graph{
-		edges:   make(map[core.NodeID][]core.NodeID),
-		edgeSet: make(map[[2]core.NodeID]struct{}),
+func New() *Graph { return &Graph{} }
+
+// grow makes room for node id.
+func (g *Graph) grow(id core.NodeID) {
+	if n := int(id) + 1; n > len(g.adj) {
+		g.adj = slices.Grow(g.adj, n-len(g.adj))[:n]
+		g.sets = slices.Grow(g.sets, n-len(g.sets))[:n]
+		g.known = slices.Grow(g.known, n-len(g.known))[:n]
 	}
 }
 
 // AddNode adds a node without links (nothing if it is already there).
 func (g *Graph) AddNode(id core.NodeID) {
-	if _, ok := g.edges[id]; !ok {
-		g.edges[id] = nil
+	g.materialize()
+	g.grow(id)
+	if !g.known[id] {
+		g.known[id] = true
 		g.order = append(g.order, id)
 	}
 }
@@ -54,10 +77,18 @@ func (g *Graph) AddNode(id core.NodeID) {
 func (g *Graph) AddEdge(from, to core.NodeID) {
 	g.AddNode(from)
 	g.AddNode(to)
-	key := [2]core.NodeID{from, to}
-	if _, exists := g.edgeSet[key]; !exists {
-		g.edges[from] = append(g.edges[from], to)
-		g.edgeSet[key] = struct{}{}
+	if g.HasEdge(from, to) {
+		return
+	}
+	g.adj[from] = append(g.adj[from], to)
+	switch d := len(g.adj[from]); {
+	case d == setAbove+1: // the list became long: build the set
+		g.sets[from] = make(map[core.NodeID]struct{}, 2*d)
+		for _, nb := range g.adj[from] {
+			g.sets[from][nb] = struct{}{}
+		}
+	case d > setAbove+1:
+		g.sets[from][to] = struct{}{}
 	}
 }
 
@@ -69,27 +100,62 @@ func (g *Graph) AddBiEdge(a, b core.NodeID) {
 
 // Nodes returns the nodes in insertion order.
 func (g *Graph) Nodes() []core.NodeID {
-	ids := make([]core.NodeID, len(g.order))
-	copy(ids, g.order)
-	return ids
+	if g.mesh != nil {
+		return g.mesh.All()
+	}
+	return slices.Clone(g.order)
 }
 
 // Neighbors yields the nodes id has a link to, in the order the links were
 // added.
 func (g *Graph) Neighbors(id core.NodeID) iter.Seq[core.NodeID] {
-	return slices.Values(g.edges[id])
+	return func(yield func(core.NodeID) bool) {
+		for i := range g.Degree(id) {
+			if !yield(g.Neighbor(id, i)) {
+				return
+			}
+		}
+	}
 }
 
 // Degree returns the number of links from id.
-func (g *Graph) Degree(id core.NodeID) int { return len(g.edges[id]) }
+func (g *Graph) Degree(id core.NodeID) int {
+	if g.mesh != nil {
+		if !g.mesh.Has(id) {
+			return 0
+		}
+		return g.mesh.Len() - 1
+	}
+	if id < 0 || int(id) >= len(g.adj) {
+		return 0
+	}
+	return len(g.adj[id])
+}
 
-// Neighbor returns the i-th node id has a link to, in the order the links
-// were added.
-func (g *Graph) Neighbor(id core.NodeID, i int) core.NodeID { return g.edges[id][i] }
+// Neighbor returns the i-th node id has a link to, 0 <= i < Degree(id), in
+// the order the links were added.
+func (g *Graph) Neighbor(id core.NodeID, i int) core.NodeID {
+	if g.mesh != nil {
+		if i >= g.mesh.Index(id) {
+			i++ // skip the node itself
+		}
+		return g.mesh.At(i)
+	}
+	return g.adj[id][i]
+}
 
 // HasEdge reports whether there is a link from one node to the other.
 func (g *Graph) HasEdge(from, to core.NodeID) bool {
-	_, ok := g.edgeSet[[2]core.NodeID{from, to}]
+	if g.mesh != nil {
+		return from != to && g.mesh.Has(from) && g.mesh.Has(to)
+	}
+	if from < 0 || int(from) >= len(g.adj) {
+		return false
+	}
+	if l := g.adj[from]; len(l) <= setAbove {
+		return slices.Contains(l, to)
+	}
+	_, ok := g.sets[from][to]
 	return ok
 }
 
@@ -118,14 +184,27 @@ func Line(nodes core.Nodes) *Graph {
 	return g
 }
 
-// FullMesh connects every node to every other.
-func FullMesh(nodes core.Nodes) *Graph {
-	ids := nodes.All()
-	g := New()
-	for i := 0; i < len(ids); i++ {
-		for j := i + 1; j < len(ids); j++ {
-			g.AddBiEdge(ids[i], ids[j])
+// FullMesh connects every node to every other. The graph does not store
+// its n(n-1) links but computes them, the neighbours of a node being the
+// other nodes in the order of the run's Nodes, until a node or a link is
+// added to it.
+func FullMesh(nodes core.Nodes) *Graph { return &Graph{mesh: &nodes} }
+
+// materialize turns a full mesh into a stored graph, before it is changed.
+func (g *Graph) materialize() {
+	if g.mesh == nil {
+		return
+	}
+	ids := g.mesh.All()
+	g.mesh = nil
+	for _, id := range ids {
+		g.AddNode(id)
+	}
+	for _, a := range ids {
+		for _, b := range ids {
+			if a != b {
+				g.AddEdge(a, b)
+			}
 		}
 	}
-	return g
 }

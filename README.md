@@ -203,7 +203,7 @@ flooding with the trace discarded takes 1.7 s and 0.6 GB with 10⁵ nodes, and
 
 ```
 pkg/core/         the simulator: algorithm API, execution model, failures, trace, replay
-pkg/topology/     communication graphs: Ring, Line, FullMesh, custom
+pkg/topology/     communication graphs: Ring, Line, FullMesh, Star, Tree, Grid, Torus, Random, custom
 pkg/outputs/      the shared vocabulary of outputs: Deliver, Decide, Commit, Leader, ...
 pkg/faults/       helpers that build crash schedules
 pkg/network/      channel models: message loss

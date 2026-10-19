@@ -12,7 +12,6 @@ package bench
 import (
 	"fmt"
 	"io"
-	"math/rand/v2"
 	"slices"
 
 	"github.com/lillo/diasim/examples/broadcast/bracha"
@@ -81,26 +80,8 @@ func (s Scenario) Graph(nodes core.Nodes) core.TopologyReader {
 	case "mesh":
 		return topology.FullMesh(nodes)
 	default:
-		return randomGraph(nodes, s.Seed)
+		return topology.Random(nodes, topology.Degree(8), topology.Seed(s.Seed))
 	}
-}
-
-// randomGraph is a ring, so that it is connected, plus three links from
-// every node to random others, in both directions.
-func randomGraph(nodes core.Nodes, seed int64) *topology.Graph {
-	g := topology.Ring(nodes)
-	ids := nodes.All()
-	r := rand.New(rand.NewPCG(uint64(seed), 0x5ca1e))
-	n := len(ids)
-	for _, a := range ids {
-		for range 3 {
-			b := ids[r.IntN(n)]
-			if b != a && !g.HasEdge(a, b) {
-				g.AddBiEdge(a, b)
-			}
-		}
-	}
-	return g
 }
 
 // Config is the simulation of the scenario on nodes and topo; done says,
