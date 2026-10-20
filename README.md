@@ -32,7 +32,7 @@ and liars, fix it, and measure it in experiment campaigns.
 
 ## Quick start
 
-Requirements: **Go 1.22** or newer (no dependencies outside the standard
+Requirements: **Go 1.23** or newer (no dependencies outside the standard
 library). To analyse campaigns, and for lessons 13–15 of the tutorial:
 **Python 3.10** or newer, with `pip install -e ./pydiasim`.
 
@@ -196,8 +196,11 @@ closer, and no difference is evidence, not a proof of correctness.
 
 **Scale.** A run is sequential, one event at a time; a campaign runs its runs
 in parallel, one per core. On a sparse random graph (average degree 8), naive
-flooding with the trace discarded takes 1.7 s and 0.6 GB with 10⁵ nodes, and
-26 s and 6.5 GB with 10⁶ nodes (8 million events), on an 8-core machine.
+flooding with the trace discarded takes 0.85 s and 0.23 GB with 10⁵ nodes,
+and 11 s and 2.1 GB with 10⁶ nodes (8 million events), on an 8-core laptop.
+Writing the trace to disk takes about as long as the run: the 23 million
+records of the run with 10⁶ nodes make 3.9 GB of JSON Lines, written in
+10 s more (190 MB compressed with gzip, in 20 s more).
 
 ## Repository layout
 

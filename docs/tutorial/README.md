@@ -38,7 +38,7 @@ compare it with ours when you are stuck.
 | [14. A number that lies](14-a-number-that-lies.md) | see Bracha agree beyond F, on nothing and on a lie | vacuous properties, safety and liveness |
 | [15. Comparing variants](15-comparing-variants.md) | compare two retransmission intervals on the same runs | common random numbers, paired comparisons, p-values |
 
-You need Go 1.22 or newer and a copy of the repository. Lessons 13 to 15
+You need Go 1.23 or newer and a copy of the repository. Lessons 13 to 15
 also need Python 3.10 or newer, to analyse the runs of a campaign with
 pydiasim (lesson 13 shows how to install it).
 
