@@ -27,12 +27,28 @@ func nextEvent(n *Node) cause {
 // handlers runs the handlers of node events: the algorithm's, or, for a
 // corrupted node, the adversary's.
 type handlers struct {
+	// buf collects the actions of the handlers of one batch, each handler
+	// taking the part it recorded; it is emptied before the next batch.
+	buf           runtimeBuffer
 	algo          Algorithm
 	adv           Adversary // nil: no adversary
 	checkPayloads bool
 	log           *Logger
 	// learn, if set, tells the adversary's runtime what its puppets receive.
 	learn func(payload any)
+}
+
+// newBatch empties the action buffer: the actions of the previous batch
+// have all been committed.
+func (hd *handlers) newBatch() {
+	clear(hd.buf.actions) // drop the payloads, for the GC
+	hd.buf.actions = hd.buf.actions[:0]
+}
+
+// recorded returns the actions recorded in the buffer from start on, as a
+// slice of their own: later handlers of the batch append after them.
+func (hd *handlers) recorded(start int) []Action {
+	return hd.buf.actions[start:len(hd.buf.actions):len(hd.buf.actions)]
 }
 
 // run runs the handler of a start, message or tick event on n.
@@ -51,7 +67,7 @@ func (hd *handlers) run(n *Node, ev *event) handled {
 			return h
 		}
 	}
-	buf := &runtimeBuffer{}
+	buf, start := &hd.buf, len(hd.buf.actions)
 	n.runtime = buf
 	n.now = ev.Time
 	if ev.Type == evTick {
@@ -81,7 +97,7 @@ func (hd *handlers) run(n *Node, ev *event) handled {
 			buf.actions = append(buf.actions, *next)
 		}
 	}
-	h.actions = buf.actions
+	h.actions = hd.recorded(start)
 	return h
 }
 
@@ -112,7 +128,7 @@ func (hd *handlers) onEvent(n *Node, ev *event, buf *runtimeBuffer, cs cause) {
 func (hd *handlers) restart(n *Node, t int64) handled {
 	h := handled{cause: nextEvent(n)}
 	n.restart()
-	buf := &runtimeBuffer{}
+	buf, start := &hd.buf, len(hd.buf.actions)
 	n.runtime = buf
 	n.now = t
 	if hd.puppet(n) {
@@ -120,7 +136,7 @@ func (hd *handlers) restart(n *Node, t int64) handled {
 	} else {
 		hd.algo.OnStart(n)
 	}
-	h.actions = buf.actions
+	h.actions = hd.recorded(start)
 	return h
 }
 
@@ -238,8 +254,8 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			if delay < 1 {
 				delay = 1
 			}
-			msg := Message{From: from, To: to, Payload: a.payload, id: id, origin: from}
 			if c.adv != nil {
+				msg := Message{From: from, To: to, Payload: a.payload, id: id, origin: from}
 				deliveries := c.adv.onSend(cs, t, n, &msg, delay)
 				if len(deliveries) == 0 {
 					c.log.msgDropped(cs, t, id, to, "adversary")
@@ -259,6 +275,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 				continue
 			}
 			deliverAt := t + delay
+			msg := Message{From: from, To: to, Payload: a.payload, id: id, origin: from}
 			if c.checkPayloads {
 				msg.setFingerprint(payloadFingerprint(a.payload))
 			}

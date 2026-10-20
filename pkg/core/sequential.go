@@ -45,6 +45,8 @@ func (s *Simulator) runSequential() int {
 		s.adv.start()
 	}
 
+	results := make([]computeResult, 0, batchSize) // reused by every batch
+
 	stopped := "" // why the run stopped early, if it did
 	open := false // the events of instant s.time were processed, the instant is not closed yet
 	for {
@@ -76,7 +78,8 @@ func (s *Simulator) runSequential() int {
 		}
 		open = true
 
-		results := make([]computeResult, 0, batchSize)
+		results = results[:0]
+		s.hd.newBatch()
 		currentTime := s.queue.Peek().Time
 
 		for i := 0; i < batchSize && s.queue.Len() > 0; i++ {
