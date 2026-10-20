@@ -182,8 +182,21 @@ var (
 // number). A Describer prints itself with Describe, a fmt.Stringer with
 // String. The trace prints payloads and output values with it.
 func (ns Nodes) Sprint(v any) string {
-	if v == nil {
+	switch v := v.(type) {
+	case nil:
 		return fmt.Sprint(v)
+	case string:
+		return v // the common payload, printed as itself
+	case Describer:
+		return v.Describe(ns)
+	case fmt.Formatter, error:
+		// fmt prints these with Format or Error, below
+	case fmt.Stringer:
+		// what fmt does, without its machinery; a nil pointer is left to
+		// fmt, which prints it as <nil> if String panics
+		if r := reflect.ValueOf(v); r.Kind() != reflect.Pointer || !r.IsNil() {
+			return v.String()
+		}
 	}
 	var b strings.Builder
 	ns.sprint(&b, reflect.ValueOf(v), true)

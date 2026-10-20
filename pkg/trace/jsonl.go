@@ -10,11 +10,14 @@
 // SimConfig.DiscardTrace is set. JSONWriter is a sink that writes JSON
 // Lines, one record per line:
 //
-//	f, _ := os.Create("run.jsonl")
-//	w := trace.NewJSONWriter(f)
+//	w, _ := trace.CreateJSONFile("run.jsonl.gz") // compressed: the name ends in .gz
 //	sim := core.New(core.SimConfig{..., Trace: []core.Sink{w}})
 //	sim.Run()
 //	w.Close()
+//
+// A trace is large (about 170 bytes per record, three records per message);
+// compressed it is about twenty times smaller, and takes about half as long
+// again to write.
 //
 // Each line holds the record's fields: "t" (time), "kind", "level",
 // "node", "event" (the node event that caused it), "from", "to" (nodes by
@@ -29,7 +32,8 @@
 //
 // # Reading a trace
 //
-// ReadJSON and ReadJSONFile read a JSON Lines trace back. Steps groups the
+// ReadJSON and ReadJSONFile (compressed if the name ends in .gz) read a
+// JSON Lines trace back. Steps groups the
 // records by step — a node event with everything it caused — and
 // WriteSteps prints them for people, selected by a Filter (one node, one
 // message, a time window, a minimum level):
@@ -44,10 +48,13 @@ package trace
 
 import (
 	"bufio"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
+	"reflect"
+	"strings"
 
 	"github.com/lillo/diasim/pkg/core"
 )
@@ -91,7 +98,7 @@ func toJSON(r core.Record, ns core.Nodes) jsonRecord {
 	if nodes, ok := r.Payload.(core.Nodes); ok && r.Kind == core.KindRun {
 		j.Nodes = nodes.Names()
 	} else if r.Payload != nil {
-		j.Payload, j.PayloadType = ns.Sprint(r.Payload), fmt.Sprintf("%T", r.Payload)
+		j.Payload, j.PayloadType = ns.Sprint(r.Payload), reflect.TypeOf(r.Payload).String() // as %T
 	}
 	return j
 }
@@ -147,22 +154,37 @@ func (c Counter) Emit(r core.Record) { c[r.Kind]++ }
 
 // JSONWriter is a sink that writes each record as one JSON object per line.
 type JSONWriter struct {
-	ns  core.Nodes // from the RUN record
-	w   *bufio.Writer
-	c   io.Closer
-	enc *json.Encoder
-	err error
+	ns   core.Nodes // from the RUN record
+	w    *bufio.Writer
+	c    []io.Closer // closed in order by Close
+	line []byte      // reused for each record
+	err  error
 }
 
 // NewJSONWriter writes the trace to w (buffered: call Close or Flush at
 // the end of the run). If w is an io.Closer, Close closes it.
 func NewJSONWriter(w io.Writer) *JSONWriter {
-	bw := bufio.NewWriter(w)
-	jw := &JSONWriter{w: bw, enc: json.NewEncoder(bw)}
+	jw := &JSONWriter{w: bufio.NewWriter(w)}
 	if c, ok := w.(io.Closer); ok {
-		jw.c = c
+		jw.c = []io.Closer{c}
 	}
 	return jw
+}
+
+// CreateJSONFile creates the file path and writes the trace to it,
+// compressed with gzip if the name ends in .gz. Close closes the file.
+func CreateJSONFile(path string) (*JSONWriter, error) {
+	f, err := os.Create(path)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.HasSuffix(path, ".gz") {
+		return NewJSONWriter(f), nil
+	}
+	gz := gzip.NewWriter(f)
+	jw := NewJSONWriter(gz) // closes gz first
+	jw.c = append(jw.c, f)
+	return jw, nil
 }
 
 // Emit implements core.Sink.
@@ -171,7 +193,8 @@ func (w *JSONWriter) Emit(r core.Record) {
 		w.ns = nodes
 	}
 	if w.err == nil {
-		w.err = w.enc.Encode(toJSON(r, w.ns))
+		w.line = appendJSON(w.line[:0], toJSON(r, w.ns))
+		_, w.err = w.w.Write(w.line)
 	}
 }
 
@@ -186,8 +209,8 @@ func (w *JSONWriter) Flush() error {
 // Close flushes and closes the underlying writer, if it is a closer.
 func (w *JSONWriter) Close() error {
 	err := w.Flush()
-	if w.c != nil {
-		if cerr := w.c.Close(); err == nil {
+	for _, c := range w.c {
+		if cerr := c.Close(); err == nil {
 			err = cerr
 		}
 	}
@@ -217,12 +240,21 @@ func ReadJSON(r io.Reader) ([]core.Record, error) {
 	}
 }
 
-// ReadJSONFile reads a JSON Lines trace from a file.
+// ReadJSONFile reads a JSON Lines trace from a file, compressed with gzip
+// if the name ends in .gz.
 func ReadJSONFile(path string) ([]core.Record, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	return ReadJSON(f)
+	if !strings.HasSuffix(path, ".gz") {
+		return ReadJSON(f)
+	}
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		return nil, err
+	}
+	defer gz.Close()
+	return ReadJSON(gz)
 }

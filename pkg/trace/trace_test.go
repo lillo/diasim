@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -151,5 +152,24 @@ func TestDiscardTraceAndCounter(t *testing.T) {
 	}
 	if !reflect.DeepEqual(counter, kept) || counter[core.KindMsgDeliver] != 2 || counter[core.KindMsgDrop] != 2 {
 		t.Errorf("counts = %v, want %v with 2 deliveries and 2 drops", counter, kept)
+	}
+}
+
+func TestJSONFileGzip(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "run.jsonl.gz")
+	w, err := trace.CreateJSONFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sim := ringRun(w)
+	if err := w.Close(); err != nil {
+		t.Fatal(err)
+	}
+	got, err := trace.ReadJSONFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := len(sim.Logger().Records()); len(got) != want {
+		t.Fatalf("read %d records, wrote %d", len(got), want)
 	}
 }
