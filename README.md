@@ -84,6 +84,8 @@ N4:hello]`.
   [pkg.go.dev](https://pkg.go.dev/github.com/lillo/diasim)) is the reference.
   Start from `go doc ./pkg/core`: it describes the execution model, how to
   write an algorithm, failures and adversaries, traces and replay.
+- [The internals](docs/internals/README.md) — the architecture of the
+  simulator, for those who want to understand, change or extend it.
 - [`examples/README.md`](examples/README.md) — the included algorithms, each
   with its specification, assumptions and limits.
 - [`pydiasim/README.md`](pydiasim/README.md) — the analysis of campaigns in
@@ -217,6 +219,7 @@ pkg/experiment/   experiment campaigns
 pkg/stats/        the statistics of a running campaign
 examples/         algorithms implemented with DIASIM, and the code of the tutorial
 docs/tutorial/    the tutorial
+docs/internals/   the architecture, for contributors
 internal/         the reference campaigns and the documentation check
 cmd/              runnable programs: demos, reference campaigns, benchmark, trace viewer
 pydiasim/         Python package to analyse campaigns with pandas

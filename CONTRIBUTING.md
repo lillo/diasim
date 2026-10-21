@@ -17,6 +17,10 @@ Thanks for helping. This page says how a change gets into DIASIM.
 4. **Add yourself to [CONTRIBUTORS.md](CONTRIBUTORS.md)** in the same pull
    request, saying what you contributed (the contribution, not your role).
 
+Before changing the simulator itself, read
+[the internals](docs/internals/README.md): the architecture, the invariants
+a change must keep, and where each kind of extension belongs.
+
 ## Before opening a pull request
 
 Everything below must pass:
