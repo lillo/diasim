@@ -650,3 +650,59 @@ func TestStableVars(t *testing.T) {
 	expect(t, "volatile read by an oracle", counter.Get(sim.Inspect(a)), 1)
 	expect(t, "stable is stable", durable.Stable() && !counter.Stable(), true)
 }
+
+// TestStopOnRequestNeedsALiveNode: when every node is crashed, no live
+// node has asked to stop, and the run goes on.
+func TestStopOnRequestNeedsALiveNode(t *testing.T) {
+	nodes := core.NewNodes("A", "B")
+	algo := &scripted{start: func(n *core.Node) { n.SetTimer(4) }, tick: func(n *core.Node) { n.SetTimer(4) }}
+	sim := runScripted(nodes, algo, func(c *core.SimConfig) {
+		c.StopOnRequest = true
+		c.MaxTime = 20
+		c.Failures = core.Schedule{{Node: nodes.ID("A"), At: 3, Until: 10}, {Node: nodes.ID("B"), At: 3, Until: 10}}
+	})
+	expect(t, "end", fmt.Sprintf("%d %s", sim.Time(), sim.EndReason()), "18 max time")
+}
+
+// TestStoppedTimerDoesNotFire: a timer stopped before it comes due is
+// discarded, and says why.
+func TestStoppedTimerDoesNotFire(t *testing.T) {
+	tm := core.NewTimer("t")
+	algo := &scripted{
+		start: func(n *core.Node) { tm.Start(n, 5); tm.Stop(n) },
+		tick:  func(n *core.Node) { t.Errorf("%s: timer fired at %d", n.Name(), n.Now()) },
+	}
+	sim := runScripted(core.NewNodes("A"), algo, nil)
+	expect(t, "discards", recordsOf(sim, core.KindTimerDiscard), []string{"5 reason=stopped timer=t"})
+}
+
+// TestInitialValueIsKept: the initial value of a variable (NewVarWith) is
+// stored on first read, so that updating it in place is kept.
+func TestInitialValueIsKept(t *testing.T) {
+	seen := core.NewVarWith("review_seen", func() map[string]int { return map[string]int{} })
+	var got int
+	algo := &scripted{
+		start: func(n *core.Node) { seen.Get(n)["x"]++; n.SetTimer(1) },
+		tick:  func(n *core.Node) { got = seen.Get(n)["x"] },
+	}
+	runScripted(core.NewNodes("A"), algo, nil)
+	expect(t, "x after an update in place", got, 1)
+}
+
+// TestStreamsPerNode: each node has its own random stream, keyed by its
+// name: two nodes draw differently, and a node draws the same wherever it
+// is in the list of nodes.
+func TestStreamsPerNode(t *testing.T) {
+	draws := func(nodes core.Nodes) map[string]int {
+		out := map[string]int{}
+		algo := &scripted{start: func(n *core.Node) { out[n.Name()] = n.Rand().IntN(1 << 30) }}
+		runScripted(nodes, algo, func(c *core.SimConfig) { c.Seed = 5 })
+		return out
+	}
+	a := draws(core.NewNodes("A", "B", "C"))
+	if a["A"] == a["B"] || a["B"] == a["C"] {
+		t.Errorf("nodes share a stream: %v", a)
+	}
+	b := draws(core.NewNodes("C", "A", "B"))
+	expect(t, "draws with the nodes in another order", b, a)
+}

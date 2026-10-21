@@ -376,3 +376,23 @@ func TestLoss(t *testing.T) {
 		t.Errorf("P=0.3: %d deliveries; the same losses when run again: %v", n, first == again)
 	}
 }
+
+// TestThreatModelRefusals: on a correct node's message, without
+// ThreatModel.Tamper the adversary can neither replace the payload nor
+// redirect it, and without ThreatModel.Replay it cannot duplicate it; the
+// refusal is recorded and the message goes through unchanged.
+func TestThreatModelRefusals(t *testing.T) {
+	for _, fate := range []core.Fate{{Replace: "tampered"}, {Redirect: true, To: idD}, {Copies: 1}} {
+		adv := &scriptAdv{send: func(ctl core.Control, m core.InFlight) core.Fate {
+			if m.From == idA && m.To == idC {
+				return fate
+			}
+			return core.Fate{}
+		}}
+		j := &journal{}
+		sim := advRun(t, adv, nil, core.ThreatModel{Drop: true, Forge: true}, core.Budget{}, greeter(j), nil)
+		expect(t, fmt.Sprintf("%+v: C hears", fate), j.get("C"), []string{"2:A:hi from A", "2:B:hi from B", "2:D:hi from D"})
+		expect(t, fmt.Sprintf("%+v: D hears", fate), j.get("D"), []string{"2:A:hi from A", "2:B:hi from B", "2:C:hi from C"})
+		expect(t, fmt.Sprintf("%+v: refusals", fate), len(recordsOf(sim, core.KindAdvRefused)), 1)
+	}
+}

@@ -535,3 +535,26 @@ func TestCanonicalOrder(t *testing.T) {
 		}
 	})
 }
+
+// zeroDelay is a delay model that returns d for every message.
+type zeroDelay struct{ d int64 }
+
+func (z zeroDelay) Delay(_, _ core.NodeID, _ any) int64 { return z.d }
+
+// TestDelaysAtLeastOne: a message is delivered at least one unit after it
+// is sent, whatever the delay model returns, and so does a timer.
+func TestDelaysAtLeastOne(t *testing.T) {
+	nodes := core.NewNodes("A", "B")
+	for _, d := range []int64{0, -3} {
+		algo := &scripted{start: func(n *core.Node) {
+			n.Broadcast("hi")
+			n.SetTimer(d)
+		}}
+		sim := runScripted(nodes, algo, func(c *core.SimConfig) { c.Delay = zeroDelay{d} })
+		for _, r := range sim.Logger().Records() {
+			if (r.Kind == core.KindMsgSched || r.Kind == core.KindTimerSet) && r.At != r.Time+1 {
+				t.Errorf("delay %d: %s at %d for t=%d, want %d", d, r.Kind, r.At, r.Time, r.Time+1)
+			}
+		}
+	}
+}

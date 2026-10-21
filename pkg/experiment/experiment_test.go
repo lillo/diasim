@@ -3,10 +3,12 @@ package experiment_test
 import (
 	"bytes"
 	"encoding/json"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lillo/diasim/examples/broadcast/naiveflood"
 	"github.com/lillo/diasim/pkg/core"
@@ -265,5 +267,112 @@ func TestHorizonRequired(t *testing.T) {
 	}
 	if _, err := c.Run(experiment.Options{Workers: 1}); err == nil || !strings.Contains(err.Error(), "MaxTime") {
 		t.Errorf("no horizon: %v", err)
+	}
+}
+
+// knownBug skips a test of a known bug (the item of the review of
+// 2026-10-21), unless DIASIM_KNOWN_BUGS is set: the test states the correct
+// behaviour, and is enabled when the bug is fixed.
+func knownBug(t *testing.T, item, what string) {
+	t.Helper()
+	if os.Getenv("DIASIM_KNOWN_BUGS") == "" {
+		t.Skipf("known bug %s: %s", item, what)
+	}
+}
+
+// coin is an algorithm whose only effect is one random draw per node.
+type coin struct{}
+
+var coinOut = core.NewOutput[int]("coin", core.Once)
+
+func (coin) OnStart(n *core.Node)               { coinOut.Emit(n, n.Rand().IntN(1<<30)) }
+func (coin) OnMessage(*core.Node, core.Message) {}
+func (coin) OnTick(*core.Node)                  {}
+
+// coinCampaign measures the first node's draw in every run.
+func coinCampaign(measures ...experiment.Measure) experiment.Campaign {
+	if len(measures) == 0 {
+		measures = []experiment.Measure{experiment.ValueOf("draw", func(r experiment.Run) float64 {
+			return float64(coinOut.Last(r.Sim)[r.Nodes[0]])
+		})}
+	}
+	return experiment.Campaign{
+		Name: "coin", Seed: 3,
+		Parameters: []experiment.Parameter{experiment.Ints("n", 2)},
+		Build: func(s experiment.Scenario) core.SimConfig {
+			nodes := core.Numbered("N", s.Int("n"))
+			return core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: coin{}, MaxTime: 10}
+		},
+		Measures:     measures,
+		Replications: experiment.Replications{Min: 5},
+	}
+}
+
+// TestReplicasAreIndependent: replica r runs with Replication r, so the
+// replicas of a scenario see different random choices.
+func TestReplicasAreIndependent(t *testing.T) {
+	c := coinCampaign()
+	res, err := c.Run(experiment.Options{Workers: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	draws := map[float64]bool{}
+	for i, r := range res.Runs {
+		if r.Replica != i || r.Replication != i || r.Seed != 3 {
+			t.Errorf("run %d: replica %d, seed %d, replication %d", i, r.Replica, r.Seed, r.Replication)
+		}
+		draws[r.Obs["draw"].Value] = true
+	}
+	if len(draws) != len(res.Runs) {
+		t.Errorf("%d runs, %d distinct draws: replicas repeat the same run", len(res.Runs), len(draws))
+	}
+}
+
+// TestConfidenceOutOfRange: a confidence outside (0, 1) — 95 written for
+// 0.95 — is refused before anything runs.
+func TestConfidenceOutOfRange(t *testing.T) {
+	knownBug(t, "C1", "a confidence of 95 hangs the campaign")
+	c := coinCampaign()
+	c.Replications.Confidence = 95
+	done := make(chan error, 1)
+	go func() { _, err := c.Run(experiment.Options{}); done <- err }()
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Error("a confidence of 95 was accepted")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not return in 5 s")
+	}
+}
+
+// TestNaNObservation: a measure that returns NaN is reported with the
+// scenario and the replica, and leaves no partial results behind.
+func TestNaNObservation(t *testing.T) {
+	knownBug(t, "C2", "a NaN observation loses runs.jsonl, after every run is done")
+	c := coinCampaign(experiment.ValueOf("ratio", func(experiment.Run) float64 { return math.NaN() }))
+	dir := t.TempDir()
+	_, err := c.Run(experiment.Options{Out: dir})
+	if err == nil || !strings.Contains(err.Error(), "ratio") {
+		t.Errorf("err = %v, want an error naming the measure", err)
+	}
+	if fi, err := os.Stat(filepath.Join(dir, "runs.jsonl")); err == nil && fi.Size() == 0 {
+		t.Error("an empty runs.jsonl was left behind")
+	}
+}
+
+// TestPanicInAMeasure: a panic in a measure (or in Build) becomes an error
+// naming the scenario and the replica, instead of killing the process.
+func TestPanicInAMeasure(t *testing.T) {
+	knownBug(t, "C3", "a panic in a worker kills the process")
+	c := coinCampaign(experiment.ValueOf("boom", func(r experiment.Run) float64 {
+		if r.Replica == 2 {
+			panic("boom")
+		}
+		return 1
+	}))
+	_, err := c.Run(experiment.Options{})
+	if err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Errorf("err = %v, want the panic as an error", err)
 	}
 }
