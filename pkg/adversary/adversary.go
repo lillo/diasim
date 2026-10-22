@@ -153,6 +153,9 @@ type ForgeAndFlood struct {
 	flooded map[core.NodeID]int64 // the time of each puppet's last flood, plus 1
 }
 
+// Start forgets the floods of an earlier run.
+func (f *ForgeAndFlood) Start(core.Control) { f.flooded = nil }
+
 // OnEvent runs the honest algorithm, keeps its actions other than sends
 // (timers, state), and, if the puppet would send and has not flooded at
 // this time yet, sends ForgedValue to every neighbour.

@@ -51,6 +51,7 @@ package main
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/lillo/diasim/examples/broadcast/naiveflood"
 	"github.com/lillo/diasim/pkg/core"
@@ -68,6 +69,7 @@ func main() {
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Failures:  faults.Crash(nodes.IDs("N2"), 1), // N2 crashes at t=1
 		Seed:      42,
+		LogOutput: os.Stdout, // print the trace of the run
 	})
 	sim.Run()
 	fmt.Println(core.ByName(sim, outputs.Deliver.Last(sim))) // what each node delivered, by name

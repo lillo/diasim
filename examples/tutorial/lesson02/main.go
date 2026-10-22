@@ -77,7 +77,7 @@ func main() {
 		Algorithm: &Flood{Initiator: nodes.ID("N0"), Value: "hello"},
 		Delay:     &core.SeededDelay{Min: 1, Max: 5},
 		Seed:      1,
-		LogOutput: os.Stdout,      // the trace as text (the default)
+		LogOutput: os.Stdout,      // the trace as text, in the terminal
 		LogLevel:  core.LevelInfo, // without the DEBUG records (sends, timers)
 		Trace:     []core.Sink{jsonl},
 	})

@@ -151,6 +151,7 @@ func checkPayload(log *Logger, c cause, t int64, msg *Message, reason string) {
 
 // committer carries out the commit phase of node events.
 type committer struct {
+	nodes         Nodes
 	log           *Logger
 	topo          TopologyReader
 	delay         DelayModel
@@ -223,6 +224,10 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			n.sent++
 			id := MsgID{From: from, Seq: n.sent}
 			c.log.msgSend(cs, t, id, to, a.payload)
+			if !c.nodes.Has(to) {
+				c.log.msgDropped(cs, t, id, to, "no such node")
+				continue
+			}
 			if !c.topo.HasEdge(from, to) {
 				c.log.msgDropped(cs, t, id, to, "not a neighbor")
 				continue

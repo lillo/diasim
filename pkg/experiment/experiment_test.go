@@ -333,6 +333,9 @@ func TestCampaignValidated(t *testing.T) {
 		},
 		"two parameters named n":     func(c *experiment.Campaign) { c.Parameters = append(c.Parameters, experiment.Ints("n", 3)) },
 		"a parameter without values": func(c *experiment.Campaign) { c.Parameters = append(c.Parameters, experiment.Range("f", 3, 0)) },
+		"a measure without a kind": func(c *experiment.Campaign) {
+			c.Measures = append(c.Measures, experiment.Measure{Name: "latency", Eval: func(experiment.Run) experiment.Obs { return experiment.Obs{Value: 37} }})
+		},
 	}
 	for name, spoil := range cases {
 		c := coinCampaign()

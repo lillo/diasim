@@ -2,7 +2,6 @@ package core
 
 import (
 	"io"
-	"os"
 )
 
 // SimConfig is the configuration of a run. Only Nodes, Topology and
@@ -36,9 +35,9 @@ type SimConfig struct {
 	// runs them.
 	Byzantine *ByzantineConfig
 	// LogLevel and LogOutput: the trace records at or above LogLevel are
-	// printed as text to LogOutput (os.Stdout if nil; io.Discard for none).
+	// printed as text to LogOutput (os.Stdout to see them in the terminal).
 	LogLevel Level
-	// LogOutput is where the text trace goes (os.Stdout if nil).
+	// LogOutput is where the text trace goes; nil prints nothing.
 	LogOutput io.Writer
 	// Trace lists further destinations of the trace records, e.g. a JSON
 	// Lines file (package trace) or an observer computing metrics.
@@ -108,6 +107,7 @@ type Simulator struct {
 	replay *replayer   // nil unless SimConfig.Replay
 	adv    *advRuntime // the adversary's runtime, if there is an adversary
 	ended  string      // why the run ended (see EndReason)
+	ran    bool        // Run was called
 }
 
 // New prepares a run of cfg: it resolves the delay model, creates the nodes,
@@ -140,18 +140,13 @@ func New(cfg SimConfig) *Simulator {
 		cfg.Delay = &c
 	}
 
-	out := cfg.LogOutput
-	if out == nil {
-		out = os.Stdout
-	}
-
 	s := &Simulator{
 		cfg:    cfg,
 		nodes:  make([]*Node, cfg.Nodes.Len()+1),
 		queue:  newEventQueue(),
 		rs:     rs,
 		failed: make(map[[2]NodeID]bool),
-		log:    newLogger(out, cfg.LogLevel, !cfg.DiscardTrace, cfg.Trace),
+		log:    newLogger(cfg.LogOutput, cfg.LogLevel, !cfg.DiscardTrace, cfg.Trace),
 	}
 
 	if cfg.Replay != nil {
@@ -165,7 +160,7 @@ func New(cfg SimConfig) *Simulator {
 		s.nodes[id].rnd.src = rs
 	}
 	s.commit = &committer{
-		log: s.log, topo: cfg.Topology, delay: cfg.Delay, failed: s.failed,
+		nodes: cfg.Nodes, log: s.log, topo: cfg.Topology, delay: cfg.Delay, failed: s.failed,
 		checkPayloads: cfg.CheckPayloadIsolation, schedule: s.queue.Push,
 		replay: s.replay,
 	}
@@ -333,7 +328,11 @@ func (s *Simulator) pushEvent(e *event) {
 }
 
 // Run executes the simulation and returns the number of events processed
-// (steps).
+// (steps). A simulator runs once: to run again, create another with New.
 func (s *Simulator) Run() int {
+	if s.ran {
+		panic("core: Simulator.Run called twice; create another simulator with New")
+	}
+	s.ran = true
 	return s.runSequential()
 }

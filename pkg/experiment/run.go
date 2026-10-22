@@ -109,6 +109,9 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 		return nil, fmt.Errorf("experiment: campaign %s: %w", c.Name, err)
 	}
 	for _, m := range c.Measures {
+		if m.Kind < Proportion || m.Kind > Time || m.Eval == nil {
+			return nil, fmt.Errorf("experiment: campaign %s: measure %q needs a Kind and an Eval (use ProportionOf, ValueOf, CountOf or TimeOf)", c.Name, m.Name)
+		}
 		if what, ok := names[m.Name]; ok {
 			return nil, fmt.Errorf("experiment: campaign %s: measure %q has the name of %s; rename it by setting its Name", c.Name, m.Name, what)
 		}

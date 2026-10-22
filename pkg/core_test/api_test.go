@@ -754,3 +754,24 @@ func TestRestarted(t *testing.T) {
 	})
 	expect(t, "starts", j.get("A"), []string{"0:restarted=false", "5:restarted=true"})
 }
+
+// TestSendToNoNode: a message to an ID that names no node of the run (an
+// unset NodeID, a node of another run) is dropped, and the trace says so.
+func TestSendToNoNode(t *testing.T) {
+	nodes := core.NewNodes("A", "B")
+	other := core.Numbered("X", 5).ID("X4")
+	algo := &scripted{start: func(n *core.Node) {
+		if n.Name() == "A" {
+			n.Send(core.NoNode, "lost")
+			n.Send(other, "lost")
+		}
+	}}
+	sim := runScripted(nodes, algo, nil)
+	var reasons []string
+	for _, r := range sim.Logger().Records() {
+		if r.Kind == core.KindMsgDrop {
+			reasons = append(reasons, r.Text)
+		}
+	}
+	expect(t, "drops", reasons, []string{"no such node", "no such node"})
+}

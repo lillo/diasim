@@ -16,7 +16,9 @@ import "iter"
 // Adversary is the attacker of a run (SimConfig.Byzantine.Adversary).
 type Adversary interface {
 	// Start is called once, before the run, after the initial coalition
-	// (ByzantineConfig) has been corrupted.
+	// (ByzantineConfig) has been corrupted. It opens a run: an adversary
+	// that keeps state resets it here, so that the same value can serve
+	// another run.
 	Start(ctl Control)
 	// OnEvent is called for every event of a corrupted node: its start, a
 	// message delivered to it, a timer that fires.

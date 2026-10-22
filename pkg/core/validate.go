@@ -59,6 +59,9 @@ func (cfg SimConfig) Validate() error {
 		if b.ByzantineNodeRate < 0 || b.ByzantineNodeRate > 1 {
 			bad("ByzantineNodeRate %.2f is not in [0, 1]", b.ByzantineNodeRate)
 		}
+		if b.Adversary == nil && (len(b.FixedByzantineNodes) > 0 || b.ByzantineNodeRate > 0) {
+			bad("Byzantine nodes without an Adversary (ByzantineConfig.Adversary): nothing would run them")
+		}
 	}
 	if cfg.Replay != nil && !cfg.Replay.Nodes.Equal(nodes) {
 		bad("Replay records a run with other nodes (names or order differ)")

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"reflect"
 	"sync"
 	"testing"
@@ -595,5 +596,47 @@ func TestReplayWithAdversaryRefused(t *testing.T) {
 	cfg.Replay = d
 	if err := cfg.Validate(); !errors.Is(err, core.ErrConfig) {
 		t.Errorf("Validate = %v, want ErrConfig", err)
+	}
+}
+
+// TestRunsOnce: a simulator runs once.
+func TestRunsOnce(t *testing.T) {
+	nodes := core.NewNodes("A")
+	sim := run(core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: idleAlgo{}})
+	defer func() {
+		if recover() == nil {
+			t.Error("a second Run did not panic")
+		}
+	}()
+	sim.Run()
+}
+
+// TestByzantineNeedsAnAdversary: Byzantine nodes without an adversary to run
+// them are an invalid configuration.
+func TestByzantineNeedsAnAdversary(t *testing.T) {
+	nodes := core.NewNodes("A", "B")
+	for _, b := range []*core.ByzantineConfig{{FixedByzantineNodes: nodes.IDs("B")}, {ByzantineNodeRate: 0.5}} {
+		cfg := core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: idleAlgo{}, Byzantine: b}
+		if err := cfg.Validate(); !errors.Is(err, core.ErrConfig) {
+			t.Errorf("%+v: Validate = %v", b, err)
+		}
+	}
+}
+
+// TestNoTextTraceByDefault: without LogOutput, nothing is printed.
+func TestNoTextTraceByDefault(t *testing.T) {
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	stdout := os.Stdout
+	os.Stdout = w
+	nodes := core.NewNodes("A", "B")
+	run(core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: &scripted{start: func(n *core.Node) { n.Broadcast("hi") }}})
+	os.Stdout = stdout
+	w.Close()
+	out, _ := io.ReadAll(r)
+	if len(out) > 0 {
+		t.Errorf("printed without LogOutput:\n%s", out)
 	}
 }

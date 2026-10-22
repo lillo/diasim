@@ -1,6 +1,7 @@
 package experiment
 
 import (
+	"fmt"
 	"strings"
 
 	"github.com/lillo/diasim/pkg/core"
@@ -33,13 +34,14 @@ func (r Run) Up() []core.NodeID {
 	return out
 }
 
-// Kind says how a measure is aggregated across replicas.
+// Kind says how a measure is aggregated across replicas. Its zero value is
+// no kind: a Measure must say its kind (the constructors do).
 type Kind int
 
 const (
 	// Proportion: yes or no per run; aggregated as a probability with a
 	// Wilson interval.
-	Proportion Kind = iota
+	Proportion Kind = iota + 1
 	// Value: a number per run; mean with a t interval, quantiles.
 	Value
 	// Count: a count per run (messages, steps); like Value.
@@ -52,7 +54,10 @@ const (
 // String returns the name of the kind ("proportion", "value", "count",
 // "time").
 func (k Kind) String() string {
-	return [...]string{"proportion", "value", "count", "time"}[k]
+	if k < Proportion || k > Time {
+		return fmt.Sprintf("Kind(%d)", int(k))
+	}
+	return [...]string{"proportion", "value", "count", "time"}[k-1]
 }
 
 // Obs is the observation of a measure on one run.

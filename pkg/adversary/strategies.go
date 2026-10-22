@@ -64,9 +64,12 @@ type ChaseLeader struct {
 	Base
 	// Behavior is what a corrupted leader does; nil: it stays silent.
 	Behavior func(p *core.Puppet, ev core.Event)
-	// Chased lists the leaders corrupted, in order.
+	// Chased lists the leaders corrupted, in order (in the last run).
 	Chased []core.NodeID
 }
+
+// Start forgets the leaders chased in an earlier run.
+func (c *ChaseLeader) Start(core.Control) { c.Chased = nil }
 
 // OnEvent runs Behavior (silent by default).
 func (c *ChaseLeader) OnEvent(p *core.Puppet, ev core.Event) {
@@ -148,6 +151,9 @@ type Replay struct {
 
 	queue []replayed
 }
+
+// Start forgets the messages seen in an earlier run.
+func (r *Replay) Start(core.Control) { r.queue = nil }
 
 type replayed struct {
 	id core.MsgID

@@ -20,14 +20,15 @@ where it goes:
 ```go
 sim := core.New(core.SimConfig{
 	...
-	LogOutput: os.Stdout,      // the trace as text (the default)
+	LogOutput: os.Stdout,      // the trace as text, in the terminal
 	LogLevel:  core.LevelInfo, // without the DEBUG records (sends, timers)
 	Trace:     []core.Sink{jsonl},
 })
 ```
 
 - `LogOutput` is where the trace is printed as text, one line per record:
-  here the terminal. Lesson 1 sent it to `io.Discard`, which throws it away.
+  here the terminal. Without it nothing is printed (lesson 1 also set it to
+  `io.Discard`, which throws the text away).
 - `LogLevel` specifies how much of it is printed. Every record has a level:
   `DEBUG` for the most detailed ones (every send, when each message is
   scheduled to arrive), `INFO` for deliveries, outputs and the start and end

@@ -242,3 +242,48 @@ func names(nodes core.Nodes, ids []core.NodeID) []string {
 	}
 	return out
 }
+
+// TestStrategiesReusable: an adversary value can serve several runs: Start
+// resets what it remembered, so a second run with the same value is the
+// same execution as a run with a new one.
+func TestStrategiesReusable(t *testing.T) {
+	nodes := ids(7)
+	trace := func(sim *core.Simulator) string {
+		var b []byte
+		for r := range sim.Logger().All() {
+			b = fmt.Appendf(b, "%d %s\n", r.Event, r.Entry(sim.Nodes()))
+		}
+		return string(b)
+	}
+	cases := map[string]struct {
+		cfg func(adv core.Adversary) core.SimConfig
+		new func() core.Adversary
+	}{
+		"ForgeAndFlood": {func(adv core.Adversary) core.SimConfig {
+			return core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), MaxTime: 60,
+				Algorithm: &bully.Algorithm{Cluster: nodes.All(), MaxDelay: 5},
+				Byzantine: &core.ByzantineConfig{FixedByzantineNodes: nodes.IDs("N6"), Adversary: adv}}
+		}, func() core.Adversary { return &adversary.ForgeAndFlood{ForgedValue: bully.Coordinator{}} }},
+		"Replay": {func(adv core.Adversary) core.SimConfig {
+			// the horizon cuts the run with replays still to do
+			return core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Threat: core.ThreatModel{Replay: true}, MaxTime: 4,
+				Algorithm: &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "v", F: 2},
+				Byzantine: &core.ByzantineConfig{Adversary: adv}}
+		}, func() core.Adversary { return &adversary.Replay{After: 3} }},
+		"ChaseLeader": {func(adv core.Adversary) core.SimConfig {
+			return core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), MaxTime: 1500,
+				Algorithm: &raft.Algorithm{Initiator: nodes.ID("N6"), Values: []any{"a"}},
+				Byzantine: &core.ByzantineConfig{Adversary: adv, Budget: core.Budget{Corruptions: 2}}}
+		}, func() core.Adversary { return &adversary.ChaseLeader{} }},
+	}
+	for name, tc := range cases {
+		reused, fresh := tc.new(), tc.new()
+		run(t, tc.cfg(reused))
+		// What the run did, and what the adversary says it did.
+		again := trace(run(t, tc.cfg(reused))) + fmt.Sprintf("%+v", reused)
+		first := trace(run(t, tc.cfg(fresh))) + fmt.Sprintf("%+v", fresh)
+		if again != first {
+			t.Errorf("%s: a second run with the same adversary differs from a run with a new one", name)
+		}
+	}
+}

@@ -29,11 +29,17 @@ type Fate struct {
 // Budget limits what the adversary can do during the run. The initial
 // coalition (ByzantineConfig) does not count against it.
 type Budget struct {
-	Corruptions  int   // nodes it can corrupt during the run
-	Simultaneous int   // nodes corrupted at the same time, initial coalition included (0: no limit)
-	Crashes      int   // nodes it can crash
-	Links        int   // links on which it can change the fate of messages (0: no limit)
-	Delay        int64 // a corruption takes effect Delay after it is decided
+	// Allowances: how many it may do; 0 is none.
+	Corruptions int // nodes it can corrupt during the run
+	Crashes     int // nodes it can crash
+
+	// Caps on what it does; 0 is no cap.
+	Simultaneous int // nodes corrupted at the same time, initial coalition included
+	Links        int // links on which it can change the fate of messages
+
+	// Delay is the time a corruption takes to become effective after it is
+	// decided (0: at once).
+	Delay int64
 }
 
 // View is what the adversary can observe. With ThreatModel.Knowledge =
