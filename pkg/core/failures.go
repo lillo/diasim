@@ -138,6 +138,9 @@ func (fc *FailureConfig) Outages(nodes []NodeID, topo TopologyReader, rng *Rand)
 // merged first, so that it goes down and comes back once per period.
 func (s *Simulator) scheduleOutages(m FailureModel) {
 	outages := m.Outages(s.cfg.Nodes.All(), s.cfg.Topology, s.rs.rand(streamFailures, ""))
+	if err := configError(checkOutages(s.cfg.Nodes, outages)); err != nil {
+		panic(fmt.Errorf("%w (from the failure model %T)", err, m))
+	}
 	for _, o := range mergeOutages(outages) {
 		down, up := evCrash, evNodeRecover
 		node, from, to := o.Node, NoNode, NoNode
@@ -174,9 +177,6 @@ func mergeOutages(outages []Outage) []Outage {
 	var order []unit
 	byUnit := map[unit][]Outage{}
 	for _, o := range outages {
-		if err := o.check(); err != nil {
-			panic("core: " + err.Error())
-		}
 		u := unit{node: o.Node}
 		if o.Link != nil {
 			u = unit{link: true, from: o.Link.From, to: o.Link.To}

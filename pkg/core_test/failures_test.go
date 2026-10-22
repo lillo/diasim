@@ -1,10 +1,13 @@
 package core_test
 
 import (
+	"errors"
 	"fmt"
+	"io"
 	"testing"
 
 	"github.com/lillo/diasim/pkg/core"
+	"github.com/lillo/diasim/pkg/topology"
 )
 
 // Tests of the failure model (SimConfig.Failures): a Schedule of outages,
@@ -92,4 +95,32 @@ func TestInvalidOutagePanics(t *testing.T) {
 			})
 		})
 	}
+}
+
+// badModel is a failure model that names a node that does not exist.
+type badModel struct{}
+
+func (badModel) Outages(nodes []core.NodeID, _ core.TopologyReader, _ *core.Rand) []core.Outage {
+	return []core.Outage{{Node: 99, At: 1}}
+}
+
+// TestFailureModelsValidated: rates outside [0, 1] are refused by Validate,
+// and outages of nodes that do not exist, from any failure model, by New,
+// as invalid configurations (ErrConfig).
+func TestFailureModelsValidated(t *testing.T) {
+	nodes := core.NewNodes("A", "B", "C")
+	cfg := func(f core.FailureModel) core.SimConfig {
+		return core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: idleAlgo{}, Failures: f, LogOutput: io.Discard}
+	}
+	for _, f := range []core.FailureModel{&core.FailureConfig{NodeFailureRate: 1.5}, &core.FailureConfig{LinkFailureRate: -0.1}} {
+		if err := cfg(f).Validate(); !errors.Is(err, core.ErrConfig) {
+			t.Errorf("%+v: Validate = %v", f, err)
+		}
+	}
+	defer func() {
+		if err, ok := recover().(error); !ok || !errors.Is(err, core.ErrConfig) {
+			t.Errorf("a failure model naming node 99: New panicked with %v, want ErrConfig", err)
+		}
+	}()
+	core.New(cfg(badModel{}))
 }

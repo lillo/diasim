@@ -72,10 +72,19 @@ as its `View`/`Control`:
   correct sender) and against the budget of links; what is not allowed is
   refused, recorded as `ADV_REFUSED`, and the message goes through
   unchanged. Allowed changes are recorded as `ADV_FATE`.
-- **Actions between instants.** `Control`'s actions (`Corrupt`, `Release`,
-  `Crash`, `Slow`, `Inject`, `Redeliver`) return an error when refused, and
-  the refusal is in the trace. A corruption with `Budget.Delay` becomes
-  effective later, through an `evCorrupt` event.
+- **Actions.** `Control`'s actions (`Corrupt`, `Release`, `Crash`, `Slow`,
+  `Inject`, `Redeliver`) return an error when refused, and the refusal is in
+  the trace. The adversary can call them from any hook, but a node never
+  changes status in the middle of an instant: `Corrupt`, `Crash` and
+  `Release` called during an instant (from `OnSend` or `OnEvent`) are
+  checked at once and take effect when the instant closes, in the order
+  they were called, just before `OnInstant`; called from `Start` or
+  `OnInstant` they take effect at once. A corruption with `Budget.Delay`
+  becomes effective later, through an `evCorrupt` event. `Inject`,
+  `Redeliver` and `Slow` act only on the future, and take effect at once.
+  A runtime that acted at once from inside a commit made the commit of one
+  node run the restart of another, and let the adversary see the time of
+  the previous instant.
 - **Knowledge.** With `Knowledge: Full` the adversary can inspect every
   node; with `Observed` only its puppets, and `Knowledge()` returns the
   payloads it has seen (learned in `onSend` and from its puppets'
@@ -85,9 +94,9 @@ The runtime draws from its own stream (`adversary.global`), and each puppet
 from its own (`adversary`), so a strategy's randomness does not perturb the
 rest of the run.
 
-**Not yet replayed:** the adversary's choices are not in the decision record;
-a run with an adversary replays only if the adversary is deterministic given
-the same streams.
+**Not replayed:** the adversary's choices are not in the decision record, so
+a replay of a run with an adversary would be another execution: `Validate`
+refuses it (roadmap item REP1 will record them).
 
 ## Where new behaviour goes
 

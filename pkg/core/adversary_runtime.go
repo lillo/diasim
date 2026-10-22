@@ -25,6 +25,15 @@ type advRuntime struct {
 	known                map[string]bool
 	seen                 map[MsgID]*Message // for Redeliver
 	injected             int64              // sequence of the adversary's own messages
+
+	// inInstant is set while an instant is processed: a change of node
+	// status decided then (from OnSend or OnEvent) waits in deferred until
+	// the instant closes, so that no node changes status in the middle of
+	// an instant. Decided from Start or OnInstant, it takes effect at once.
+	inInstant bool
+	deferred  []func()
+	crashing  map[NodeID]bool // crashes decided, not yet effective
+	releasing map[NodeID]bool // releases decided, not yet effective
 }
 
 type slowdown struct {
@@ -43,6 +52,7 @@ type delivery struct {
 func newAdvRuntime(s *Simulator, adv Adversary) *advRuntime {
 	rt := &advRuntime{s: s, adv: adv, threat: s.cfg.Threat, rng: s.rs.rand(streamAdvGlobal, ""),
 		pending: map[NodeID]bool{}, links: map[[2]NodeID]bool{}, slow: map[NodeID]slowdown{},
+		crashing: map[NodeID]bool{}, releasing: map[NodeID]bool{},
 		known: map[string]bool{}, seen: map[MsgID]*Message{}}
 	if s.cfg.Byzantine != nil {
 		rt.budget = s.cfg.Byzantine.Budget
@@ -154,12 +164,12 @@ func (rt *advRuntime) Corrupt(id NodeID) error {
 		return rt.refuse("corrupt %s: at most %d nodes corrupted at once", rt.name(id), rt.budget.Simultaneous)
 	}
 	rt.corruptions++
+	rt.pending[id] = true
 	if rt.budget.Delay > 0 {
-		rt.pending[id] = true
-		rt.s.pushEvent(&event{Time: rt.s.time + rt.budget.Delay, Type: evCorrupt, NodeID: id})
+		rt.s.pushEvent(&event{Time: later(rt.s.time, rt.budget.Delay), Type: evCorrupt, NodeID: id})
 		return nil
 	}
-	rt.corruptNow(id)
+	rt.whenSafe(func() { rt.corruptNow(id) })
 	return nil
 }
 
@@ -177,15 +187,25 @@ func (rt *advRuntime) corruptNow(id NodeID) {
 
 func (rt *advRuntime) Release(id NodeID) error {
 	n := rt.node(id)
-	if n == nil || !n.byzantine {
+	switch {
+	case n == nil || !n.byzantine || rt.releasing[id]:
 		return rt.refuse("release %s: not corrupted", rt.name(id))
+	case n.crashed || rt.crashing[id]:
+		return rt.refuse("release %s: node crashed", rt.name(id))
 	}
-	n.byzantine = false
-	t := rt.s.time
-	rt.s.log.advEvent(KindNodeRelease, t, id, NoNode, NoNode, "")
-	// A clean restart, as a correct node.
-	h := rt.s.hd.restart(n, t)
-	rt.s.commit.commitNodeEvent(t, n, &event{Time: t, Type: evStart, NodeID: id}, h)
+	rt.releasing[id] = true
+	rt.whenSafe(func() {
+		delete(rt.releasing, id)
+		if n.crashed {
+			return
+		}
+		n.byzantine = false
+		t := rt.s.time
+		rt.s.log.advEvent(KindNodeRelease, t, id, NoNode, NoNode, "")
+		// A clean restart, as a correct node.
+		h := rt.s.hd.restart(n, t)
+		rt.s.commit.commitNodeEvent(t, n, &event{Time: t, Type: evStart, NodeID: id}, h)
+	})
 	return nil
 }
 
@@ -194,14 +214,18 @@ func (rt *advRuntime) Crash(id NodeID) error {
 	switch {
 	case n == nil:
 		return rt.refuse("crash %s: no such node", rt.name(id))
-	case n.crashed:
+	case n.crashed || rt.crashing[id]:
 		return rt.refuse("crash %s: already crashed", rt.name(id))
 	case rt.crashes >= rt.budget.Crashes:
 		return rt.refuse("crash %s: budget of %d crashes exhausted", rt.name(id), rt.budget.Crashes)
 	}
 	rt.crashes++
-	n.crashed = true
-	rt.s.log.nodeCrash(rt.s.time, id)
+	rt.crashing[id] = true
+	rt.whenSafe(func() {
+		delete(rt.crashing, id)
+		n.crashed = true
+		rt.s.log.nodeCrash(rt.s.time, id)
+	})
 	return nil
 }
 
@@ -217,7 +241,7 @@ func (rt *advRuntime) Slow(id NodeID, factor float64, until int64) error {
 // slowed applies a slowdown to the delay of a message sent by n at time t.
 func (rt *advRuntime) slowed(n *Node, t, delay int64) int64 {
 	if sd, ok := rt.slow[n.id]; ok && t < sd.until {
-		return int64(math.Ceil(float64(delay) * sd.factor))
+		return int64(math.Min(math.Ceil(float64(delay)*sd.factor), math.MaxInt64/2))
 	}
 	return delay
 }
@@ -257,6 +281,10 @@ func (rt *advRuntime) Redeliver(id MsgID, to NodeID, delay int64) error {
 		return rt.refuse("redeliver %s: message not seen", rt.msg(id))
 	case rt.node(to) == nil:
 		return rt.refuse("redeliver %s: no node %s", rt.msg(id), rt.name(to))
+	case to != orig.To && !rt.threat.Tamper && !rt.s.IsByzantine(orig.From):
+		return rt.refuse("redeliver %s to %s: changing the receiver is tampering, which the threat model does not allow", rt.msg(id), rt.name(to))
+	case !rt.s.cfg.Topology.HasEdge(orig.From, to):
+		return rt.refuse("redeliver %s to %s: not a link", rt.msg(id), rt.name(to))
 	}
 	if delay < 1 {
 		delay = 1
@@ -271,16 +299,38 @@ func (rt *advRuntime) Redeliver(id MsgID, to NodeID, delay int64) error {
 func (rt *advRuntime) deliverLater(msg *Message, delay int64, kind Kind) {
 	t := rt.s.time
 	rt.injected++
-	rt.s.queue.Push(&event{Time: t + delay, Type: evMessage, NodeID: msg.To, Msg: msg,
+	rt.s.queue.Push(&event{Time: later(t, delay), Type: evMessage, NodeID: msg.To, Msg: msg,
 		CreatedAt: t, Origin: NoNode, SeqNum: rt.injected})
-	rt.s.log.advMessage(kind, t, msg, t+delay)
+	rt.s.log.advMessage(kind, t, msg, later(t, delay))
 }
 
 // ── Hooks ────────────────────────────────────────────────────────────────────
 
 func (rt *advRuntime) start() { rt.adv.Start(rt) }
 
-func (rt *advRuntime) instant() { rt.adv.OnInstant(rt) }
+// openInstant marks the start of an instant.
+func (rt *advRuntime) openInstant() { rt.inInstant = true }
+
+// closeInstant applies the changes of status decided during the instant,
+// in the order they were decided, then calls OnInstant.
+func (rt *advRuntime) closeInstant() {
+	rt.inInstant = false
+	for _, f := range rt.deferred {
+		f()
+	}
+	rt.deferred = rt.deferred[:0]
+	rt.adv.OnInstant(rt)
+}
+
+// whenSafe runs f at once, or at the end of the instant if one is being
+// processed.
+func (rt *advRuntime) whenSafe(f func()) {
+	if rt.inInstant {
+		rt.deferred = append(rt.deferred, f)
+		return
+	}
+	f()
+}
 
 // onSend gives a message in flight to the adversary and returns its
 // deliveries (none if dropped).

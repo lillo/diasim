@@ -66,7 +66,7 @@ type jsonRecord struct {
 	Time        int64    `json:"t"`
 	Kind        string   `json:"kind"`
 	Level       string   `json:"level"`
-	Count       int32    `json:"count,omitempty"`
+	Count       int64    `json:"count,omitempty"`
 	Nodes       []string `json:"nodes,omitempty"`
 	Node        string   `json:"node,omitempty"`
 	Event       int64    `json:"event,omitempty"`

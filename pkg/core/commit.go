@@ -269,12 +269,13 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 					if c.checkPayloads {
 						m.setFingerprint(payloadFingerprint(m.Payload))
 					}
-					c.schedule(created(newMessageEvent(t+d.delay, m)))
-					c.log.msgScheduled(cs, t, id, d.to, link, t+d.delay, d.payload)
+					at := later(t, d.delay)
+					c.schedule(created(newMessageEvent(at, m)))
+					c.log.msgScheduled(cs, t, id, d.to, link, at, d.payload)
 				}
 				continue
 			}
-			deliverAt := t + delay
+			deliverAt := later(t, delay)
 			msg := Message{From: from, To: to, Payload: a.payload, id: id, origin: from}
 			if c.checkPayloads {
 				msg.setFingerprint(payloadFingerprint(a.payload))
@@ -299,7 +300,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			if delay < 1 {
 				delay = 1
 			}
-			fireAt := t + delay
+			fireAt := later(t, delay)
 			c.schedule(created(&event{Time: fireAt, Type: evTick, NodeID: from,
 				extra: &eventExtra{restartCount: n.restartCount, timer: a.timer, timerGen: a.timerGen}}))
 			c.log.timerSet(cs, t, a.timer, fireAt)

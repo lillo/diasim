@@ -3,7 +3,7 @@ package core_test
 import (
 	"fmt"
 	"io"
-	"os"
+	"math"
 	"testing"
 
 	"github.com/lillo/diasim/examples/broadcast/ackflood"
@@ -21,16 +21,6 @@ import (
 // on several topologies, with and without failures and losses, with
 // several seeds. Each property is something the simulator promises for any
 // run, not for a particular scenario.
-
-// knownBug skips a test of a known bug (the item of the review of
-// 2026-10-21), unless DIASIM_KNOWN_BUGS is set: the test states the correct
-// behaviour, and is enabled when the bug is fixed.
-func knownBug(t *testing.T, item, what string) {
-	t.Helper()
-	if os.Getenv("DIASIM_KNOWN_BUGS") == "" {
-		t.Skipf("known bug %s: %s", item, what)
-	}
-}
 
 // scenario is one configuration of the property tests. build returns a new
 // configuration every time: models with state must not be shared by runs.
@@ -91,9 +81,11 @@ func pick(r *core.Rand, ids []core.NodeID) core.NodeID {
 func (a *randomAdversary) OnSend(ctl core.Control, m core.InFlight) core.Fate {
 	a.seen = append(a.seen, m.ID)
 	r := ctl.Rand()
-	switch r.IntN(16) {
+	switch r.IntN(17) {
 	case 0:
 		return core.Fate{Drop: true}
+	case 7:
+		return core.Fate{Delay: math.MaxInt64} // never, before the end of time
 	case 1:
 		return core.Fate{Delay: 1 + r.Int64N(8)}
 	case 2:
@@ -237,14 +229,10 @@ func firstDifference(a, b []string) string {
 	return ""
 }
 
-// kinds runs check on the scenarios of every kind, as subtests; known
-// lists the kinds on which a known bug breaks the property (see knownBug).
-func kinds(t *testing.T, check func(t *testing.T, sc scenario), known map[int]string) {
+// kinds runs check on the scenarios of every kind, as subtests.
+func kinds(t *testing.T, check func(t *testing.T, sc scenario)) {
 	for kind, name := range []string{"plain", "failures", "adversary"} {
 		t.Run(name, func(t *testing.T) {
-			if why, ok := known[kind]; ok {
-				knownBug(t, why[:2], why[3:])
-			}
 			for _, sc := range propertyScenarios(kind) {
 				check(t, sc)
 			}
@@ -258,7 +246,7 @@ func TestPropertyDeterminism(t *testing.T) {
 		if d := firstDifference(signature(run(sc.build())), signature(run(sc.build()))); d != "" {
 			t.Errorf("%s: two runs differ at %s", sc.name, d)
 		}
-	}, nil)
+	})
 }
 
 // TestPropertyBatchSize: computing simultaneous events in batches does not
@@ -270,9 +258,6 @@ func TestPropertyBatchSize(t *testing.T) {
 		if d := firstDifference(signature(run(sc.build())), signature(run(cfg))); d != "" {
 			t.Errorf("%s: BatchSize 1 and 8 differ at %s", sc.name, d)
 		}
-	}, map[int]string{
-		withFailures:  "B2 a crash in a batch takes effect after later handlers of the batch have run",
-		withAdversary: "B2 a crash or corruption in a batch takes effect after later handlers of the batch have run",
 	})
 }
 
@@ -287,7 +272,7 @@ func TestPropertyTimeNeverGoesBack(t *testing.T) {
 			}
 			last = r.Time
 		}
-	}, map[int]string{withAdversary: "B1 the adversary sees the previous instant in OnSend; what it injects from there is delivered in the past"})
+	})
 }
 
 // TestPropertyCrashedNodesRunNothing: between its crash and its recovery a
@@ -315,7 +300,7 @@ func TestPropertyCrashedNodesRunNothing(t *testing.T) {
 				}
 			}
 		}
-	}, map[int]string{withAdversary: "B4 Release brings a crashed node back to life"})
+	})
 }
 
 // TestPropertyReplay: a run replayed from its decision record is the same

@@ -37,17 +37,16 @@ func (cfg SimConfig) Validate() error {
 			}
 		}
 	}
-	if s, ok := cfg.Failures.(Schedule); ok {
-		for _, o := range s {
-			if err := o.check(); err != nil {
-				errs = append(errs, err)
-				continue
-			}
-			if o.Link == nil && !nodes.Has(o.Node) {
-				bad("outage of node %d, which is not in Nodes", o.Node)
-			}
-			if o.Link != nil && (!nodes.Has(o.Link.From) || !nodes.Has(o.Link.To)) {
-				bad("outage of link %d→%d, whose ends are not both in Nodes", o.Link.From, o.Link.To)
+	switch f := cfg.Failures.(type) {
+	case Schedule:
+		errs = append(errs, checkOutages(nodes, f)...)
+	case *FailureConfig:
+		for _, r := range []struct {
+			name string
+			v    float64
+		}{{"NodeFailureRate", f.NodeFailureRate}, {"LinkFailureRate", f.LinkFailureRate}} {
+			if !(r.v >= 0 && r.v <= 1) {
+				bad("FailureConfig.%s %v is not in [0, 1]", r.name, r.v)
 			}
 		}
 	}
@@ -64,14 +63,40 @@ func (cfg SimConfig) Validate() error {
 	if cfg.Replay != nil && !cfg.Replay.Nodes.Equal(nodes) {
 		bad("Replay records a run with other nodes (names or order differ)")
 	}
+	if cfg.Replay != nil && cfg.Byzantine != nil && cfg.Byzantine.Adversary != nil {
+		bad("Replay with an adversary: its choices are not in the decision record, so the replay would be another execution")
+	}
 	if cfg.MaxTime < 0 {
 		bad("MaxTime %d is negative", cfg.MaxTime)
 	}
 	if cfg.BatchSize < 0 {
 		bad("BatchSize %d is negative", cfg.BatchSize)
 	}
+	return configError(errs)
+}
+
+// configError joins the problems of a configuration into an error that
+// wraps ErrConfig (nil if there are none).
+func configError(errs []error) error {
 	if len(errs) == 0 {
 		return nil
 	}
 	return fmt.Errorf("%w: %w", ErrConfig, errors.Join(errs...))
+}
+
+// checkOutages reports the outages that cannot be scheduled: without a
+// node or a link, ending before they start, or naming nodes not in Nodes.
+func checkOutages(nodes Nodes, outages []Outage) []error {
+	var errs []error
+	for _, o := range outages {
+		switch {
+		case o.check() != nil:
+			errs = append(errs, o.check())
+		case o.Link == nil && !nodes.Has(o.Node):
+			errs = append(errs, fmt.Errorf("outage of node %d, which is not in Nodes", o.Node))
+		case o.Link != nil && (!nodes.Has(o.Link.From) || !nodes.Has(o.Link.To)):
+			errs = append(errs, fmt.Errorf("outage of link %d→%d, whose ends are not both in Nodes", o.Link.From, o.Link.To))
+		}
+	}
+	return errs
 }

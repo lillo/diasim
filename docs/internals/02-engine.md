@@ -70,35 +70,40 @@ an `any` (which would allocate each one). The `Push`/`Pop` methods of
 
 ```
 loop:
-    if the next event is beyond MaxTime  → end ("max time")
-    if the replay has diverged            → stop
     if an instant just closed (the next event is later, or none is left):
+        the status changes the adversary decided during it take effect
         adversary.OnInstant
         evaluate StopOnRequest / StopWhen → maybe stop
     if no event is left                   → end
-    take up to BatchSize events with the same time:
+    if the next event is beyond MaxTime  → end ("max time")
+    if the replay has diverged            → stop
+    if a new instant opens: the clock is set to its time
+    take up to BatchSize events with the same time
+    (an event that changes a node's status is a batch of its own):
         compute each one        (handlers run, actions are recorded)
     commit each one, in order   (actions are carried out, events scheduled)
 ```
 
-An **instant** is the set of events with the same time. The adversary's
-`OnInstant` and the stop conditions run between instants, never in the
-middle of one.
+An **instant** is the set of events with the same time. The clock is set
+when an instant opens, so that everything that happens in it — handlers,
+the adversary's hooks, the records of the trace — sees its time. The
+adversary's `OnInstant` and the stop conditions run between instants, never
+in the middle of one, also after the last instant before the horizon. No
+node changes status (crashed, recovered, corrupted, released) in the middle
+of an instant either: the failure model's crashes and recoveries are events
+of their own, and the changes the adversary decides during an instant take
+effect when it closes ([chapter 5](05-failures-adversary.md)).
 
 A **batch** is a group of simultaneous events whose handlers all run before
-any of their effects is committed. `BatchSize` defaults to 1. The intent is
-that it does not change the execution: no event created by a commit can be
-due in the same instant (delays and timers are at least 1), so the handlers
-of an instant see the same node states whether earlier events of the
-instant are committed before or after them.
-
-The intent holds for messages and timers, but not for changes of a node's
-status decided inside a batch: a crash, or a corruption by the adversary,
-takes effect at commit, after later handlers of the same batch have already
-run against the old status. `commitResult` drops their actions (it checks
-`n.crashed` again), but their writes to variables and their random draws
-remain. Until this is fixed, keep `BatchSize` at 1 in runs with failures or
-an adversary.
+any of their effects is committed. `BatchSize` defaults to 1, and it does
+not change the execution: no event created by a commit can be due in the
+same instant (delays and timers are at least 1), so the handlers of an
+instant see the same node states whether earlier events of the instant are
+committed before or after them. The one kind of commit that would change
+what a later handler sees is a change of a node's status, so an event that
+crashes, recovers or corrupts a node is a batch of its own
+(`changesStatus`). A property test checks that BatchSize 1 and 8 give the
+same execution, with failures and with an adversary.
 
 ## Compute
 
@@ -139,7 +144,7 @@ copy.)
 ## Commit
 
 `Simulator.commitResult` applies side effects (crash flags, the set of
-failed links, marks, corruptions), sets the clock, and for a node event calls
+failed links, marks, corruptions), and for a node event calls
 `committer.commitNodeEvent`, which records the event (start, delivery,
 timer fired — or why it was dropped or discarded) and carries out the
 actions in `applyActions`.

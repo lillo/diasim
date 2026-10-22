@@ -67,7 +67,8 @@ type SimConfig struct {
 	Replay *Decisions
 	// BatchSize is the number of simultaneous events computed together
 	// before their effects are committed (default 1). It does not change
-	// the execution.
+	// the execution: an event that crashes, recovers or corrupts a node is
+	// a batch of its own.
 	BatchSize int
 	// MaxTime, if > 0, is the simulation horizon: events scheduled after
 	// this logical time are not processed and the run ends ("max time").
@@ -124,11 +125,17 @@ func New(cfg SimConfig) *Simulator {
 	if cfg.Delay == nil {
 		cfg.Delay = &FixedDelay{Min: 1, Max: 1}
 	}
+	// The models that fix values at the start are resolved in a copy: the
+	// configuration is the user's, and may be shared by other runs.
 	switch d := cfg.Delay.(type) {
 	case *FixedDelay:
-		d.resolve(rs.rand(streamStaticDelay, ""))
+		c := *d
+		c.resolve(rs.rand(streamStaticDelay, ""))
+		cfg.Delay = &c
 	case *PerLinkDelay:
-		d.resolve(cfg.Topology, cfg.Nodes.All(), rs.rand(streamStaticDelay, ""))
+		c := *d
+		c.resolve(cfg.Topology, cfg.Nodes.All(), rs.rand(streamStaticDelay, ""))
+		cfg.Delay = &c
 	}
 
 	out := cfg.LogOutput

@@ -60,6 +60,12 @@ type View interface {
 // Control is the view plus the actions of the adversary. An action the
 // threat model or the budget does not allow is refused: it returns an error
 // and the refusal is recorded in the trace (ADV_REFUSED).
+//
+// A node never changes status in the middle of an instant: Corrupt, Crash
+// and Release called while an instant is processed (from OnSend or
+// OnEvent) are checked at once and take effect when the instant closes, in
+// the order they were called, before OnInstant; called from Start or
+// OnInstant, they take effect at once.
 type Control interface {
 	View
 	// Corrupt makes a node a puppet, after Budget.Delay.
@@ -67,7 +73,8 @@ type Control interface {
 	// Release gives a puppet back: it restarts clean, as a correct node
 	// (mobile adversary).
 	Release(id NodeID) error
-	// Crash crashes a node permanently.
+	// Crash crashes a node; it stays down unless the failure model recovers
+	// it.
 	Crash(id NodeID) error
 	// Slow multiplies the delay of the messages a node sends by factor until
 	// the given time (a slow node; the effect of a denial of service).
@@ -76,7 +83,8 @@ type Control interface {
 	// ThreatModel.Forge.
 	Inject(from, to NodeID, payload any, delay int64) error
 	// Redeliver delivers again a message the adversary has seen
-	// (ThreatModel.Replay).
+	// (ThreatModel.Replay), on a link; to another receiver than the
+	// original one it also needs ThreatModel.Tamper.
 	Redeliver(id MsgID, to NodeID, delay int64) error
 	// Puppets returns the corrupted nodes.
 	Puppets() []NodeID

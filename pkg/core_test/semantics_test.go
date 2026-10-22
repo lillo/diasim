@@ -1,6 +1,7 @@
 package core_test
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"reflect"
@@ -556,5 +557,43 @@ func TestDelaysAtLeastOne(t *testing.T) {
 				t.Errorf("delay %d: %s at %d for t=%d, want %d", d, r.Kind, r.At, r.Time, r.Time+1)
 			}
 		}
+	}
+}
+
+// TestConfigurationIsNotModified: building a simulator does not change the
+// configuration it is given, so that a configuration can be shared: a run
+// gives the same execution whatever was built from it before.
+func TestConfigurationIsNotModified(t *testing.T) {
+	nodes := core.NewNodes("A", "B", "C")
+	algo := &scripted{start: func(n *core.Node) { n.Broadcast("hi") }}
+	for _, d := range []core.DelayModel{&core.FixedDelay{Min: 1, Max: 100}, &core.PerLinkDelay{Min: 1, Max: 100}} {
+		cfg := core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: algo, Delay: d, Seed: 1, LogOutput: io.Discard}
+		alone := signature(run(cfg))
+		first := core.New(cfg)
+		other := cfg
+		other.Seed = 2
+		core.New(other) // built from the same delay model, with another seed
+		first.Run()
+		if diff := firstDifference(alone, signature(first)); diff != "" {
+			t.Errorf("%T: a run changed after another was built from its configuration: %s", d, diff)
+		}
+	}
+}
+
+// TestReplayWithAdversaryRefused: the adversary's choices are not in the
+// decision record, so a replay of a run with an adversary is refused
+// instead of becoming another execution.
+func TestReplayWithAdversaryRefused(t *testing.T) {
+	nodes := core.NewNodes("A", "B")
+	cfg := core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: idleAlgo{}, LogOutput: io.Discard,
+		Byzantine: &core.ByzantineConfig{Adversary: adversary.Intercept(adversary.Silent{})}}
+	rec := run(cfg)
+	d, err := core.DecisionsFrom(rec.Logger().Records())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg.Replay = d
+	if err := cfg.Validate(); !errors.Is(err, core.ErrConfig) {
+		t.Errorf("Validate = %v, want ErrConfig", err)
 	}
 }

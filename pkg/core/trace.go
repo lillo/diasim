@@ -142,7 +142,7 @@ type Record struct {
 	Level Level
 	// Count is a number: the nodes at the start of the run, the steps at
 	// its end, the replication (KindRun).
-	Count int32
+	Count int64
 	// Node is the node the record is about: the node that handled the event
 	// (and sent the messages, set the timers...), or for the simulator's own
 	// records the node that crashed, recovered or is Byzantine.
@@ -419,13 +419,13 @@ type cause struct {
 }
 
 func (l *Logger) simStart(t int64, nodeCount int) {
-	l.emit(Record{Time: t, Kind: KindSimStart, Level: LevelInfo, Count: int32(nodeCount), Node: NoNode, From: NoNode, To: NoNode})
+	l.emit(Record{Time: t, Kind: KindSimStart, Level: LevelInfo, Count: int64(nodeCount), Node: NoNode, From: NoNode, To: NoNode})
 }
 
 // simEnd records the end of the run; stopped says why it ended early ("" if
 // it ran out of events or reached its limits).
 func (l *Logger) simEnd(t int64, steps int, stopped string) {
-	l.emit(Record{Time: t, Kind: KindSimEnd, Level: LevelInfo, Count: int32(steps), Text: stopped, Node: NoNode, From: NoNode, To: NoNode})
+	l.emit(Record{Time: t, Kind: KindSimEnd, Level: LevelInfo, Count: int64(steps), Text: stopped, Node: NoNode, From: NoNode, To: NoNode})
 }
 
 func (l *Logger) output(c cause, t int64, e Emission) {
@@ -449,7 +449,7 @@ func (l *Logger) stopRequest(c cause, t int64) {
 // and Link and Count the seed and the replication, which a replay reuses for
 // the algorithms' own random choices.
 func (l *Logger) run(header string, nodes Nodes, seed int64, replication int) {
-	l.emit(Record{Kind: KindRun, Level: LevelInfo, Text: header, Link: seed, Count: int32(replication), Payload: nodes, Node: NoNode, From: NoNode, To: NoNode})
+	l.emit(Record{Kind: KindRun, Level: LevelInfo, Text: header, Link: seed, Count: int64(replication), Payload: nodes, Node: NoNode, From: NoNode, To: NoNode})
 }
 
 func (l *Logger) schedule(ev *event) {

@@ -50,24 +50,15 @@ func (s *Simulator) runSequential() int {
 	stopped := "" // why the run stopped early, if it did
 	open := false // the events of instant s.time were processed, the instant is not closed yet
 	for {
-		if s.queue.Len() > 0 {
-			if s.beyondHorizon(s.queue.Peek().Time) {
-				s.ended = "max time"
-				break
-			}
-			if s.replay != nil && s.replay.diverged {
-				stopped = "divergence from the replayed run"
-				break
-			}
-		}
-		// After each instant: the adversary's adaptive decisions, then the
-		// stop conditions.
+		// After each instant: the adversary's adaptive decisions (and the
+		// changes of node status it decided during the instant), then the
+		// stop conditions, unless the run is over anyway.
 		if open && (s.queue.Len() == 0 || s.queue.Peek().Time > s.time) {
 			open = false
 			if s.adv != nil {
-				s.adv.instant()
+				s.adv.closeInstant()
 			}
-			if s.stopChecks() && s.queue.Len() > 0 {
+			if s.stopChecks() && s.queue.Len() > 0 && !s.beyondHorizon(s.queue.Peek().Time) {
 				if stopped = s.shouldStop(); stopped != "" {
 					break
 				}
@@ -76,14 +67,28 @@ func (s *Simulator) runSequential() int {
 		if s.queue.Len() == 0 {
 			break
 		}
-		open = true
+		if s.beyondHorizon(s.queue.Peek().Time) {
+			s.ended = "max time"
+			break
+		}
+		if s.replay != nil && s.replay.diverged {
+			stopped = "divergence from the replayed run"
+			break
+		}
+		if !open {
+			// A new instant: everything that happens in it sees its time.
+			open = true
+			s.time = s.queue.Peek().Time
+			if s.adv != nil {
+				s.adv.openInstant()
+			}
+		}
 
 		results = results[:0]
 		s.hd.newBatch()
-		currentTime := s.queue.Peek().Time
-
 		for i := 0; i < batchSize && s.queue.Len() > 0; i++ {
-			if s.queue.Peek().Time != currentTime {
+			next := s.queue.Peek()
+			if next.Time != s.time || (i > 0 && changesStatus(next)) {
 				break
 			}
 			ev := s.queue.Pop()
@@ -91,6 +96,9 @@ func (s *Simulator) runSequential() int {
 			result := s.compute(ev)
 			result.eventTime = ev.Time
 			results = append(results, result)
+			if changesStatus(ev) {
+				break
+			}
 		}
 
 		for _, result := range results {
@@ -104,6 +112,13 @@ func (s *Simulator) runSequential() int {
 	}
 	s.log.simEnd(s.time, s.steps, stopped)
 	return s.steps
+}
+
+// changesStatus reports whether an event crashes, recovers or corrupts a
+// node. Such an event is a batch of its own: the handlers computed after it
+// must see the node's new status, as they would one event at a time.
+func changesStatus(ev *event) bool {
+	return ev.Type == evCrash || ev.Type == evNodeRecover || ev.Type == evCorrupt
 }
 
 // beyondHorizon reports whether an event at time t is after SimConfig.MaxTime.
@@ -188,18 +203,12 @@ func (s *Simulator) commitResult(result computeResult) {
 		s.log.mark(t, result.mark)
 	}
 	if result.corrupts && s.adv != nil {
-		s.time = t
 		s.adv.corruptNow(result.corrupt)
 	}
-
+	// No node changes status between the compute and the commit of its
+	// event: such changes are batches of their own (changesStatus), and the
+	// adversary's take effect between instants.
 	if n := result.node; n != nil {
-		// A node may also crash between compute and commit within the same
-		// batch: its actions are dropped as well.
-		if result.handled.discarded == "" && n.crashed {
-			result.handled.discarded = "node crashed"
-		}
 		s.commit.commitNodeEvent(t, n, result.ev, result.handled)
 	}
-
-	s.time = t
 }

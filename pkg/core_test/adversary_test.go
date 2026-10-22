@@ -214,17 +214,24 @@ func TestRedeliver(t *testing.T) {
 			}
 		},
 	}
-	for _, replay := range []bool{false, true} {
+	// Delivering again to the receiver is a replay; to another node it is
+	// also tampering with the destination.
+	cases := []struct {
+		threat         core.ThreatModel
+		toB, toC       []string
+		replays, refus int
+	}{
+		{core.ThreatModel{}, []string{}, []string{}, 0, 2},
+		{core.ThreatModel{Replay: true}, []string{"5:A:hi from A"}, []string{}, 1, 1},
+		{core.ThreatModel{Replay: true, Tamper: true}, []string{"5:A:hi from A"}, []string{"5:A:hi from A"}, 2, 0},
+	}
+	for _, tc := range cases {
 		j := &journal{}
-		sim := advRun(t, adv, nil, core.ThreatModel{Replay: replay}, core.Budget{}, greeter(j), nil)
-		if replay {
-			expect(t, "B hears", j.get("B")[3:], []string{"5:A:hi from A"})
-			expect(t, "C hears", j.get("C")[3:], []string{"5:A:hi from A"})
-			expect(t, "replays", len(recordsOf(sim, core.KindAdvReplay)), 2)
-		} else {
-			expect(t, "B hears", len(j.get("B")), 3)
-			expect(t, "refusals", len(recordsOf(sim, core.KindAdvRefused)), 2)
-		}
+		sim := advRun(t, adv, nil, tc.threat, core.Budget{}, greeter(j), nil)
+		expect(t, fmt.Sprintf("%+v: B hears again", tc.threat), j.get("B")[3:], tc.toB)
+		expect(t, fmt.Sprintf("%+v: C hears again", tc.threat), j.get("C")[3:], tc.toC)
+		expect(t, fmt.Sprintf("%+v: replays", tc.threat), len(recordsOf(sim, core.KindAdvReplay)), tc.replays)
+		expect(t, fmt.Sprintf("%+v: refusals", tc.threat), len(recordsOf(sim, core.KindAdvRefused)), tc.refus)
 	}
 }
 
@@ -334,18 +341,22 @@ func TestSlowNode(t *testing.T) {
 	expect(t, "B hears A", j.get("B")[2], "6:A:hi from A") // delay 2 x 3
 }
 
+// TestOnInstant: OnInstant is called after every instant with events, the
+// last one too, whether the run ends by itself or at the horizon.
 func TestOnInstant(t *testing.T) {
-	var instants []int64
-	adv := &scriptAdv{instant: func(ctl core.Control) { instants = append(instants, ctl.Now()) }}
-	advRun(t, adv, nil, core.ThreatModel{}, core.Budget{}, &scripted{
-		start: func(n *core.Node) {
-			if n.ID() == idA {
-				n.SetTimer(5)
-			}
-		},
-		tick: func(n *core.Node) { n.Broadcast("x") },
-	}, nil)
-	expect(t, "instants", instants, []int64{0, 5, 7})
+	for maxTime, want := range map[int64][]int64{0: {0, 5, 7}, 5: {0, 5}} {
+		var instants []int64
+		adv := &scriptAdv{instant: func(ctl core.Control) { instants = append(instants, ctl.Now()) }}
+		advRun(t, adv, nil, core.ThreatModel{}, core.Budget{}, &scripted{
+			start: func(n *core.Node) {
+				if n.ID() == idA {
+					n.SetTimer(5)
+				}
+			},
+			tick: func(n *core.Node) { n.Broadcast("x") },
+		}, func(c *core.SimConfig) { c.MaxTime = maxTime })
+		expect(t, fmt.Sprintf("instants with MaxTime %d", maxTime), instants, want)
+	}
 }
 
 func TestLoss(t *testing.T) {

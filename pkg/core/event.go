@@ -3,7 +3,18 @@ package core
 import (
 	"container/heap"
 	"fmt"
+	"math"
 )
+
+// later is t + d, or the largest time if the sum overflows: a delay too
+// large to represent means "not before the end of time", never a time in
+// the past.
+func later(t, d int64) int64 {
+	if d > math.MaxInt64-t {
+		return math.MaxInt64
+	}
+	return t + d
+}
 
 // eventType is the kind of an event.
 type eventType uint8
