@@ -2,8 +2,10 @@ package core
 
 import (
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
+	"sync"
 )
 
 // Semantics says how the simulator treats the values of an output.
@@ -44,8 +46,11 @@ func (s Semantics) String() string {
 // Specifications and metrics are written on outputs, not on a node's
 // private state. The core knows only the semantics; the vocabulary shared
 // by the examples, the bootcamps and the metrics (Deliver, Decide, Commit,
-// Leader, ...) is in package outputs. Two outputs with the same name are the
-// same output.
+// Leader, ...) is in package outputs. Unlike variables and timers, outputs
+// are identified by name, since the name is what specifications and
+// metrics read: two declarations with the same name are the same output,
+// and must agree on the type of the values and the semantics (a second
+// declaration that does not panics).
 type Output[T any] struct {
 	name string
 	sem  Semantics
@@ -56,7 +61,29 @@ func NewOutput[T any](name string, sem Semantics) Output[T] {
 	if name == "" {
 		panic("core.NewOutput: empty name")
 	}
+	declared.Lock()
+	defer declared.Unlock()
+	d := outputDecl{reflect.TypeFor[T](), sem}
+	if prev, ok := declared.m[name]; ok && prev != d {
+		panic(fmt.Sprintf("core.NewOutput: output %q declared with values of type %v and semantics %v, and before with %v and %v",
+			name, d.typ, d.sem, prev.typ, prev.sem))
+	}
+	if declared.m == nil {
+		declared.m = map[string]outputDecl{}
+	}
+	declared.m[name] = d
 	return Output[T]{name: name, sem: sem}
+}
+
+// declared holds, by name, the type and semantics of the outputs declared.
+var declared struct {
+	sync.Mutex
+	m map[string]outputDecl
+}
+
+type outputDecl struct {
+	typ reflect.Type
+	sem Semantics
 }
 
 // Name returns the name of the output.

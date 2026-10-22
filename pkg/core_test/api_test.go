@@ -169,17 +169,39 @@ func TestVars(t *testing.T) {
 	}
 }
 
-func TestVarTypeMismatchPanics(t *testing.T) {
-	nodes := core.NewNodes("A")
-	var msg any
+// otherCounter has the name of counter, but is another variable.
+var otherCounter = core.NewVar[string]("counter")
+
+// TestVarsByDeclaration: each declaration is a variable of its own, even
+// with the name (and another type) of another one.
+func TestVarsByDeclaration(t *testing.T) {
+	var got int
 	algo := &scripted{start: func(n *core.Node) {
-		defer func() { msg = recover() }()
-		core.NewVar[string]("counter").Set(n, "not an int")
-		counter.Get(n)
+		counter.Set(n, 7)
+		otherCounter.Set(n, "seven")
+		got = counter.Get(n)
 	}}
-	runScripted(nodes, algo, nil)
-	if s, _ := msg.(string); !strings.Contains(s, `"counter" holds a string, not a int`) {
-		t.Errorf("panic = %v", msg)
+	runScripted(core.NewNodes("A"), algo, nil)
+	expect(t, "counter", got, 7)
+}
+
+// TestOutputsByName: two declarations of an output with the same name are
+// the same output, and must agree on its type and semantics.
+func TestOutputsByName(t *testing.T) {
+	core.NewOutput[string]("api_test_out", core.Once)
+	core.NewOutput[string]("api_test_out", core.Once) // the same output again
+	for _, redeclare := range []func(){
+		func() { core.NewOutput[int]("api_test_out", core.Once) },
+		func() { core.NewOutput[string]("api_test_out", core.Current) },
+	} {
+		func() {
+			defer func() {
+				if recover() == nil {
+					t.Error("a conflicting declaration of an output did not panic")
+				}
+			}()
+			redeclare()
+		}()
 	}
 }
 

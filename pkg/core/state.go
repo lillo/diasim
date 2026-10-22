@@ -1,7 +1,8 @@
 package core
 
 import (
-	"fmt"
+	"runtime"
+	"strings"
 	"sync"
 )
 
@@ -20,58 +21,65 @@ import (
 // Algorithm value: there is one for the whole run, shared by all nodes.)
 //
 // A misspelt variable is a compile error, and no type assertion is needed.
-// Two variables with the same name and the same storage (both volatile, or
-// both stable) are the same variable.
+// Each declaration is a variable of its own: two packages can both declare
+// a "received" without sharing it. Declare variables once, at package
+// level: a variable declared in a handler would be a new one at every call.
+// The name is what the dumps of a node's state print (qualified by the
+// package).
 type Var[T any] struct {
 	name   string
-	slot   int32 // the variable's number (see slotOf): its key in a node's state
+	slot   int32 // the variable's number (see newSlot): its key in a node's state
 	init   func() T
 	stable bool
 }
 
-// slots numbers the variables by name, so that a node keeps its state by
-// number instead of by name: the same name (and storage) is the same
-// number, wherever and whenever it is declared. The numbers only key the
-// storage: they do not depend on, nor affect, what a run does.
+// slots numbers the variables as they are declared: each declaration is a
+// variable of its own, whatever its name, and a node keeps its state by
+// number. The numbers only key the storage: they do not depend on, nor
+// affect, what a run does. names holds, by number, the name of each
+// variable qualified by the package that declared it, for the dumps of the
+// golden tests.
 var slots struct {
 	sync.Mutex
-	byKey map[slotKey]int32
-	names []string // by number
+	names []string
 }
 
-type slotKey struct {
-	name   string
-	stable bool
-}
-
-func slotOf(name string, stable bool) int32 {
+func newSlot(name string) int32 {
 	slots.Lock()
 	defer slots.Unlock()
-	k := slotKey{name, stable}
-	if s, ok := slots.byKey[k]; ok {
-		return s
-	}
-	if slots.byKey == nil {
-		slots.byKey = map[slotKey]int32{}
-	}
-	s := int32(len(slots.names))
-	slots.byKey[k] = s
-	slots.names = append(slots.names, name)
-	return s
+	slots.names = append(slots.names, declaringPackage(4)+"."+name)
+	return int32(len(slots.names) - 1)
 }
 
-// slotName returns the name of variable number s.
+// slotName returns the qualified name of variable number s.
 func slotName(s int32) string {
 	slots.Lock()
 	defer slots.Unlock()
 	return slots.names[s]
 }
 
+// declaringPackage returns the name of the package of the function skip
+// frames up the stack ("?" if unknown).
+func declaringPackage(skip int) string {
+	pc, _, _, ok := runtime.Caller(skip)
+	if !ok {
+		return "?"
+	}
+	fn := runtime.FuncForPC(pc).Name() // path/to/pkg.func or path/to/pkg.(*T).m
+	if i := strings.LastIndex(fn, "/"); i >= 0 {
+		fn = fn[i+1:]
+	}
+	if i := strings.Index(fn, "."); i >= 0 {
+		fn = fn[:i]
+	}
+	return fn
+}
+
 func newVar[T any](name string, stable bool, init func() T) Var[T] {
 	if name == "" {
 		panic("core.NewVar: empty name")
 	}
-	return Var[T]{name: name, slot: slotOf(name, stable), init: init, stable: stable}
+	return Var[T]{name: name, slot: newSlot(name), init: init, stable: stable}
 }
 
 // NewVar declares a state variable whose value is the zero value of T until
@@ -155,12 +163,7 @@ func (k Var[T]) Get(r StateReader) T {
 			var zero T
 			return zero
 		}
-		t, ok := v.(T)
-		if !ok {
-			var zero T
-			panic(fmt.Sprintf("state variable %q holds a %T, not a %T", k.name, v, zero))
-		}
-		return t
+		return v.(T) // only Set stores here, with a T
 	}
 	var v T
 	if k.init != nil {

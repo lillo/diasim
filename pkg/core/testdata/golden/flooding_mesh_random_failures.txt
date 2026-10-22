@@ -1,32 +1,32 @@
 steps=373
 node N0 status=ALIVE byzantine=false restarts=1
-  flood_forwarded = map[N1:true N2:true N3:true N4:true N5:true N6:true]
-  stable flood_received = true
-  stable flood_value = x
+  ackflood.forwarded = map[N1:true N2:true N3:true N4:true N5:true N6:true]
+  stable ackflood.received = true
+  stable ackflood.value = x
 node N1 status=ALIVE byzantine=false restarts=0
-  flood_forwarded = map[N2:true N3:true N4:true N5:true N6:true]
-  stable flood_received = true
-  stable flood_value = x
+  ackflood.forwarded = map[N2:true N3:true N4:true N5:true N6:true]
+  stable ackflood.received = true
+  stable ackflood.value = x
 node N2 status=ALIVE byzantine=false restarts=0
-  flood_forwarded = map[N1:true N3:true N4:true N5:true N6:true]
-  stable flood_received = true
-  stable flood_value = x
+  ackflood.forwarded = map[N1:true N3:true N4:true N5:true N6:true]
+  stable ackflood.received = true
+  stable ackflood.value = x
 node N3 status=ALIVE byzantine=false restarts=1
-  flood_forwarded = map[N0:true N1:true N2:true N4:true N5:true N6:true]
-  stable flood_received = true
-  stable flood_value = x
+  ackflood.forwarded = map[N0:true N1:true N2:true N4:true N5:true N6:true]
+  stable ackflood.received = true
+  stable ackflood.value = x
 node N4 status=ALIVE byzantine=false restarts=0
-  flood_forwarded = map[N1:true N2:true N3:true N5:true N6:true]
-  stable flood_received = true
-  stable flood_value = x
+  ackflood.forwarded = map[N1:true N2:true N3:true N5:true N6:true]
+  stable ackflood.received = true
+  stable ackflood.value = x
 node N5 status=ALIVE byzantine=false restarts=0
-  flood_forwarded = map[N0:true N1:true N2:true N3:true N4:true N6:true]
-  stable flood_received = true
-  stable flood_value = x
+  ackflood.forwarded = map[N0:true N1:true N2:true N3:true N4:true N6:true]
+  stable ackflood.received = true
+  stable ackflood.value = x
 node N6 status=ALIVE byzantine=false restarts=0
-  flood_forwarded = map[N0:true N1:true N2:true N3:true N5:true]
-  stable flood_received = true
-  stable flood_value = x
+  ackflood.forwarded = map[N0:true N1:true N2:true N3:true N5:true]
+  stable ackflood.received = true
+  stable ackflood.value = x
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    DEBUG SCHEDULE       N0         NODE_CRASH node=N0 at=4

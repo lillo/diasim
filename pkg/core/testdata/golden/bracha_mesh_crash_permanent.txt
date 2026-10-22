@@ -1,45 +1,45 @@
 steps=87
 node N0 status=ALIVE byzantine=false restarts=0
-  bracha_echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
-  bracha_readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
-  stable bracha_delivered = true
-  stable bracha_readySent = true
-  stable bracha_sendReceived = true
-  stable bracha_value = x
+  bracha.echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
+  bracha.readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
+  stable bracha.delivered = true
+  stable bracha.readySent = true
+  stable bracha.sendReceived = true
+  stable bracha.value = x
 node N1 status=CRASHED byzantine=false restarts=0
-  bracha_echos = map[x:map[N1:true]]
-  stable bracha_sendReceived = true
+  bracha.echos = map[x:map[N1:true]]
+  stable bracha.sendReceived = true
 node N2 status=CRASHED byzantine=false restarts=0
-  bracha_echos = map[x:map[N2:true]]
-  stable bracha_sendReceived = true
+  bracha.echos = map[x:map[N2:true]]
+  stable bracha.sendReceived = true
 node N3 status=ALIVE byzantine=false restarts=0
-  bracha_echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
-  bracha_readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
-  stable bracha_delivered = true
-  stable bracha_readySent = true
-  stable bracha_sendReceived = true
-  stable bracha_value = x
+  bracha.echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
+  bracha.readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
+  stable bracha.delivered = true
+  stable bracha.readySent = true
+  stable bracha.sendReceived = true
+  stable bracha.value = x
 node N4 status=ALIVE byzantine=false restarts=0
-  bracha_echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
-  bracha_readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
-  stable bracha_delivered = true
-  stable bracha_readySent = true
-  stable bracha_sendReceived = true
-  stable bracha_value = x
+  bracha.echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
+  bracha.readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
+  stable bracha.delivered = true
+  stable bracha.readySent = true
+  stable bracha.sendReceived = true
+  stable bracha.value = x
 node N5 status=ALIVE byzantine=false restarts=0
-  bracha_echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
-  bracha_readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
-  stable bracha_delivered = true
-  stable bracha_readySent = true
-  stable bracha_sendReceived = true
-  stable bracha_value = x
+  bracha.echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
+  bracha.readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
+  stable bracha.delivered = true
+  stable bracha.readySent = true
+  stable bracha.sendReceived = true
+  stable bracha.value = x
 node N6 status=ALIVE byzantine=false restarts=0
-  bracha_echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
-  bracha_readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
-  stable bracha_delivered = true
-  stable bracha_readySent = true
-  stable bracha_sendReceived = true
-  stable bracha_value = x
+  bracha.echos = map[x:map[N0:true N1:true N2:true N3:true N4:true N5:true N6:true]]
+  bracha.readies = map[x:map[N0:true N3:true N4:true N5:true N6:true]]
+  stable bracha.delivered = true
+  stable bracha.readySent = true
+  stable bracha.sendReceived = true
+  stable bracha.value = x
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    DEBUG SCHEDULE       N1         NODE_CRASH node=N1 at=3

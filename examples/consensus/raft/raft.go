@@ -198,30 +198,30 @@ const (
 
 var (
 	// Persistent state on all servers (Figure 2), on stable storage.
-	currentTerm = core.NewStableVar[int64]("raft_currentTerm")
-	votedFor    = core.NewStableVar[core.NodeID]("raft_votedFor")
-	log         = core.NewStableVarWith("raft_log", func() []Entry { return nil })
+	currentTerm = core.NewStableVar[int64]("currentTerm")
+	votedFor    = core.NewStableVar[core.NodeID]("votedFor")
+	log         = core.NewStableVarWith("log", func() []Entry { return nil })
 	// lastApplied is volatile in the paper; here the state machine is the
 	// output stream, which is durable, so lastApplied is too.
-	lastApplied = core.NewStableVar[int]("raft_lastApplied")
+	lastApplied = core.NewStableVar[int]("lastApplied")
 	// started marks a server that has started once: finding it set, the
 	// server is restarting. Not in the paper; it serves the outputs.
-	started = core.NewStableVar[bool]("raft_started")
+	started = core.NewStableVar[bool]("started")
 
 	// Volatile state on all servers.
-	commitIndex = core.NewVar[int]("raft_commitIndex")
-	roleOf      = core.NewVar[role]("raft_role")
-	leaderID    = core.NewVar[core.NodeID]("raft_leader")
+	commitIndex = core.NewVar[int]("commitIndex")
+	roleOf      = core.NewVar[role]("role")
+	leaderID    = core.NewVar[core.NodeID]("leader")
 	// heardAt is when the server last heard from a current leader (votes
 	// are refused within the minimum election timeout, with PreVote or
 	// CheckQuorum).
-	heardAt = core.NewVar[int64]("raft_heardAt")
-	votes   = core.NewVarWith("raft_votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+	heardAt = core.NewVar[int64]("heardAt")
+	votes   = core.NewVarWith("votes", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 
 	// Volatile state on leaders.
-	nextIndex  = core.NewVarWith("raft_nextIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
-	matchIndex = core.NewVarWith("raft_matchIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
-	acked      = core.NewVarWith("raft_acked", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
+	nextIndex  = core.NewVarWith("nextIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
+	matchIndex = core.NewVarWith("matchIndex", func() map[core.NodeID]int { return map[core.NodeID]int{} })
+	acked      = core.NewVarWith("acked", func() map[core.NodeID]bool { return map[core.NodeID]bool{} })
 )
 
 // Timers.

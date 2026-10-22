@@ -34,26 +34,29 @@ stream. With a million nodes, what a node costs when idle matters
 A `Var[T]` (`state.go`) is a column of a table with a row per node: the
 declaration is shared, the value is per node. `Get` and `Set` take the node.
 
-Each variable has a **slot**, a small integer assigned when it is declared
-by a process-wide registry (`slots`, guarded by a mutex) keyed by its name
-and by whether it is stable. A node keeps its values as a short list of
+Each declaration of a variable gets a **slot**, a small integer assigned
+by a process-wide registry (`slots`, guarded by a mutex), which also keeps
+the variable's name qualified by the declaring package (`ackflood.pending`)
+for the dumps of the golden tests. A node keeps its values as a short list of
 `(slot, value)` pairs (`state`), searched linearly: algorithms have a
 handful of variables, and a short list is smaller and faster than a map.
 
 Consequences worth knowing:
 
-- Two variables with the same name (and the same storage) are the same
-  variable, wherever they are declared — by design, so that an oracle can
-  declare the variable it reads. Two different variables must therefore
-  have different names.
+- Each declaration is a variable of its own, whatever its name: two
+  packages can both have a `received`, and an oracle reads a variable by
+  using the declared value (the package exports it, or exports the
+  oracle). Variables are declared once, at package level: one declared in
+  a handler would be a new variable at every call. Timers likewise, by
+  declaration; outputs instead are identified by name, since the name is
+  what specifications and metrics read, and a second declaration with
+  another type or semantics panics.
 - The registry is the only state shared between simulators. Slots only key
   the storage: they do not affect what a run does, so runs in parallel
   goroutines stay independent and deterministic.
 - `Get` on a variable never set returns the zero value, or the initial
   value of `NewVarWith`; on a node, the initial value is stored, so that
   in-place updates of a slice or map obtained from `Get` are kept.
-- A value of the wrong type (two variables with the same name and different
-  types) panics with a message naming the variable.
 
 `StateReader` is what `Get` reads from: a `*Node` in a handler, a
 `NodeView` (`Simulator.Inspect`) in an oracle, and `Puppet.State()` for the

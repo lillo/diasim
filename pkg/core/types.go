@@ -98,7 +98,7 @@ type Action struct {
 
 	// timer and timerGen identify a declared timer (see Timer); empty for
 	// an anonymous timer set with Node.SetTimer.
-	timer    string
+	timer    *timerDecl
 	timerGen uint64
 
 	// outName, outSem and instance describe an output value (actionOutput;

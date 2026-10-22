@@ -61,7 +61,7 @@ func (hd *handlers) run(n *Node, ev *event) handled {
 	case ev.Type == evTick && ev.restartCount() != n.restartCount:
 		h.discarded = "set before restart"
 		return h
-	case ev.Type == evTick && ev.timer() != "":
+	case ev.Type == evTick && ev.timer() != nil:
 		if fire, reason := timerDue(n, ev); !fire {
 			h.discarded = reason
 			return h
@@ -92,7 +92,7 @@ func (hd *handlers) run(n *Node, ev *event) handled {
 		}
 	}
 	if ev.Type == evTick {
-		n.fired = ""
+		n.fired = nil
 		if next := rearm(n, ev); next != nil {
 			buf.actions = append(buf.actions, *next)
 		}
@@ -107,7 +107,7 @@ func (hd *handlers) puppet(n *Node) bool { return hd.adv != nil && n.byzantine }
 // onEvent hands an event of a corrupted node to the adversary.
 func (hd *handlers) onEvent(n *Node, ev *event, buf *runtimeBuffer, cs cause) {
 	p := &Puppet{n: n, algo: hd.algo, ev: ev, out: buf, check: hd.checkPayloads, log: hd.log, cause: cs}
-	e := Event{Timer: ev.timer()}
+	e := Event{Timer: ev.timer().String()}
 	switch ev.Type {
 	case evStart:
 		e.Kind = EventStart
@@ -179,7 +179,7 @@ func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, h handled) {
 				c.log.msgDropped(h.cause, t, ev.Msg.id, ev.Msg.To, h.discarded)
 			}
 		case evTick:
-			c.log.timerDiscarded(h.cause, t, ev.timer(), h.discarded)
+			c.log.timerDiscarded(h.cause, t, ev.timer().String(), h.discarded)
 		}
 		return
 	}
@@ -191,7 +191,7 @@ func (c *committer) commitNodeEvent(t int64, n *Node, ev *event, h handled) {
 			c.log.msgDeliver(h.cause, t, ev.Msg)
 		}
 	case evTick:
-		c.log.timerFire(h.cause, t, ev.timer())
+		c.log.timerFire(h.cause, t, ev.timer().String())
 	}
 	c.applyActions(h.cause, t, n, h.actions)
 }
@@ -303,7 +303,7 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			fireAt := later(t, delay)
 			c.schedule(created(&event{Time: fireAt, Type: evTick, NodeID: from,
 				extra: &eventExtra{restartCount: n.restartCount, timer: a.timer, timerGen: a.timerGen}}))
-			c.log.timerSet(cs, t, a.timer, fireAt)
+			c.log.timerSet(cs, t, a.timer.String(), fireAt)
 		}
 	}
 }

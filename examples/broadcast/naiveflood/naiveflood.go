@@ -37,8 +37,8 @@ func (m Msg) String() string { return fmt.Sprintf("NAIVE_FLOOD(%v)", m.Value) }
 
 // On stable storage: the node delivered, and what.
 var (
-	stateReceived = core.NewStableVar[bool]("naive_received")
-	stateValue    = core.NewStableVar[any]("naive_value")
+	stateReceived = core.NewStableVar[bool]("received")
+	stateValue    = core.NewStableVar[any]("value")
 )
 
 // Algorithm is naive flooding.

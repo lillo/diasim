@@ -32,13 +32,13 @@ type Node struct {
 	linkSent linkCounts
 	state    state // the variables (Var)
 	stable   state // stable storage: survives crashes (NewStableVar)
-	timers   map[string]*timerState
+	timers   map[*timerDecl]*timerState
 	topology TopologyReader
 	runtime  actionBuffer
 	// now is the time of the event being handled.
 	now int64
-	// fired is the name of the declared timer whose OnTick is running.
-	fired string
+	// fired is the declared timer whose OnTick is running.
+	fired *timerDecl
 	// rnd holds the node's random streams, created when first used.
 	rnd nodeStreams
 

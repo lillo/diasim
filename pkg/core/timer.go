@@ -16,20 +16,33 @@ package core
 //
 // Each node has its own instance of every timer. Starting a timer that is
 // pending resets it: the earlier deadline is discarded. A crash cancels
-// every timer, and a node restarts with none. Two timers with the same name
-// are the same timer.
-type Timer struct{ name string }
+// every timer, and a node restarts with none. Each declaration is a timer
+// of its own, whatever its name, which only labels it in the trace: declare
+// timers once, at package level.
+type Timer struct{ decl *timerDecl }
+
+// timerDecl is the identity of a declared timer.
+type timerDecl struct{ name string }
 
 // NewTimer declares a timer.
 func NewTimer(name string) Timer {
 	if name == "" {
 		panic("core.NewTimer: empty name")
 	}
-	return Timer{name: name}
+	return Timer{decl: &timerDecl{name: name}}
 }
 
 // Name returns the name of the timer.
-func (t Timer) Name() string { return t.name }
+func (t Timer) Name() string { return t.decl.name }
+
+// String returns the name of the timer of an event or an action ("" for an
+// anonymous timer).
+func (d *timerDecl) String() string {
+	if d == nil {
+		return ""
+	}
+	return d.name
+}
 
 // timerState is the state of one declared timer on one node. Every Start,
 // Every and Stop increments gen; a timer event fires only if it carries the
@@ -42,12 +55,12 @@ type timerState struct {
 
 func (t Timer) state(n *Node) *timerState {
 	if n.timers == nil {
-		n.timers = make(map[string]*timerState)
+		n.timers = make(map[*timerDecl]*timerState)
 	}
-	st, ok := n.timers[t.name]
+	st, ok := n.timers[t.decl]
 	if !ok {
 		st = &timerState{}
-		n.timers[t.name] = st
+		n.timers[t.decl] = st
 	}
 	return st
 }
@@ -73,7 +86,7 @@ func (t Timer) arm(n *Node, delay, period int64) {
 	st.gen++
 	st.pending = true
 	st.period = period
-	n.runtime.AddAction(Action{typ: ActionSetTimer, delay: delay, timer: t.name, timerGen: st.gen})
+	n.runtime.AddAction(Action{typ: ActionSetTimer, delay: delay, timer: t.decl, timerGen: st.gen})
 }
 
 // Stop cancels the timer; it does nothing if the timer is not pending.
@@ -88,12 +101,12 @@ func (t Timer) Stop(n *Node) {
 // Pending reports whether the timer is armed and has not fired yet (a
 // periodic timer stays pending until it is stopped).
 func (t Timer) Pending(n *Node) bool {
-	st, ok := n.timers[t.name]
+	st, ok := n.timers[t.decl]
 	return ok && st.pending
 }
 
 // Fired reports whether the OnTick being run is this timer's.
-func (t Timer) Fired(n *Node) bool { return n.fired == t.name }
+func (t Timer) Fired(n *Node) bool { return n.fired == t.decl }
 
 // timerDue decides, when the event of a declared timer comes due, whether it
 // fires. If not, reason says why: it was stopped, or started again since.

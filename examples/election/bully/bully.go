@@ -61,10 +61,10 @@ func (Heartbeat) String() string   { return "HEARTBEAT" }
 // ── State ────────────────────────────────────────────────────────────────────
 
 var (
-	leader   = core.NewVar[core.NodeID]("bully_leader") // the leader the process recognises
-	electing = core.NewVar[bool]("bully_electing")      // an election of this process is running
+	leader   = core.NewVar[core.NodeID]("leader") // the leader the process recognises
+	electing = core.NewVar[bool]("electing")      // an election of this process is running
 	// started survives a crash: a process that finds it set is restarting.
-	started = core.NewStableVar[bool]("bully_started")
+	started = core.NewStableVar[bool]("started")
 )
 
 var (

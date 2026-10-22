@@ -96,9 +96,9 @@ type eventExtra struct {
 	// the timer was set. If the node has restarted since, the timer was set
 	// before a crash and is discarded instead of firing on the restarted node.
 	restartCount uint64
-	// timer and timerGen, for the events of declared timers, are the name of
-	// the timer and its generation when it was armed (see timerDue).
-	timer    string
+	// timer and timerGen, for the events of declared timers, are the timer
+	// and its generation when it was armed (see timerDue).
+	timer    *timerDecl
 	timerGen uint64
 	// label is the label of a mark.
 	label string
@@ -113,9 +113,9 @@ func (e *event) restartCount() uint64 {
 	return e.extra.restartCount
 }
 
-func (e *event) timer() string {
+func (e *event) timer() *timerDecl {
 	if e.extra == nil {
-		return ""
+		return nil
 	}
 	return e.extra.timer
 }

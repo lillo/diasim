@@ -76,14 +76,14 @@ func newVotes() votes { return votes{} }
 
 var (
 	// On stable storage: what the process has done.
-	stateSendReceived = core.NewStableVar[bool]("bracha_sendReceived") // processed the broadcaster's SEND
-	stateReadySent    = core.NewStableVar[bool]("bracha_readySent")    // sent READY
-	stateDelivered    = core.NewStableVar[bool]("bracha_delivered")    // delivered
-	stateValue        = core.NewStableVar[any]("bracha_value")         // the delivered value
+	stateSendReceived = core.NewStableVar[bool]("sendReceived") // processed the broadcaster's SEND
+	stateReadySent    = core.NewStableVar[bool]("readySent")    // sent READY
+	stateDelivered    = core.NewStableVar[bool]("delivered")    // delivered
+	stateValue        = core.NewStableVar[any]("value")         // the delivered value
 
 	// Volatile: the votes received.
-	stateEchos   = core.NewVarWith("bracha_echos", newVotes)
-	stateReadies = core.NewVarWith("bracha_readies", newVotes)
+	stateEchos   = core.NewVarWith("echos", newVotes)
+	stateReadies = core.NewVarWith("readies", newVotes)
 )
 
 // ── Algorithm ────────────────────────────────────────────────────────────────
