@@ -96,7 +96,10 @@ def pairs(runs, measure, parameter, a, b, by=None):
     keys = by + ["replica"]
     left = runs.loc[runs[parameter] == a, keys + [measure]].rename(columns={measure: "a"})
     right = runs.loc[runs[parameter] == b, keys + [measure]].rename(columns={measure: "b"})
-    return left.merge(right, on=keys).dropna(subset=["a", "b"]).reset_index(drop=True)
+    if left.duplicated(keys).any() or right.duplicated(keys).any():
+        raise ValueError(f"the groups {by} and the replica do not identify the runs of {parameter} = {a} "
+                         f"and {b}: pass in `by` every other parameter that varies")
+    return left.merge(right, on=keys, validate="one_to_one").dropna(subset=["a", "b"]).reset_index(drop=True)
 
 
 def compare(runs, measure, parameter, a, b, by=None, kind=None):

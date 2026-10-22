@@ -38,8 +38,8 @@ def summary(runs, measure, by=None):
     for a proportion, as proportions(); for a value or a count, the runs,
     the mean and its t interval (lo, hi); for a time, the runs, the events
     observed and the Kaplan–Meier median, the first time at which the
-    survival is at most 0.5 (NaN when more than half of the runs never saw
-    the event)."""
+    survival is at most 0.5 (NaN when it never falls that low by the end of
+    the observations)."""
     kind = runs.attrs["measures"][measure]
     if kind == "proportion":
         return proportions(runs, measure, by)
@@ -90,7 +90,7 @@ def report(directory, out=None, over=None, series=None, level=0.5, comparisons=(
     facets = [p for p in parameters if p not in (over, series)]
 
     md = [f"# {campaign['name']}", ""]
-    md.append(f"{len(runs)} runs, {runs.groupby(parameters).ngroups} scenarios, seed {campaign['seed']}, "
+    md.append(f"{len(runs)} runs, {runs.groupby(parameters).ngroups if parameters else 1} scenarios, seed {campaign['seed']}, "
               f"confidence {runs.attrs['confidence']:.0%}" + (f", commit `{campaign['commit']}`" if campaign.get("commit") else "") + ".")
     md.append("")
     md.append("| Parameter | Values |")

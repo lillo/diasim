@@ -198,3 +198,25 @@ def test_report(tmp_path):
         assert (tmp_path / f"{measure}_n-12.csv").exists()
     assert "## retry: 4 (a) against 11 (b), in pairs" in text
     assert "| crash | 12 | 200 | 15 | 1 |" in text  # on_time: only a in 15 pairs, only b in 1
+
+
+def test_pairs_are_one_to_one(lesson15):
+    """Every run is in at most one pair; groups that do not identify the
+    runs (a varying parameter left out of `by`) are an error, not a
+    crossing of unrelated runs."""
+    got = ds.pairs(lesson15, "on_time", "retry", 4, 11)
+    keys = got.drop(columns=["a", "b"])
+    assert not keys.duplicated().any()
+    with pytest.raises(ValueError, match="by"):
+        ds.pairs(lesson15, "on_time", "retry", 4, 11, by=[])
+
+
+def test_report_without_parameters(tmp_path):
+    """A campaign with a single scenario (no parameters) has a report."""
+    pytest.importorskip("matplotlib")
+    from pydiasim.report import main
+
+    runs = [record({}, r, {"ok": {"v": r % 2}}) for r in range(10)]
+    write_campaign(tmp_path, {}, {"ok": "proportion"}, runs)
+    main([str(tmp_path), "--out", str(tmp_path / "report")])
+    assert "1 scenarios" in (tmp_path / "report" / "report.md").read_text()
