@@ -527,3 +527,37 @@ func TestNoDuplicateAfterRestart(t *testing.T) {
 		t.Errorf("violations %v", v)
 	}
 }
+
+// The specification under every fault it tolerates at once: nodes crash and
+// recover (the initiator too), links fail for a while, messages are lost,
+// on several topologies. Once every fault is over, every node delivers the
+// initiator's value, exactly once.
+func TestSpecificationUnderTransientFaults(t *testing.T) {
+	nodes := core.Numbered("N", 9)
+	ids := nodes.All()
+	topos := map[string]core.TopologyReader{
+		"line": topology.Line(nodes), "ring": topology.Ring(nodes), "mesh": topology.FullMesh(nodes),
+		"random": topology.Random(nodes, topology.Degree(4), topology.Seed(5)),
+	}
+	for name, topo := range topos {
+		for seed := int64(1); seed <= 30; seed++ {
+			sim := core.New(core.SimConfig{
+				Nodes: nodes, Topology: topo,
+				Algorithm: &ackflood.Algorithm{Initiator: ids[0], Value: "v"},
+				Delay:     &core.SeededDelay{Min: 1, Max: 3}, Seed: seed, LogOutput: io.Discard,
+				Failures: &core.FailureConfig{NodeFailureRate: 0.4, LinkFailureRate: 0.3,
+					FailureDurationMin: 1, FailureDurationMax: 15, FirstFailureAfter: 1},
+				Loss: network.Bernoulli{P: 0.1}, MaxTime: 3000,
+			})
+			sim.Run()
+			for _, id := range ids {
+				if vs := outputs.Deliver.Values(sim, id); len(vs) != 1 || vs[0] != "v" {
+					t.Errorf("%s, seed %d: %s delivered %v", name, seed, sim.Name(id), vs)
+				}
+			}
+			if v := sim.Violations(); len(v) > 0 {
+				t.Errorf("%s, seed %d: violations %v", name, seed, v)
+			}
+		}
+	}
+}

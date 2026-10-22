@@ -8,8 +8,10 @@
 //   - ACK: the neighbour has the value; no more retransmissions to it.
 //   - Every RetryInterval a node retransmits FLOOD(v) to the neighbours that
 //     have not acknowledged it yet.
-//   - HELLO: a node that starts or restarts asks its neighbours for the
-//     value; a neighbour that has it sends FLOOD(v).
+//   - A node that restarts with the value sends FLOOD(v) to every neighbour
+//     again: which of them acknowledged it was volatile, lost in the crash.
+//   - HELLO: a node that starts or restarts without the value asks its
+//     neighbours for it; a neighbour that has it sends FLOOD(v).
 //
 // Guarantees, with crash-recovery faults and lossy links, if the network of
 // the nodes that eventually stay up is connected: every such node delivers
@@ -101,7 +103,12 @@ type Algorithm struct {
 func (a *Algorithm) OnStart(n *core.Node) {
 	if n.ID() == a.Initiator {
 		a.deliver(n, a.Value)
-		a.forward(n, core.NoNode, a.Value)
+	}
+	if stateReceived.Get(n) {
+		// The initiator at the start, or a node that has the value after a
+		// restart: which neighbours acknowledged it was lost in the crash,
+		// so it sends the value to all of them.
+		a.forward(n, core.NoNode, stateValue.Get(n))
 		return
 	}
 	n.Broadcast(Msg{Kind: Hello})
