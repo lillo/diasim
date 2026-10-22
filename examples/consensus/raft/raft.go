@@ -521,6 +521,9 @@ func (a *Algorithm) sendAppendEntries(n *core.Node, to core.NodeID) {
 }
 
 func (a *Algorithm) onAppendEntries(n *core.Node, from core.NodeID, m AppendEntries) {
+	if m.PrevLogIndex < 0 || m.LeaderCommit < 0 {
+		return // malformed: no correct leader sends it
+	}
 	if m.Term < currentTerm.Get(n) {
 		n.Send(from, AppendEntriesReply{Term: currentTerm.Get(n), Success: false})
 		return
@@ -581,6 +584,9 @@ func (a *Algorithm) onAppendEntriesReply(n *core.Node, from core.NodeID, m Appen
 	}
 	if roleOf.Get(n) != leader || m.Term != currentTerm.Get(n) {
 		return
+	}
+	if m.Match < 0 || m.Match > len(log.Get(n)) {
+		return // malformed: no correct follower sends it
 	}
 	acked.Get(n)[from] = true
 	if m.Success {

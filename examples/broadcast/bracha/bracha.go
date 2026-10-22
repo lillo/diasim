@@ -175,8 +175,10 @@ func vote(vs votes, v any, from core.NodeID) {
 }
 
 // comparable reports whether v can be used as a map key (and compared with
-// ==): values are identified by equality, not by how they print.
-func comparable(v any) bool { return v == nil || reflect.TypeOf(v).Comparable() }
+// ==): values are identified by equality, not by how they print. It looks at
+// the value, not only at its type: a struct with a field of type any is
+// comparable as a type, but not when the field holds a slice.
+func comparable(v any) bool { return v == nil || reflect.ValueOf(v).Comparable() }
 
 // ── Oracles ──────────────────────────────────────────────────────────────────
 

@@ -679,7 +679,7 @@ func TestStoppedTimerDoesNotFire(t *testing.T) {
 // TestInitialValueIsKept: the initial value of a variable (NewVarWith) is
 // stored on first read, so that updating it in place is kept.
 func TestInitialValueIsKept(t *testing.T) {
-	seen := core.NewVarWith("review_seen", func() map[string]int { return map[string]int{} })
+	seen := core.NewVarWith("seen_counts", func() map[string]int { return map[string]int{} })
 	var got int
 	algo := &scripted{
 		start: func(n *core.Node) { seen.Get(n)["x"]++; n.SetTimer(1) },
@@ -705,4 +705,17 @@ func TestStreamsPerNode(t *testing.T) {
 	}
 	b := draws(core.NewNodes("C", "A", "B"))
 	expect(t, "draws with the nodes in another order", b, a)
+}
+
+// TestVarOfInterfaceType: a variable of interface type can hold nil, and
+// reads it back as nil.
+func TestVarOfInterfaceType(t *testing.T) {
+	v := core.NewVar[any]("any_value")
+	var got any = "unset"
+	algo := &scripted{
+		start: func(n *core.Node) { v.Set(n, nil); n.SetTimer(1) },
+		tick:  func(n *core.Node) { got = v.Get(n) },
+	}
+	runScripted(core.NewNodes("A"), algo, nil)
+	expect(t, "value", got, nil)
 }

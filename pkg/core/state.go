@@ -150,6 +150,10 @@ func (k Var[T]) Get(r StateReader) T {
 		look = r.lookupStable
 	}
 	if v, ok := look(k.slot); ok {
+		if v == nil { // a nil stored in a variable of interface type
+			var zero T
+			return zero
+		}
 		t, ok := v.(T)
 		if !ok {
 			var zero T
