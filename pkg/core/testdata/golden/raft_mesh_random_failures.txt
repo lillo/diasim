@@ -154,7 +154,7 @@ t=22   INFO  MSG_DELIVER    N4         from=N1 payload=RequestVote(term=1,cand=N
 t=22   DEBUG TIMER_SET      N4         fireAt=48 timer=election
 t=22   DEBUG MSG_SEND       N4         to=N1 payload=Vote(term=1,granted=true)
 t=22   DEBUG MSG_SCHED      N4         to=N1 deliverAt=26 payload=Vote(term=1,granted=true)
-t=23   DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=23   DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=23   INFO  MSG_DELIVER    N6         from=N1 payload=RequestVote(term=1,cand=N1,last=0@0)
 t=23   DEBUG MSG_SEND       N6         to=N1 payload=Vote(term=1,granted=false)
 t=23   DEBUG MSG_SCHED      N6         to=N1 deliverAt=31 payload=Vote(term=1,granted=false)
@@ -162,8 +162,8 @@ t=24   INFO  MSG_DELIVER    N5         from=N1 payload=RequestVote(term=1,cand=N
 t=24   DEBUG MSG_SEND       N5         to=N1 payload=Vote(term=1,granted=false)
 t=24   DEBUG MSG_SCHED      N5         to=N1 deliverAt=30 payload=Vote(term=1,granted=false)
 t=25   WARN  MSG_DROP       N3         from=N1 reason=node crashed
-t=26   DEBUG TIMER_DISCARD  N5         reason=restarted timer=election
-t=26   DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=26   DEBUG TIMER_DISCARD  N5         reason=reset timer=election
+t=26   DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=26   INFO  MSG_DELIVER    N1         from=N4 payload=Vote(term=1,granted=true)
 t=27   DEBUG TIMER_DISCARD  N3         reason=node crashed timer=election
 t=28   INFO  MSG_DELIVER    N1         from=N2 payload=RequestVote(term=1,cand=N2,last=0@0)
@@ -255,14 +255,14 @@ t=44   DEBUG MSG_SEND       N5         to=N6 payload=Vote(term=2,granted=false)
 t=44   DEBUG MSG_SCHED      N5         to=N6 deliverAt=48 payload=Vote(term=2,granted=false)
 t=44   INFO  MSG_DELIVER    N5         from=N0 payload=Vote(term=2,granted=true)
 t=44   INFO  MSG_DELIVER    N5         from=N4 payload=Vote(term=2,granted=true)
-t=45   DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=45   DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=45   INFO  MSG_DELIVER    N6         from=N0 payload=Vote(term=2,granted=false)
-t=47   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=47   DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=47   INFO  MSG_DELIVER    N2         from=N6 payload=RequestVote(term=2,cand=N6,last=0@0)
 t=47   DEBUG MSG_SEND       N2         to=N6 payload=Vote(term=2,granted=false)
 t=47   DEBUG MSG_SCHED      N2         to=N6 deliverAt=50 payload=Vote(term=2,granted=false)
 t=47   INFO  MSG_DELIVER    N6         from=N3 payload=Vote(term=2,granted=true)
-t=48   DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=48   DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=48   INFO  MSG_DELIVER    N5         from=N6 payload=Vote(term=2,granted=false)
 t=48   INFO  MSG_DELIVER    N6         from=N5 payload=Vote(term=2,granted=false)
 t=49   INFO  MSG_DELIVER    N1         from=N5 payload=RequestVote(term=2,cand=N5,last=0@0)
@@ -290,7 +290,7 @@ t=50   DEBUG TIMER_SET      N5         fireAt=55 timer=heartbeat
 t=50   INFO  MSG_DELIVER    N6         from=N1 payload=Vote(term=2,granted=true)
 t=50   INFO  MSG_DELIVER    N6         from=N2 payload=Vote(term=2,granted=false)
 t=51   INFO  MSG_DELIVER    N6         from=N4 payload=Vote(term=2,granted=false)
-t=54   DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=54   DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=54   INFO  MSG_DELIVER    N5         from=N1 payload=Vote(term=2,granted=false)
 t=55   INFO  MSG_DELIVER    N5         from=N3 payload=Vote(term=2,granted=false)
 t=55   INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=2,leader=N5,prev=0@0,n=1,commit=0)
@@ -312,7 +312,7 @@ t=55   DEBUG MSG_SCHED      N5         to=N4 deliverAt=64 payload=AppendEntries(
 t=55   DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=2,leader=N5,prev=0@0,n=1,commit=0)
 t=55   DEBUG MSG_SCHED      N5         to=N6 deliverAt=63 payload=AppendEntries(term=2,leader=N5,prev=0@0,n=1,commit=0)
 t=55   DEBUG TIMER_SET      N5         fireAt=60 timer=heartbeat
-t=56   DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=56   DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=56   INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=2,leader=N5,prev=0@0,n=1,commit=0)
 t=56   DEBUG TIMER_SET      N3         fireAt=79 timer=election
 t=56   INFO  OUTPUT         N3         leader=N5
@@ -388,12 +388,12 @@ t=61   INFO  MSG_DELIVER    N2         from=N0 payload=RequestVote(term=3,cand=N
 t=61   INFO  OUTPUT         N2         leader=-
 t=61   DEBUG MSG_SEND       N2         to=N0 payload=Vote(term=3,granted=false)
 t=61   DEBUG MSG_SCHED      N2         to=N0 deliverAt=71 payload=Vote(term=3,granted=false)
-t=62   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=62   DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=62   INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=62   INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=3,ok=false,match=0)
 t=62   INFO  OUTPUT         N5         leader=-
 t=62   DEBUG TIMER_SET      N5         fireAt=77 timer=election
-t=63   DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=63   DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=63   INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=63   INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=2,leader=N5,prev=0@0,n=1,commit=0)
 t=63   DEBUG TIMER_SET      N6         fireAt=83 timer=election
@@ -418,8 +418,8 @@ t=65   DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=3,o
 t=65   DEBUG MSG_SCHED      N4         to=N5 deliverAt=71 payload=AppendEntriesReply(term=3,ok=false,match=0)
 t=65   DEBUG TIMER_DISCARD  N5         reason=stopped timer=heartbeat
 t=65   INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=2,ok=true,match=1)
-t=66   DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=66   DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=66   DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=66   DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=66   INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=66   INFO  MSG_DELIVER    N5         from=N0 payload=RequestVote(term=3,cand=N0,last=0@0)
 t=66   DEBUG MSG_SEND       N5         to=N0 payload=Vote(term=3,granted=false)
@@ -441,8 +441,8 @@ t=67   INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=2,lead
 t=67   DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=3,ok=false,match=0)
 t=67   DEBUG MSG_SCHED      N6         to=N5 deliverAt=74 payload=AppendEntriesReply(term=3,ok=false,match=0)
 t=67   INFO  MSG_DELIVER    N0         from=N6 payload=Vote(term=3,granted=false)
-t=68   DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=68   DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=68   DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=68   DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=68   INFO  MSG_DELIVER    N1         from=N0 payload=RequestVote(term=3,cand=N0,last=0@0)
 t=68   INFO  OUTPUT         N1         leader=-
 t=68   DEBUG MSG_SEND       N1         to=N0 payload=Vote(term=3,granted=false)
@@ -456,12 +456,12 @@ t=70   INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=2,lead
 t=70   DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=3,ok=false,match=0)
 t=70   DEBUG MSG_SCHED      N0         to=N5 deliverAt=74 payload=AppendEntriesReply(term=3,ok=false,match=0)
 t=70   INFO  MSG_DELIVER    N0         from=N5 payload=Vote(term=3,granted=false)
-t=71   DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=71   DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=71   INFO  MSG_DELIVER    N0         from=N2 payload=Vote(term=3,granted=false)
 t=71   INFO  MSG_DELIVER    N0         from=N4 payload=Vote(term=3,granted=false)
 t=71   INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=3,ok=false,match=0)
 t=71   INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=2,ok=true,match=1)
-t=72   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=72   DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=72   INFO  MSG_DELIVER    N0         from=N1 payload=Vote(term=3,granted=false)
 t=73   INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=2,ok=true,match=1)
 t=74   INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=2,ok=true,match=1)
@@ -485,18 +485,18 @@ t=77   DEBUG MSG_SCHED      N5         to=N4 deliverAt=85 payload=RequestVote(te
 t=77   DEBUG MSG_SEND       N5         to=N6 payload=RequestVote(term=4,cand=N5,last=1@2)
 t=77   DEBUG MSG_SCHED      N5         to=N6 deliverAt=87 payload=RequestVote(term=4,cand=N5,last=1@2)
 t=77   INFO  MSG_DELIVER    N0         from=N3 payload=Vote(term=3,granted=false)
-t=78   DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=79   DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=79   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=78   DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=79   DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=79   DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=80   INFO  MSG_DELIVER    N2         from=N5 payload=RequestVote(term=4,cand=N5,last=1@2)
 t=80   DEBUG TIMER_SET      N2         fireAt=104 timer=election
 t=80   DEBUG MSG_SEND       N2         to=N5 payload=Vote(term=4,granted=true)
 t=80   DEBUG MSG_SCHED      N2         to=N5 deliverAt=90 payload=Vote(term=4,granted=true)
-t=81   DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=81   DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=81   DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=83   DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=83   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=81   DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=81   DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=81   DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=83   DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=83   DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=83   INFO  TIMER_FIRE     N0         timer=election
 t=83   DEBUG TIMER_SET      N0         fireAt=107 timer=election
 t=83   DEBUG MSG_SEND       N0         to=N1 payload=RequestVote(term=4,cand=N0,last=0@0)
@@ -557,7 +557,7 @@ t=85   DEBUG MSG_SCHED      N1         to=N6 deliverAt=92 payload=Vote(term=4,gr
 t=86   INFO  MSG_DELIVER    N6         from=N0 payload=RequestVote(term=4,cand=N0,last=0@0)
 t=86   DEBUG MSG_SEND       N6         to=N0 payload=Vote(term=4,granted=false)
 t=86   DEBUG MSG_SCHED      N6         to=N0 deliverAt=87 payload=Vote(term=4,granted=false)
-t=87   DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=87   DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=87   INFO  MSG_DELIVER    N3         from=N5 payload=RequestVote(term=4,cand=N5,last=1@2)
 t=87   DEBUG MSG_SEND       N3         to=N5 payload=Vote(term=4,granted=false)
 t=87   DEBUG MSG_SCHED      N3         to=N5 deliverAt=88 payload=Vote(term=4,granted=false)
@@ -581,7 +581,7 @@ t=88   INFO  MSG_DELIVER    N5         from=N3 payload=RequestVote(term=4,cand=N
 t=88   DEBUG MSG_SEND       N5         to=N3 payload=Vote(term=4,granted=false)
 t=88   DEBUG MSG_SCHED      N5         to=N3 deliverAt=96 payload=Vote(term=4,granted=false)
 t=88   INFO  MSG_DELIVER    N5         from=N3 payload=Vote(term=4,granted=false)
-t=89   DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=89   DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=89   INFO  MSG_DELIVER    N0         from=N6 payload=RequestVote(term=4,cand=N6,last=1@2)
 t=89   DEBUG MSG_SEND       N0         to=N6 payload=Vote(term=4,granted=false)
 t=89   DEBUG MSG_SCHED      N0         to=N6 deliverAt=99 payload=Vote(term=4,granted=false)
@@ -699,8 +699,8 @@ t=103  INFO  MSG_DELIVER    N5         from=N6 payload=Vote(term=5,granted=true)
 t=103  INFO  MSG_DELIVER    N1         from=N3 payload=RequestVote(term=5,cand=N3,last=1@2)
 t=103  DEBUG MSG_SEND       N1         to=N3 payload=Vote(term=5,granted=false)
 t=103  DEBUG MSG_SCHED      N1         to=N3 deliverAt=108 payload=Vote(term=5,granted=false)
-t=104  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=104  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=104  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=104  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=104  INFO  MSG_DELIVER    N5         from=N0 payload=Vote(term=5,granted=true)
 t=104  INFO  OUTPUT         N5         leader=N5
 t=104  INFO  OUTPUT         N5         raft_elected=5
@@ -733,7 +733,7 @@ t=106  DEBUG TIMER_SET      N3         fireAt=130 timer=election
 t=106  INFO  OUTPUT         N3         leader=N5
 t=106  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
 t=106  DEBUG MSG_SCHED      N3         to=N5 deliverAt=108 payload=AppendEntriesReply(term=5,ok=true,match=2)
-t=107  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=107  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=107  INFO  MSG_DELIVER    N5         from=N3 payload=Vote(term=5,granted=false)
 t=107  INFO  MSG_DELIVER    N3         from=N2 payload=Vote(term=5,granted=false)
 t=107  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=false,match=0)
@@ -744,7 +744,7 @@ t=108  DEBUG MSG_SEND       N4         to=N3 payload=Vote(term=5,granted=false)
 t=108  DEBUG MSG_SCHED      N4         to=N3 deliverAt=109 payload=Vote(term=5,granted=false)
 t=108  INFO  MSG_DELIVER    N3         from=N1 payload=Vote(term=5,granted=false)
 t=108  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=2)
-t=109  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=109  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=109  INFO  MSG_DELIVER    N5         from=N1 payload=Vote(term=5,granted=true)
 t=109  INFO  MSG_DELIVER    N0         from=N3 payload=RequestVote(term=5,cand=N3,last=1@2)
 t=109  DEBUG MSG_SEND       N0         to=N3 payload=Vote(term=5,granted=false)
@@ -777,7 +777,7 @@ t=111  DEBUG TIMER_SET      N6         fireAt=140 timer=election
 t=111  INFO  OUTPUT         N6         leader=N5
 t=111  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
 t=111  DEBUG MSG_SCHED      N6         to=N5 deliverAt=120 payload=AppendEntriesReply(term=5,ok=true,match=2)
-t=112  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=112  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=112  DEBUG TIMER_DISCARD  N5         reason=stopped timer=election
 t=112  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=1@2,n=1,commit=0)
 t=112  DEBUG TIMER_SET      N2         fireAt=138 timer=election
@@ -793,7 +793,7 @@ t=113  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,lead
 t=113  DEBUG TIMER_SET      N1         fireAt=128 timer=election
 t=113  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
 t=113  DEBUG MSG_SCHED      N1         to=N5 deliverAt=120 payload=AppendEntriesReply(term=5,ok=true,match=2)
-t=114  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=114  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=114  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=0@0,n=2,commit=0)
 t=114  DEBUG TIMER_SET      N0         fireAt=143 timer=election
 t=114  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
@@ -825,7 +825,7 @@ t=114  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=114  DEBUG MSG_SCHED      N5         to=N6 deliverAt=123 payload=AppendEntries(term=5,leader=N5,prev=1@2,n=1,commit=0)
 t=114  DEBUG TIMER_SET      N5         fireAt=119 timer=heartbeat
 t=114  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=2)
-t=115  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=115  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=115  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=1@2,n=1,commit=0)
 t=115  DEBUG TIMER_SET      N6         fireAt=134 timer=election
 t=115  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
@@ -843,7 +843,7 @@ t=117  DEBUG MSG_SCHED      N0         to=N5 deliverAt=125 payload=ClientRequest
 t=117  DEBUG MSG_SEND       N0         to=N5 payload=ClientRequest(v3)
 t=117  DEBUG MSG_SCHED      N0         to=N5 deliverAt=124 payload=ClientRequest(v3)
 t=117  DEBUG TIMER_SET      N0         fireAt=137 timer=clientRetry
-t=117  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=117  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=118  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=0@0,n=2,commit=0)
 t=118  DEBUG TIMER_SET      N0         fireAt=141 timer=election
 t=118  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
@@ -895,8 +895,8 @@ t=120  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=120  DEBUG TIMER_SET      N6         fireAt=137 timer=election
 t=120  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=3)
 t=120  DEBUG MSG_SCHED      N6         to=N5 deliverAt=121 payload=AppendEntriesReply(term=5,ok=true,match=3)
-t=121  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=121  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=121  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=121  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=121  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=2)
 t=121  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=1@2,n=1,commit=0)
 t=121  DEBUG TIMER_SET      N1         fireAt=146 timer=election
@@ -915,8 +915,8 @@ t=121  DEBUG TIMER_SET      N1         fireAt=148 timer=election
 t=121  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=3)
 t=121  DEBUG MSG_SCHED      N1         to=N5 deliverAt=123 payload=AppendEntriesReply(term=5,ok=true,match=3)
 t=121  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=3)
-t=122  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=122  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=122  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=122  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=122  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=2)
 t=122  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=1,commit=2)
 t=122  DEBUG TIMER_SET      N3         fireAt=141 timer=election
@@ -971,7 +971,7 @@ t=124  DEBUG TIMER_SET      N4         fireAt=149 timer=election
 t=124  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=3)
 t=124  DEBUG MSG_SCHED      N4         to=N5 deliverAt=129 payload=AppendEntriesReply(term=5,ok=true,match=3)
 t=124  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=2)
-t=125  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=125  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=125  INFO  MSG_DELIVER    N5         from=N0 payload=ClientRequest(v2)
 t=125  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=3,commit=2)
 t=125  DEBUG MSG_SCHED      N5         to=N0 deliverAt=134 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=3,commit=2)
@@ -1028,7 +1028,7 @@ t=127  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,lead
 t=127  DEBUG TIMER_SET      N3         fireAt=156 timer=election
 t=127  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=127  DEBUG MSG_SCHED      N3         to=N5 deliverAt=128 payload=AppendEntriesReply(term=5,ok=true,match=4)
-t=128  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=128  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=128  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=0@0,n=2,commit=2)
 t=128  DEBUG TIMER_SET      N0         fireAt=148 timer=election
 t=128  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
@@ -1045,7 +1045,7 @@ t=128  DEBUG TIMER_SET      N4         fireAt=156 timer=election
 t=128  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=128  DEBUG MSG_SCHED      N4         to=N5 deliverAt=130 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=128  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=4)
-t=129  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=129  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=129  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=0,commit=2)
 t=129  DEBUG TIMER_SET      N2         fireAt=148 timer=election
 t=129  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=2)
@@ -1073,8 +1073,8 @@ t=129  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,o
 t=129  DEBUG MSG_SCHED      N1         to=N5 deliverAt=132 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=129  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=129  INFO  OUTPUT         N5         commit=v3
-t=130  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=130  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=130  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=130  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=130  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=2,commit=2)
 t=130  DEBUG TIMER_SET      N4         fireAt=145 timer=election
 t=130  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=4)
@@ -1088,18 +1088,18 @@ t=130  DEBUG TIMER_SET      N2         fireAt=157 timer=election
 t=130  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=130  DEBUG MSG_SCHED      N2         to=N5 deliverAt=139 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=130  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=131  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=131  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=131  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=2,commit=2)
 t=131  DEBUG TIMER_SET      N4         fireAt=149 timer=election
 t=131  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=131  DEBUG MSG_SCHED      N4         to=N5 deliverAt=138 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=131  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=3)
 t=132  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=133  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=133  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=133  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=133  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=2)
-t=134  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=134  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=134  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=134  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=134  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=3@5,n=1,commit=2)
 t=134  DEBUG TIMER_SET      N1         fireAt=158 timer=election
 t=134  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=4)
@@ -1163,7 +1163,7 @@ t=136  DEBUG TIMER_SET      N6         fireAt=152 timer=election
 t=136  INFO  OUTPUT         N6         commit=v3
 t=136  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=136  DEBUG MSG_SCHED      N6         to=N5 deliverAt=144 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=137  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=137  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=137  INFO  TIMER_FIRE     N0         timer=clientRetry
 t=137  DEBUG MSG_SEND       N0         to=N5 payload=ClientRequest(v1)
 t=137  DEBUG MSG_SCHED      N0         to=N5 deliverAt=143 payload=ClientRequest(v1)
@@ -1172,8 +1172,8 @@ t=137  DEBUG MSG_SCHED      N0         to=N5 deliverAt=139 payload=ClientRequest
 t=137  DEBUG MSG_SEND       N0         to=N5 payload=ClientRequest(v3)
 t=137  DEBUG MSG_SCHED      N0         to=N5 deliverAt=147 payload=ClientRequest(v3)
 t=137  DEBUG TIMER_SET      N0         fireAt=157 timer=clientRetry
-t=137  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=137  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=137  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=137  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=137  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=3)
 t=137  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=2)
 t=137  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=3,commit=3)
@@ -1183,8 +1183,8 @@ t=137  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,o
 t=137  DEBUG MSG_SCHED      N0         to=N5 deliverAt=141 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=137  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=137  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=138  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=138  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=138  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=138  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=138  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=139  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=4@5,n=1,commit=3)
 t=139  DEBUG TIMER_SET      N3         fireAt=161 timer=election
@@ -1212,8 +1212,8 @@ t=139  DEBUG MSG_SCHED      N5         to=N6 deliverAt=140 payload=AppendEntries
 t=139  DEBUG TIMER_SET      N5         fireAt=144 timer=heartbeat
 t=139  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=139  INFO  MSG_DELIVER    N5         from=N0 payload=ClientRequest(v2)
-t=140  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=140  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=140  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=140  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=140  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=140  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=4@5,n=1,commit=4)
 t=140  DEBUG TIMER_SET      N2         fireAt=157 timer=election
@@ -1231,14 +1231,14 @@ t=140  DEBUG TIMER_SET      N6         fireAt=163 timer=election
 t=140  INFO  OUTPUT         N6         commit=v2
 t=140  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=140  DEBUG MSG_SCHED      N6         to=N5 deliverAt=145 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=141  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=141  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=141  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=141  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=141  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=141  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=141  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=141  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=141  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=142  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=142  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=142  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=142  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=142  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=142  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=142  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=142  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=142  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1256,7 +1256,7 @@ t=142  DEBUG TIMER_SET      N2         fireAt=171 timer=election
 t=142  INFO  OUTPUT         N2         commit=v2
 t=142  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=142  DEBUG MSG_SCHED      N2         to=N5 deliverAt=148 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=143  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=143  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=143  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=4)
 t=143  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=2@5,n=3,commit=4)
 t=143  DEBUG TIMER_SET      N0         fireAt=168 timer=election
@@ -1267,7 +1267,7 @@ t=143  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5
 t=143  INFO  MSG_DELIVER    N5         from=N0 payload=ClientRequest(v1)
 t=143  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=143  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=144  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=144  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=144  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=144  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=144  DEBUG TIMER_SET      N3         fireAt=163 timer=election
@@ -1288,8 +1288,8 @@ t=144  DEBUG MSG_SCHED      N5         to=N4 deliverAt=146 payload=AppendEntries
 t=144  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=144  DEBUG MSG_SCHED      N5         to=N6 deliverAt=153 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=144  DEBUG TIMER_SET      N5         fireAt=149 timer=heartbeat
-t=145  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=145  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=145  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=145  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=145  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=4@5,n=1,commit=5)
 t=145  DEBUG TIMER_SET      N0         fireAt=173 timer=election
 t=145  INFO  OUTPUT         N0         commit=v2
@@ -1303,8 +1303,8 @@ t=145  DEBUG MSG_SCHED      N4         to=N5 deliverAt=148 payload=AppendEntries
 t=145  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=145  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=145  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=146  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=146  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=146  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=146  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=146  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=146  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=146  DEBUG TIMER_SET      N4         fireAt=161 timer=election
@@ -1313,11 +1313,11 @@ t=146  DEBUG MSG_SCHED      N4         to=N5 deliverAt=155 payload=AppendEntries
 t=147  INFO  MSG_DELIVER    N5         from=N0 payload=ClientRequest(v3)
 t=147  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=147  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=148  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=148  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=148  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=148  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=148  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=148  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=148  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=148  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=148  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=148  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=148  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=148  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=148  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -1329,9 +1329,9 @@ t=148  DEBUG TIMER_SET      N3         fireAt=172 timer=election
 t=148  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=148  DEBUG MSG_SCHED      N3         to=N5 deliverAt=152 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=148  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=149  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=149  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=149  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=149  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=149  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=149  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=149  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=149  DEBUG TIMER_SET      N2         fireAt=168 timer=election
 t=149  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1350,18 +1350,18 @@ t=149  DEBUG MSG_SCHED      N5         to=N4 deliverAt=152 payload=AppendEntries
 t=149  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=149  DEBUG MSG_SCHED      N5         to=N6 deliverAt=152 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=149  DEBUG TIMER_SET      N5         fireAt=154 timer=heartbeat
-t=150  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=150  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=150  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=150  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=150  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=151  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=151  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=151  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=151  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=151  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=152  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=152  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=152  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=152  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=152  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=152  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=152  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=152  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=152  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=152  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=152  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=152  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=152  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=152  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=152  DEBUG TIMER_SET      N1         fireAt=179 timer=election
@@ -1380,7 +1380,7 @@ t=153  DEBUG TIMER_SET      N6         fireAt=170 timer=election
 t=153  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=153  DEBUG MSG_SCHED      N6         to=N5 deliverAt=160 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=153  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=154  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=154  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=154  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=154  DEBUG TIMER_SET      N1         fireAt=169 timer=election
 t=154  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1406,22 +1406,22 @@ t=155  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,lead
 t=155  DEBUG TIMER_SET      N1         fireAt=182 timer=election
 t=155  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=155  DEBUG MSG_SCHED      N1         to=N5 deliverAt=156 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=156  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=156  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=156  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=156  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=156  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=156  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=156  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=156  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=156  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=156  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=156  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=157  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=157  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=157  INFO  TIMER_FIRE     N0         timer=clientRetry
-t=157  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=157  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=157  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=157  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=157  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=157  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=157  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=157  DEBUG TIMER_SET      N0         fireAt=185 timer=election
 t=157  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=157  DEBUG MSG_SCHED      N0         to=N5 deliverAt=167 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=158  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=158  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=158  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=158  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=158  DEBUG TIMER_SET      N2         fireAt=173 timer=election
@@ -1459,19 +1459,19 @@ t=159  DEBUG MSG_SCHED      N5         to=N6 deliverAt=164 payload=AppendEntries
 t=159  DEBUG TIMER_SET      N5         fireAt=164 timer=heartbeat
 t=160  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=160  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=161  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=161  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=162  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=161  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=161  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=162  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=162  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=163  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=163  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=163  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=163  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=163  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=163  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=163  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=163  DEBUG TIMER_SET      N6         fireAt=188 timer=election
 t=163  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=163  DEBUG MSG_SCHED      N6         to=N5 deliverAt=172 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=164  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=164  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=164  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=164  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=164  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=164  DEBUG TIMER_SET      N4         fireAt=190 timer=election
 t=164  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1515,8 +1515,8 @@ t=166  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,lead
 t=166  DEBUG TIMER_SET      N2         fireAt=187 timer=election
 t=166  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=166  DEBUG MSG_SCHED      N2         to=N5 deliverAt=171 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=167  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=167  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=167  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=167  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=167  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=167  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=167  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -1536,16 +1536,16 @@ t=167  DEBUG TIMER_SET      N6         fireAt=196 timer=election
 t=167  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=167  DEBUG MSG_SCHED      N6         to=N5 deliverAt=174 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=167  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=168  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=168  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=168  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=168  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=168  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=168  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=168  DEBUG TIMER_SET      N2         fireAt=188 timer=election
 t=168  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=168  DEBUG MSG_SCHED      N2         to=N5 deliverAt=172 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=168  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=169  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=169  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=169  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=169  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=169  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=169  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=169  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -1561,8 +1561,8 @@ t=169  DEBUG MSG_SCHED      N5         to=N4 deliverAt=171 payload=AppendEntries
 t=169  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=169  DEBUG MSG_SCHED      N5         to=N6 deliverAt=178 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=169  DEBUG TIMER_SET      N5         fireAt=174 timer=heartbeat
-t=170  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=171  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=170  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=171  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=171  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=171  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=171  DEBUG TIMER_SET      N0         fireAt=194 timer=election
@@ -1572,7 +1572,7 @@ t=171  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,lead
 t=171  DEBUG TIMER_SET      N4         fireAt=186 timer=election
 t=171  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=171  DEBUG MSG_SCHED      N4         to=N5 deliverAt=176 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=172  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=172  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=172  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=172  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=172  DEBUG TIMER_SET      N0         fireAt=197 timer=election
@@ -1581,11 +1581,11 @@ t=172  DEBUG MSG_SCHED      N0         to=N5 deliverAt=175 payload=AppendEntries
 t=172  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=172  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=172  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=173  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=173  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=173  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=173  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=173  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=173  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=174  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=174  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=174  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=174  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=174  INFO  TIMER_FIRE     N5         timer=heartbeat
@@ -1617,7 +1617,7 @@ t=176  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,lead
 t=176  DEBUG TIMER_SET      N3         fireAt=196 timer=election
 t=176  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=176  DEBUG MSG_SCHED      N3         to=N5 deliverAt=178 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=177  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=177  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=177  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=177  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=177  DEBUG TIMER_SET      N1         fireAt=192 timer=election
@@ -1636,7 +1636,7 @@ t=178  DEBUG TIMER_SET      N1         fireAt=196 timer=election
 t=178  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=178  DEBUG MSG_SCHED      N1         to=N5 deliverAt=184 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=178  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=179  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=179  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=179  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=179  DEBUG TIMER_SET      N2         fireAt=199 timer=election
 t=179  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1657,7 +1657,7 @@ t=179  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=179  DEBUG MSG_SCHED      N5         to=N6 deliverAt=189 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=179  DEBUG TIMER_SET      N5         fireAt=184 timer=heartbeat
 t=179  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=180  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=180  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=180  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=181  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=181  DEBUG TIMER_SET      N0         fireAt=206 timer=election
@@ -1668,16 +1668,16 @@ t=181  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,lead
 t=181  DEBUG TIMER_SET      N0         fireAt=203 timer=election
 t=181  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=181  DEBUG MSG_SCHED      N0         to=N5 deliverAt=184 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=182  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=182  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=182  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=182  DEBUG TIMER_SET      N2         fireAt=210 timer=election
 t=182  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=182  DEBUG MSG_SCHED      N2         to=N5 deliverAt=188 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=182  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=183  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=183  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=183  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=183  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=184  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=184  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=184  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=184  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=184  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -1694,16 +1694,16 @@ t=184  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=184  DEBUG MSG_SCHED      N5         to=N6 deliverAt=186 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=184  DEBUG TIMER_SET      N5         fireAt=189 timer=heartbeat
 t=184  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=185  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=185  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=185  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=185  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=185  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=185  DEBUG TIMER_SET      N1         fireAt=209 timer=election
 t=185  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=185  DEBUG MSG_SCHED      N1         to=N5 deliverAt=192 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=186  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=186  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=186  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=186  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=186  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=186  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=186  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=186  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=186  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=186  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=186  DEBUG TIMER_SET      N3         fireAt=203 timer=election
@@ -1717,14 +1717,14 @@ t=186  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=186  DEBUG TIMER_SET      N6         fireAt=209 timer=election
 t=186  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=186  DEBUG MSG_SCHED      N6         to=N5 deliverAt=194 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=187  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=187  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=187  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=187  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=187  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=188  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=188  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=188  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=188  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=188  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=188  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=188  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=188  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=188  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=188  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=188  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=188  DEBUG TIMER_SET      N4         fireAt=216 timer=election
 t=188  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1756,9 +1756,9 @@ t=189  DEBUG MSG_SCHED      N5         to=N4 deliverAt=192 payload=AppendEntries
 t=189  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=189  DEBUG MSG_SCHED      N5         to=N6 deliverAt=191 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=189  DEBUG TIMER_SET      N5         fireAt=194 timer=heartbeat
-t=190  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=190  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=190  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=191  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=191  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=191  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=191  DEBUG TIMER_SET      N1         fireAt=219 timer=election
 t=191  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1771,7 +1771,7 @@ t=191  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=191  DEBUG TIMER_SET      N6         fireAt=211 timer=election
 t=191  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=191  DEBUG MSG_SCHED      N6         to=N5 deliverAt=199 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=192  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=192  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=192  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=192  DEBUG TIMER_SET      N2         fireAt=220 timer=election
 t=192  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1782,13 +1782,13 @@ t=192  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,lead
 t=192  DEBUG TIMER_SET      N4         fireAt=220 timer=election
 t=192  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=192  DEBUG MSG_SCHED      N4         to=N5 deliverAt=200 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=193  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=193  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=193  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=193  DEBUG TIMER_SET      N3         fireAt=210 timer=election
 t=193  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=193  DEBUG MSG_SCHED      N3         to=N5 deliverAt=195 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=193  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=194  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=194  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=194  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=194  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=194  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -1812,9 +1812,9 @@ t=195  DEBUG TIMER_SET      N2         fireAt=222 timer=election
 t=195  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=195  DEBUG MSG_SCHED      N2         to=N5 deliverAt=198 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=195  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=196  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=196  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=196  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=196  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=196  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=196  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=196  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=196  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=196  DEBUG TIMER_SET      N0         fireAt=215 timer=election
@@ -1824,7 +1824,7 @@ t=196  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,lead
 t=196  DEBUG TIMER_SET      N1         fireAt=216 timer=election
 t=196  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=196  DEBUG MSG_SCHED      N1         to=N5 deliverAt=204 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=197  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=197  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=197  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=197  DEBUG TIMER_SET      N4         fireAt=218 timer=election
 t=197  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -1834,8 +1834,8 @@ t=198  DEBUG TIMER_SET      N3         fireAt=218 timer=election
 t=198  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=198  DEBUG MSG_SCHED      N3         to=N5 deliverAt=201 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=198  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=199  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=199  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=199  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=199  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=199  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=199  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=199  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -1886,8 +1886,8 @@ t=202  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,lead
 t=202  DEBUG TIMER_SET      N4         fireAt=226 timer=election
 t=202  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=202  DEBUG MSG_SCHED      N4         to=N5 deliverAt=212 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=203  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=203  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=203  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=203  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=203  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=203  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=203  DEBUG TIMER_SET      N0         fireAt=225 timer=election
@@ -1896,7 +1896,7 @@ t=203  DEBUG MSG_SCHED      N0         to=N5 deliverAt=206 payload=AppendEntries
 t=203  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=203  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=203  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=204  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=204  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=204  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=204  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=204  INFO  TIMER_FIRE     N5         timer=heartbeat
@@ -1913,20 +1913,20 @@ t=204  DEBUG MSG_SCHED      N5         to=N4 deliverAt=212 payload=AppendEntries
 t=204  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=204  DEBUG MSG_SCHED      N5         to=N6 deliverAt=213 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=204  DEBUG TIMER_SET      N5         fireAt=209 timer=heartbeat
-t=205  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=205  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=205  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=205  DEBUG TIMER_SET      N6         fireAt=222 timer=election
 t=205  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=205  DEBUG MSG_SCHED      N6         to=N5 deliverAt=213 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=205  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=206  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=206  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=206  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=206  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=207  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=209  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=209  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=209  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=209  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=209  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=209  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=209  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=209  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=209  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=209  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=209  DEBUG TIMER_SET      N0         fireAt=233 timer=election
@@ -1950,11 +1950,11 @@ t=209  DEBUG MSG_SCHED      N5         to=N4 deliverAt=214 payload=AppendEntries
 t=209  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=209  DEBUG MSG_SCHED      N5         to=N6 deliverAt=218 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=209  DEBUG TIMER_SET      N5         fireAt=214 timer=heartbeat
-t=210  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=210  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=210  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=210  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=210  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=210  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=210  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=211  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=211  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=211  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=211  DEBUG TIMER_SET      N3         fireAt=228 timer=election
 t=211  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2007,16 +2007,16 @@ t=214  DEBUG MSG_SCHED      N5         to=N4 deliverAt=219 payload=AppendEntries
 t=214  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=214  DEBUG MSG_SCHED      N5         to=N6 deliverAt=220 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=214  DEBUG TIMER_SET      N5         fireAt=219 timer=heartbeat
-t=215  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=215  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=215  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=215  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=216  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=216  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=216  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=216  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=216  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=216  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=217  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=218  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=218  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=218  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=218  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=218  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=218  DEBUG TIMER_SET      N6         fireAt=235 timer=election
 t=218  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2025,8 +2025,8 @@ t=218  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,lead
 t=218  DEBUG TIMER_SET      N2         fireAt=235 timer=election
 t=218  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=218  DEBUG MSG_SCHED      N2         to=N5 deliverAt=220 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=219  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=219  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=219  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=219  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=219  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=219  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=219  DEBUG TIMER_SET      N0         fireAt=244 timer=election
@@ -2051,8 +2051,8 @@ t=219  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=219  DEBUG MSG_SCHED      N5         to=N6 deliverAt=222 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=219  DEBUG TIMER_SET      N5         fireAt=224 timer=heartbeat
 t=219  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=220  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=220  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=220  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=220  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=220  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=220  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=220  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2060,19 +2060,19 @@ t=220  DEBUG TIMER_SET      N6         fireAt=249 timer=election
 t=220  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=220  DEBUG MSG_SCHED      N6         to=N5 deliverAt=223 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=220  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=221  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=221  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=221  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=221  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=221  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=221  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=221  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=221  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=221  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=221  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=221  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=221  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=221  DEBUG TIMER_SET      N1         fireAt=250 timer=election
 t=221  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=221  DEBUG MSG_SCHED      N1         to=N5 deliverAt=228 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=222  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=222  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=222  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=222  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=222  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=222  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=222  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=222  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=222  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2112,23 +2112,23 @@ t=224  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=224  DEBUG MSG_SCHED      N5         to=N6 deliverAt=229 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=224  DEBUG TIMER_SET      N5         fireAt=229 timer=heartbeat
 t=224  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=225  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=225  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=225  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=225  DEBUG TIMER_SET      N3         fireAt=251 timer=election
 t=225  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=225  DEBUG MSG_SCHED      N3         to=N5 deliverAt=229 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=225  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=226  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=226  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=227  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=227  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=226  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=226  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=227  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=227  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=227  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=227  DEBUG TIMER_SET      N4         fireAt=242 timer=election
 t=227  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=227  DEBUG MSG_SCHED      N4         to=N5 deliverAt=229 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=228  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=228  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=228  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=229  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=229  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=229  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=229  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=229  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2165,7 +2165,7 @@ t=231  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,o
 t=231  DEBUG MSG_SCHED      N0         to=N5 deliverAt=232 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=231  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=232  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=233  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=233  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=233  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=233  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=233  DEBUG TIMER_SET      N1         fireAt=252 timer=election
@@ -2183,7 +2183,7 @@ t=233  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,lead
 t=233  DEBUG TIMER_SET      N0         fireAt=258 timer=election
 t=233  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=233  DEBUG MSG_SCHED      N0         to=N5 deliverAt=238 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=234  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=234  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=234  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=234  DEBUG TIMER_SET      N2         fireAt=252 timer=election
 t=234  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2202,15 +2202,15 @@ t=234  DEBUG MSG_SCHED      N5         to=N4 deliverAt=242 payload=AppendEntries
 t=234  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=234  DEBUG MSG_SCHED      N5         to=N6 deliverAt=241 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=234  DEBUG TIMER_SET      N5         fireAt=239 timer=heartbeat
-t=235  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=235  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=235  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=235  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=235  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=235  DEBUG TIMER_SET      N1         fireAt=259 timer=election
 t=235  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=235  DEBUG MSG_SCHED      N1         to=N5 deliverAt=244 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=236  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=236  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=236  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=236  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=236  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=236  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=236  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=236  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=236  DEBUG TIMER_SET      N4         fireAt=253 timer=election
@@ -2220,8 +2220,8 @@ t=236  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=236  DEBUG TIMER_SET      N6         fireAt=253 timer=election
 t=236  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=236  DEBUG MSG_SCHED      N6         to=N5 deliverAt=237 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=237  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=237  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=237  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=237  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=237  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=237  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=237  DEBUG TIMER_SET      N2         fireAt=266 timer=election
@@ -2230,7 +2230,7 @@ t=237  DEBUG MSG_SCHED      N2         to=N5 deliverAt=243 payload=AppendEntries
 t=237  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=237  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=238  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=239  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=239  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=239  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=239  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=239  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2263,14 +2263,14 @@ t=240  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=240  DEBUG TIMER_SET      N6         fireAt=261 timer=election
 t=240  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=240  DEBUG MSG_SCHED      N6         to=N5 deliverAt=250 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=241  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=241  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=241  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=241  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=241  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=241  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=241  DEBUG TIMER_SET      N6         fireAt=268 timer=election
 t=241  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=241  DEBUG MSG_SCHED      N6         to=N5 deliverAt=246 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=242  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=242  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=242  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=242  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=242  DEBUG TIMER_SET      N4         fireAt=266 timer=election
@@ -2281,7 +2281,7 @@ t=243  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,lead
 t=243  DEBUG TIMER_SET      N2         fireAt=271 timer=election
 t=243  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=243  DEBUG MSG_SCHED      N2         to=N5 deliverAt=249 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=244  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=244  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=244  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=244  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=244  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2317,15 +2317,15 @@ t=247  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,lead
 t=247  DEBUG TIMER_SET      N2         fireAt=271 timer=election
 t=247  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=247  DEBUG MSG_SCHED      N2         to=N5 deliverAt=256 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=248  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=248  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=248  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=248  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=248  DEBUG TIMER_SET      N6         fireAt=264 timer=election
 t=248  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=248  DEBUG MSG_SCHED      N6         to=N5 deliverAt=258 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=249  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=249  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=249  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=249  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=249  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=249  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=249  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=249  DEBUG TIMER_SET      N1         fireAt=267 timer=election
 t=249  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2353,8 +2353,8 @@ t=249  DEBUG MSG_SCHED      N5         to=N4 deliverAt=259 payload=AppendEntries
 t=249  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=249  DEBUG MSG_SCHED      N5         to=N6 deliverAt=256 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=249  DEBUG TIMER_SET      N5         fireAt=254 timer=heartbeat
-t=250  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=250  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=250  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=250  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=250  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=250  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=250  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2362,20 +2362,20 @@ t=250  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,lead
 t=250  DEBUG TIMER_SET      N0         fireAt=269 timer=election
 t=250  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=250  DEBUG MSG_SCHED      N0         to=N5 deliverAt=253 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=251  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=251  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=251  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=251  DEBUG TIMER_SET      N1         fireAt=274 timer=election
 t=251  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=251  DEBUG MSG_SCHED      N1         to=N5 deliverAt=257 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=252  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=252  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=252  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=252  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=252  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=252  DEBUG TIMER_SET      N0         fireAt=278 timer=election
 t=252  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=252  DEBUG MSG_SCHED      N0         to=N5 deliverAt=256 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=252  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=253  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=253  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=253  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=253  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=253  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=253  DEBUG TIMER_SET      N2         fireAt=277 timer=election
 t=253  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2400,9 +2400,9 @@ t=254  DEBUG MSG_SCHED      N5         to=N4 deliverAt=260 payload=AppendEntries
 t=254  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=254  DEBUG MSG_SCHED      N5         to=N6 deliverAt=255 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=254  DEBUG TIMER_SET      N5         fireAt=259 timer=heartbeat
-t=255  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=255  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=255  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=255  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=255  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=255  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=255  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=255  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=255  DEBUG TIMER_SET      N6         fireAt=278 timer=election
@@ -2415,18 +2415,18 @@ t=256  DEBUG TIMER_SET      N6         fireAt=277 timer=election
 t=256  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=256  DEBUG MSG_SCHED      N6         to=N5 deliverAt=264 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=256  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=257  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=257  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=257  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=257  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=257  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=257  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=257  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=257  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=257  DEBUG TIMER_SET      N0         fireAt=280 timer=election
 t=257  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=257  DEBUG MSG_SCHED      N0         to=N5 deliverAt=261 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=258  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=258  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=258  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=258  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=258  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=259  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=259  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=259  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=259  DEBUG TIMER_SET      N3         fireAt=288 timer=election
 t=259  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2462,7 +2462,7 @@ t=260  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,lead
 t=260  DEBUG TIMER_SET      N3         fireAt=285 timer=election
 t=260  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=260  DEBUG MSG_SCHED      N3         to=N5 deliverAt=261 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=261  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=261  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=261  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=261  DEBUG TIMER_SET      N3         fireAt=279 timer=election
 t=261  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2472,8 +2472,8 @@ t=261  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5
 t=262  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=262  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=262  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=263  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=264  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=263  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=264  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=264  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=264  DEBUG TIMER_SET      N2         fireAt=293 timer=election
 t=264  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2494,8 +2494,8 @@ t=264  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=264  DEBUG MSG_SCHED      N5         to=N6 deliverAt=270 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=264  DEBUG TIMER_SET      N5         fireAt=269 timer=heartbeat
 t=264  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=265  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=265  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=265  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=265  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=265  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=265  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=265  DEBUG TIMER_SET      N4         fireAt=280 timer=election
@@ -2506,15 +2506,15 @@ t=265  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,lead
 t=265  DEBUG TIMER_SET      N3         fireAt=284 timer=election
 t=265  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=265  DEBUG MSG_SCHED      N3         to=N5 deliverAt=273 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=266  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=266  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=267  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=267  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=266  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=266  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=267  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=267  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=267  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=267  DEBUG TIMER_SET      N0         fireAt=295 timer=election
 t=267  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=267  DEBUG MSG_SCHED      N0         to=N5 deliverAt=270 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=268  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=268  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=268  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=268  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=268  DEBUG TIMER_SET      N0         fireAt=289 timer=election
@@ -2536,8 +2536,8 @@ t=268  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,lead
 t=268  DEBUG TIMER_SET      N4         fireAt=286 timer=election
 t=268  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=268  DEBUG MSG_SCHED      N4         to=N5 deliverAt=278 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=269  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=269  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=269  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=269  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=269  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=269  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=269  DEBUG MSG_SCHED      N5         to=N0 deliverAt=279 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2562,8 +2562,8 @@ t=270  DEBUG TIMER_SET      N6         fireAt=292 timer=election
 t=270  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=270  DEBUG MSG_SCHED      N6         to=N5 deliverAt=274 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=270  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=271  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=271  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=271  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=271  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=271  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=271  DEBUG TIMER_SET      N2         fireAt=292 timer=election
 t=271  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2580,8 +2580,8 @@ t=273  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,o
 t=273  DEBUG MSG_SCHED      N1         to=N5 deliverAt=277 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=273  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=273  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=274  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=274  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=274  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=274  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=274  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=274  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=274  DEBUG MSG_SCHED      N5         to=N0 deliverAt=279 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2612,9 +2612,9 @@ t=276  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,lead
 t=276  DEBUG TIMER_SET      N4         fireAt=297 timer=election
 t=276  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=276  DEBUG MSG_SCHED      N4         to=N5 deliverAt=284 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=277  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=277  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=277  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=277  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=277  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=277  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=277  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=277  DEBUG TIMER_SET      N1         fireAt=305 timer=election
 t=277  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2624,14 +2624,14 @@ t=277  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,lead
 t=277  DEBUG TIMER_SET      N2         fireAt=300 timer=election
 t=277  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=277  DEBUG MSG_SCHED      N2         to=N5 deliverAt=280 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=278  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=278  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=278  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=278  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=278  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=278  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=278  DEBUG TIMER_SET      N3         fireAt=297 timer=election
 t=278  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=278  DEBUG MSG_SCHED      N3         to=N5 deliverAt=282 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=279  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=279  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=279  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=279  DEBUG TIMER_SET      N0         fireAt=301 timer=election
 t=279  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2654,15 +2654,15 @@ t=279  DEBUG MSG_SCHED      N5         to=N4 deliverAt=285 payload=AppendEntries
 t=279  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=279  DEBUG MSG_SCHED      N5         to=N6 deliverAt=283 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=279  DEBUG TIMER_SET      N5         fireAt=284 timer=heartbeat
-t=280  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=280  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=280  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=280  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=280  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=280  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=280  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=281  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=281  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=282  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=282  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=282  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=282  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=282  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=282  DEBUG TIMER_SET      N1         fireAt=310 timer=election
 t=282  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2677,7 +2677,7 @@ t=283  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=283  DEBUG TIMER_SET      N6         fireAt=308 timer=election
 t=283  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=283  DEBUG MSG_SCHED      N6         to=N5 deliverAt=286 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=284  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=284  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=284  INFO  MSG_DELIVER    N5         from=N4 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=284  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=284  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2694,9 +2694,9 @@ t=284  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=284  DEBUG MSG_SCHED      N5         to=N6 deliverAt=288 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=284  DEBUG TIMER_SET      N5         fireAt=289 timer=heartbeat
 t=284  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=285  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=285  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
-t=285  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
+t=285  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=285  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
+t=285  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
 t=285  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=285  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=285  DEBUG TIMER_SET      N3         fireAt=304 timer=election
@@ -2706,7 +2706,7 @@ t=285  INFO  MSG_DELIVER    N4         from=N5 payload=AppendEntries(term=5,lead
 t=285  DEBUG TIMER_SET      N4         fireAt=303 timer=election
 t=285  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=285  DEBUG MSG_SCHED      N4         to=N5 deliverAt=292 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=286  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=286  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=286  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=286  DEBUG TIMER_SET      N0         fireAt=304 timer=election
 t=286  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2717,8 +2717,8 @@ t=286  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,o
 t=286  DEBUG MSG_SCHED      N1         to=N5 deliverAt=292 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=286  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=287  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=288  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
-t=288  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=288  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
+t=288  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=288  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=288  DEBUG TIMER_SET      N2         fireAt=313 timer=election
 t=288  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2735,7 +2735,7 @@ t=288  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=288  DEBUG TIMER_SET      N6         fireAt=311 timer=election
 t=288  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=288  DEBUG MSG_SCHED      N6         to=N5 deliverAt=289 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=289  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
+t=289  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
 t=289  INFO  MSG_DELIVER    N5         from=N0 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=289  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=289  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2758,7 +2758,7 @@ t=290  INFO  MSG_DELIVER    N2         from=N5 payload=AppendEntries(term=5,lead
 t=290  DEBUG TIMER_SET      N2         fireAt=318 timer=election
 t=290  DEBUG MSG_SEND       N2         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=290  DEBUG MSG_SCHED      N2         to=N5 deliverAt=294 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=291  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=291  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=291  INFO  MSG_DELIVER    N1         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=291  DEBUG TIMER_SET      N1         fireAt=306 timer=election
 t=291  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2772,8 +2772,8 @@ t=291  INFO  MSG_DELIVER    N6         from=N5 payload=AppendEntries(term=5,lead
 t=291  DEBUG TIMER_SET      N6         fireAt=316 timer=election
 t=291  DEBUG MSG_SEND       N6         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=291  DEBUG MSG_SCHED      N6         to=N5 deliverAt=292 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=292  DEBUG TIMER_DISCARD  N6         reason=restarted timer=election
-t=292  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=292  DEBUG TIMER_DISCARD  N6         reason=reset timer=election
+t=292  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=292  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=292  DEBUG TIMER_SET      N0         fireAt=321 timer=election
 t=292  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2786,9 +2786,9 @@ t=292  DEBUG TIMER_SET      N1         fireAt=317 timer=election
 t=292  DEBUG MSG_SEND       N1         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=292  DEBUG MSG_SCHED      N1         to=N5 deliverAt=293 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=292  INFO  MSG_DELIVER    N5         from=N6 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=293  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=293  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=293  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=294  DEBUG TIMER_DISCARD  N1         reason=restarted timer=election
+t=294  DEBUG TIMER_DISCARD  N1         reason=reset timer=election
 t=294  INFO  TIMER_FIRE     N5         timer=heartbeat
 t=294  DEBUG MSG_SEND       N5         to=N0 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=294  DEBUG MSG_SCHED      N5         to=N0 deliverAt=298 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
@@ -2805,10 +2805,10 @@ t=294  DEBUG MSG_SCHED      N5         to=N6 deliverAt=297 payload=AppendEntries
 t=294  DEBUG TIMER_SET      N5         fireAt=299 timer=heartbeat
 t=294  INFO  MSG_DELIVER    N5         from=N2 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=294  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=295  DEBUG TIMER_DISCARD  N0         reason=restarted timer=election
-t=295  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=295  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
-t=295  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
+t=295  DEBUG TIMER_DISCARD  N0         reason=reset timer=election
+t=295  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=295  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
+t=295  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
 t=295  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=295  DEBUG TIMER_SET      N0         fireAt=310 timer=election
 t=295  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2818,8 +2818,8 @@ t=296  DEBUG TIMER_SET      N4         fireAt=317 timer=election
 t=296  DEBUG MSG_SEND       N4         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=296  DEBUG MSG_SCHED      N4         to=N5 deliverAt=303 payload=AppendEntriesReply(term=5,ok=true,match=5)
 t=296  INFO  MSG_DELIVER    N5         from=N1 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=297  DEBUG TIMER_DISCARD  N4         reason=restarted timer=election
-t=297  DEBUG TIMER_DISCARD  N3         reason=restarted timer=election
+t=297  DEBUG TIMER_DISCARD  N4         reason=reset timer=election
+t=297  DEBUG TIMER_DISCARD  N3         reason=reset timer=election
 t=297  INFO  MSG_DELIVER    N3         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=297  DEBUG TIMER_SET      N3         fireAt=323 timer=election
 t=297  DEBUG MSG_SEND       N3         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)
@@ -2850,7 +2850,7 @@ t=299  DEBUG MSG_SEND       N5         to=N6 payload=AppendEntries(term=5,leader
 t=299  DEBUG MSG_SCHED      N5         to=N6 deliverAt=309 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=299  DEBUG TIMER_SET      N5         fireAt=304 timer=heartbeat
 t=299  INFO  MSG_DELIVER    N5         from=N3 payload=AppendEntriesReply(term=5,ok=true,match=5)
-t=300  DEBUG TIMER_DISCARD  N2         reason=restarted timer=election
+t=300  DEBUG TIMER_DISCARD  N2         reason=reset timer=election
 t=300  INFO  MSG_DELIVER    N0         from=N5 payload=AppendEntries(term=5,leader=N5,prev=5@5,n=0,commit=5)
 t=300  DEBUG TIMER_SET      N0         fireAt=318 timer=election
 t=300  DEBUG MSG_SEND       N0         to=N5 payload=AppendEntriesReply(term=5,ok=true,match=5)

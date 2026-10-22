@@ -109,12 +109,13 @@ func (t Timer) Pending(n *Node) bool {
 func (t Timer) Fired(n *Node) bool { return n.fired == t.decl }
 
 // timerDue decides, when the event of a declared timer comes due, whether it
-// fires. If not, reason says why: it was stopped, or started again since.
+// fires. If not, reason says why: it was stopped, or reset (started again)
+// since.
 func timerDue(n *Node, ev *event) (fire bool, reason string) {
 	st, ok := n.timers[ev.timer()]
 	if !ok || st.gen != ev.timerGen() {
 		if ok && st.pending {
-			return false, "restarted"
+			return false, "reset"
 		}
 		return false, "stopped"
 	}

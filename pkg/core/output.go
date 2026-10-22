@@ -99,7 +99,7 @@ func (o Output[T]) Emit(n *Node, v T) { o.EmitFor(n, "", v) }
 // EmitFor declares a value for one instance of the algorithm (the broadcast
 // of one sender, the consensus of one slot); Once applies per instance.
 func (o Output[T]) EmitFor(n *Node, instance string, v T) {
-	n.runtime.AddAction(Action{typ: actionOutput, payload: v, outName: o.name, outSem: o.sem, instance: instance})
+	n.runtime.AddAction(Action{typ: ActionOutput, payload: v, outName: o.name, outSem: o.sem, instance: instance})
 }
 
 // Last returns, for every node that emitted the output (single instance),
@@ -123,11 +123,14 @@ func (o Output[T]) LastFor(s *Simulator, instance string) map[NodeID]T {
 
 // Values returns the values node id emitted (single instance), in order:
 // for a Sequence, the sequence.
-func (o Output[T]) Values(s *Simulator, id NodeID) []T {
+func (o Output[T]) Values(s *Simulator, id NodeID) []T { return o.ValuesFor(s, id, "") }
+
+// ValuesFor returns the values node id emitted for an instance, in order.
+func (o Output[T]) ValuesFor(s *Simulator, id NodeID, instance string) []T {
 	var out []T
 	if n := s.node(id); n != nil {
 		for _, e := range n.emissions {
-			if e.Name == o.name && e.Instance == "" {
+			if e.Name == o.name && e.Instance == instance {
 				if v, ok := e.Value.(T); ok {
 					out = append(out, v)
 				}
@@ -154,14 +157,14 @@ type Emission struct {
 // carries the time and the node, and keeps its place among the node's
 // actions.
 func (n *Node) Note(format string, args ...any) {
-	n.runtime.AddAction(Action{typ: actionNote, payload: fmt.Sprintf(format, args...)})
+	n.runtime.AddAction(Action{typ: ActionNote, payload: fmt.Sprintf(format, args...)})
 }
 
 // RequestStop declares that, as far as this node is concerned, the run can
 // end. With SimConfig.StopOnRequest the run ends after the instant in which
 // every node that is not crashed has requested it. A restart clears the
 // request.
-func (n *Node) RequestStop() { n.runtime.AddAction(Action{typ: actionStop}) }
+func (n *Node) RequestStop() { n.runtime.AddAction(Action{typ: ActionStop}) }
 
 // commitOutput records an emission and checks the semantics of its output.
 func (c *committer) commitOutput(cs cause, t int64, n *Node, a Action) {

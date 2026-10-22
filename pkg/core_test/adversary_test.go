@@ -9,6 +9,7 @@ import (
 	"github.com/lillo/diasim/pkg/adversary"
 	"github.com/lillo/diasim/pkg/core"
 	"github.com/lillo/diasim/pkg/network"
+	"github.com/lillo/diasim/pkg/outputs"
 	"github.com/lillo/diasim/pkg/topology"
 )
 
@@ -407,4 +408,38 @@ func TestThreatModelRefusals(t *testing.T) {
 		expect(t, fmt.Sprintf("%+v: D hears", fate), j.get("D"), []string{"2:A:hi from A", "2:B:hi from B", "2:C:hi from C"})
 		expect(t, fmt.Sprintf("%+v: refusals", fate), len(recordsOf(sim, core.KindAdvRefused)), 1)
 	}
+}
+
+// TestPuppetActions: a puppet acts as a node does — Send, Broadcast,
+// Multicast, SetTimer — and Honest shows every kind of action the
+// algorithm records, outputs included.
+func TestPuppetActions(t *testing.T) {
+	var kinds []core.ActionType
+	ticked := false
+	adv := &scriptAdv{event: func(p *core.Puppet, ev core.Event) {
+		switch ev.Kind {
+		case core.EventStart:
+			for _, a := range p.Honest() {
+				kinds = append(kinds, a.Type())
+			}
+			p.Multicast("m from "+p.Name(), idB, idC)
+			p.SetTimer(3)
+		case core.EventTick:
+			ticked = true
+		}
+	}}
+	j := &journal{}
+	algo := &scripted{
+		start: func(n *core.Node) {
+			outputs.Deliver.Emit(n, "x")
+			n.Note("hello")
+			n.Send(idB, "honest")
+		},
+		msg: func(n *core.Node, m core.Message) { j.add(n, "%s:%v", n.NameOf(m.From), m.Payload) },
+	}
+	advRun(t, adv, []core.NodeID{idA}, core.ThreatModel{}, core.Budget{}, algo, nil)
+	expect(t, "honest actions", kinds, []core.ActionType{core.ActionOutput, core.ActionNote, core.ActionSend})
+	expect(t, "B hears", j.get("B"), []string{"2:A:m from A", "2:C:honest", "2:D:honest"}) // the puppet A sends no honest message
+	expect(t, "C hears", j.get("C"), []string{"2:A:m from A"})
+	expect(t, "puppet's timer fired", ticked, true)
 }

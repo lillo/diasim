@@ -78,7 +78,8 @@ func FirstBroadcastViolation(broadcaster string, v any) experiment.Measure {
 }
 
 // BroadcastSafe measures whether broadcast safety held for the whole run (a
-// proportion, "safe"). The broadcaster is given by name.
+// proportion, "safe"). The broadcaster is given by name, since a measure is
+// declared before the nodes of a run exist.
 func BroadcastSafe(broadcaster string, v any) experiment.Measure {
 	return experiment.ProportionOf("safe", func(r experiment.Run) bool {
 		_, violated := BroadcastViolation(r.Sim, r.Nodes, r.Sim.Nodes().ID(broadcaster), v)

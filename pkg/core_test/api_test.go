@@ -297,7 +297,7 @@ func TestTimers(t *testing.T) {
 				}
 			},
 			want:    []string{"4:b pendingA=true", "14:a pendingA=false"},
-			wantLog: []string{"10 TIMER_DISCARD reason=restarted timer=a"},
+			wantLog: []string{"10 TIMER_DISCARD reason=reset timer=a"},
 		},
 		{
 			name: "stop",
@@ -774,4 +774,22 @@ func TestSendToNoNode(t *testing.T) {
 		}
 	}
 	expect(t, "drops", reasons, []string{"no such node", "no such node"})
+}
+
+// TestOutputInstances: the values of each instance of an output are kept
+// apart (EmitFor, LastFor, ValuesFor), and Values reads the single
+// instance.
+func TestOutputInstances(t *testing.T) {
+	out := core.NewOutput[int]("api_test_instances", core.Sequence)
+	algo := &scripted{start: func(n *core.Node) {
+		out.Emit(n, 1)
+		out.EmitFor(n, "x", 10)
+		out.EmitFor(n, "x", 11)
+	}}
+	nodes := core.NewNodes("A")
+	sim := runScripted(nodes, algo, nil)
+	a := nodes.ID("A")
+	expect(t, "Values", out.Values(sim, a), []int{1})
+	expect(t, "ValuesFor x", out.ValuesFor(sim, a, "x"), []int{10, 11})
+	expect(t, "LastFor x", out.LastFor(sim, "x")[a], 11)
 }

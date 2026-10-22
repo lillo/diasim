@@ -75,7 +75,7 @@ func (rt *advRuntime) msg(id MsgID) string   { return rt.s.cfg.Nodes.Msg(id) }
 
 func (rt *advRuntime) Neighbors(id NodeID) iter.Seq[NodeID] { return neighbors(rt.s.cfg.Topology, id) }
 
-func (rt *advRuntime) IsCorrupted(id NodeID) bool { return rt.s.IsByzantine(id) }
+func (rt *advRuntime) IsByzantine(id NodeID) bool { return rt.s.IsByzantine(id) }
 
 func (rt *advRuntime) IsCrashed(id NodeID) bool { return rt.s.IsCrashed(id) }
 

@@ -70,7 +70,7 @@ A declared `Timer` (`timer.go`) has, on each node that uses it, a
 with. When the event comes due, `timerDue` fires it only if the generation
 still matches. So resetting or stopping a timer never has to find and remove
 an event from the queue: the stale event is discarded when it surfaces,
-with a `TIMER_DISCARD` record saying why ("stopped", "restarted").
+with a `TIMER_DISCARD` record saying why ("stopped", "reset").
 
 Two more checks, made in `handlers.run`:
 

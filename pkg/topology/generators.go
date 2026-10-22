@@ -118,6 +118,11 @@ func Connected(on bool) RandomOption { return func(c *randomConfig) { c.connecte
 //
 // With Connected (the default) it is a ring plus (degree-2)/2 random links
 // per node; without, degree/2 random links per node.
+//
+// The graph depends on its own seed (default 1), not on the seed of the
+// runs: the replications of a campaign run on the same graph unless Build
+// passes a seed that varies, e.g. topology.Seed(int64(s.Int("graph"))) with
+// a parameter "graph".
 func Random(nodes core.Nodes, opts ...RandomOption) *Graph {
 	c := randomConfig{degree: 8, seed: 1, connected: true}
 	for _, o := range opts {

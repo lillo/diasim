@@ -122,6 +122,26 @@ func (p *Puppet) Send(to NodeID, payload any) {
 	p.Perform(Action{typ: ActionSend, to: to, payload: payload})
 }
 
+// Name returns the name of the corrupted node.
+func (p *Puppet) Name() string { return p.n.Name() }
+
+// NameOf returns the name of node id.
+func (p *Puppet) NameOf(id NodeID) string { return p.n.NameOf(id) }
+
+// Multicast sends payload to each of the listed nodes, as the corrupted
+// node.
+func (p *Puppet) Multicast(payload any, to ...NodeID) {
+	for _, id := range to {
+		p.Send(id, payload)
+	}
+}
+
+// SetTimer sets an anonymous timer of the corrupted node: the adversary's
+// OnEvent receives its tick after delay (at least 1).
+func (p *Puppet) SetTimer(delay int64) {
+	p.Perform(Action{typ: ActionSetTimer, delay: max(delay, 1)})
+}
+
 // Broadcast sends payload to every neighbour except the ones listed.
 func (p *Puppet) Broadcast(payload any, except ...NodeID) {
 	for nb := range p.Neighbors() {

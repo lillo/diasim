@@ -288,13 +288,13 @@ func (c *committer) applyActions(cs cause, t int64, n *Node, actions []Action) {
 			c.schedule(created(newMessageEvent(deliverAt, msg)))
 			c.log.msgScheduled(cs, t, id, to, link, deliverAt, a.payload)
 
-		case actionOutput:
+		case ActionOutput:
 			c.commitOutput(cs, t, n, a)
 
-		case actionNote:
+		case ActionNote:
 			c.log.note(cs, t, a.payload.(string))
 
-		case actionStop:
+		case ActionStop:
 			if !n.stopRequested {
 				n.stopRequested = true
 				c.log.stopRequest(cs, t)

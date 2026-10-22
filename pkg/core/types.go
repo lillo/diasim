@@ -70,17 +70,19 @@ func (m Message) String() string {
 // ActionType is the kind of an Action.
 type ActionType string
 
-// The kinds of actions an adversary sees and performs (Puppet.Honest,
-// Puppet.Perform). The others (outputs, notes, stop requests) are internal.
+// The kinds of actions a handler records, which an adversary sees and
+// performs (Puppet.Honest, Puppet.Perform).
 const (
 	// ActionSend sends a message: Payload to To.
 	ActionSend ActionType = "SEND"
 	// ActionSetTimer arms a timer that fires after Delay.
 	ActionSetTimer ActionType = "SET_TIMER"
-
-	actionOutput ActionType = "OUTPUT"
-	actionNote   ActionType = "NOTE"
-	actionStop   ActionType = "STOP"
+	// ActionOutput emits the value of an output (Payload).
+	ActionOutput ActionType = "OUTPUT"
+	// ActionNote writes a note in the trace (Payload, its text).
+	ActionNote ActionType = "NOTE"
+	// ActionStop requests the end of the run (Node.RequestStop).
+	ActionStop ActionType = "STOP"
 )
 
 // Action is one effect of a handler: a send, a timer, an output. Handlers
@@ -101,7 +103,7 @@ type Action struct {
 	timer    *timerDecl
 	timerGen uint64
 
-	// outName, outSem and instance describe an output value (actionOutput;
+	// outName, outSem and instance describe an output value (ActionOutput;
 	// the value is in payload). The text of a note is in payload.
 	outName  string
 	outSem   Semantics

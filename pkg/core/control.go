@@ -59,8 +59,8 @@ type View interface {
 	// Emissions returns the outputs a node emitted (nil for a node the
 	// adversary cannot see).
 	Emissions(id NodeID) []Emission
-	// IsCorrupted reports whether a node is a puppet.
-	IsCorrupted(id NodeID) bool
+	// IsByzantine reports whether a node is a puppet (Byzantine).
+	IsByzantine(id NodeID) bool
 	// IsCrashed reports whether a node is crashed.
 	IsCrashed(id NodeID) bool
 	// Correct returns the nodes neither corrupted nor crashed.

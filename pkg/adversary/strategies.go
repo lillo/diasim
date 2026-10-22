@@ -83,7 +83,7 @@ func (c *ChaseLeader) OnEvent(p *core.Puppet, ev core.Event) {
 // OnInstant corrupts the current leader.
 func (c *ChaseLeader) OnInstant(ctl core.Control) {
 	l := CurrentLeader(ctl)
-	if l == core.NoNode || ctl.IsCorrupted(l) || ctl.IsCrashed(l) {
+	if l == core.NoNode || ctl.IsByzantine(l) || ctl.IsCrashed(l) {
 		return
 	}
 	if ctl.Corrupt(l) == nil {
@@ -136,7 +136,7 @@ func (e *NetEclipse) OnSend(ctl core.Control, m core.InFlight) core.Fate {
 	if other == e.Victim {
 		other = m.To
 	}
-	if ctl.IsCorrupted(other) || (e.Let != nil && e.Let(m)) {
+	if ctl.IsByzantine(other) || (e.Let != nil && e.Let(m)) {
 		return core.Fate{}
 	}
 	return core.Fate{Drop: true}
