@@ -180,7 +180,9 @@ var (
 // replaced by their names: a NodeID, or a slice, map or struct whose type
 // holds NodeIDs (a NodeID inside a field of type any is printed as a
 // number). A Describer prints itself with Describe, a fmt.Stringer with
-// String. The trace prints payloads and output values with it.
+// String. Pointers are followed, not printed as addresses, so the output is
+// the same in every run; a pointer back to a value being printed prints as
+// <cycle>. The trace prints payloads and output values with it.
 func (ns Nodes) Sprint(v any) string {
 	switch v := v.(type) {
 	case nil:
@@ -198,19 +200,27 @@ func (ns Nodes) Sprint(v any) string {
 			return v.String()
 		}
 	}
-	var b strings.Builder
-	ns.sprint(&b, reflect.ValueOf(v), true)
-	return b.String()
+	p := printer{ns: ns}
+	p.print(reflect.ValueOf(v), true)
+	return p.b.String()
 }
 
-func (ns Nodes) sprint(b *strings.Builder, r reflect.Value, top bool) {
-	t := r.Type()
+// printer prints one value for Sprint. It remembers the pointers it is
+// following, so that a value that refers to itself is printed once.
+type printer struct {
+	ns        Nodes
+	b         strings.Builder
+	following map[uintptr]bool
+}
+
+func (p *printer) print(r reflect.Value, top bool) {
+	t, b := r.Type(), &p.b
 	switch {
 	case t == nodeIDType:
-		b.WriteString(ns.Name(NodeID(r.Int())))
+		b.WriteString(p.ns.Name(NodeID(r.Int())))
 		return
 	case t.Implements(describerType) && r.CanInterface():
-		b.WriteString(r.Interface().(Describer).Describe(ns))
+		b.WriteString(r.Interface().(Describer).Describe(p.ns))
 		return
 	case t.Implements(stringerType) || !containsNodeIDs(t) || !r.CanInterface():
 		if r.CanInterface() {
@@ -226,30 +236,40 @@ func (ns Nodes) sprint(b *strings.Builder, r reflect.Value, top bool) {
 			b.WriteString("<nil>")
 			return
 		}
+		if p.following[r.Pointer()] {
+			b.WriteString("<cycle>")
+			return
+		}
+		if p.following == nil {
+			p.following = map[uintptr]bool{}
+		}
+		p.following[r.Pointer()] = true
 		if top {
 			b.WriteByte('&')
 		}
-		ns.sprint(b, r.Elem(), false)
+		p.print(r.Elem(), false)
+		delete(p.following, r.Pointer())
 	case reflect.Interface:
 		if r.IsNil() {
 			b.WriteString("<nil>")
 			return
 		}
-		ns.sprint(b, r.Elem(), false)
+		p.print(r.Elem(), false)
 	case reflect.Slice, reflect.Array:
 		b.WriteByte('[')
 		for i := range r.Len() {
 			if i > 0 {
 				b.WriteByte(' ')
 			}
-			ns.sprint(b, r.Index(i), false)
+			p.print(r.Index(i), false)
 		}
 		b.WriteByte(']')
 	case reflect.Map:
+		// The entries in the order of their printed keys: map order is random.
 		keys := r.MapKeys()
 		entries := make([][2]string, len(keys))
 		for i, k := range keys {
-			entries[i] = [2]string{ns.Sprint(k.Interface()), ns.Sprint(r.MapIndex(k).Interface())}
+			entries[i] = [2]string{p.sub(k), p.sub(r.MapIndex(k))}
 		}
 		slices.SortFunc(entries, func(a, b [2]string) int { return strings.Compare(a[0], b[0]) })
 		b.WriteString("map[")
@@ -266,7 +286,7 @@ func (ns Nodes) sprint(b *strings.Builder, r reflect.Value, top bool) {
 			if i > 0 {
 				b.WriteByte(' ')
 			}
-			ns.sprint(b, r.Field(i), false)
+			p.print(r.Field(i), false)
 		}
 		b.WriteByte('}')
 	default:
@@ -274,28 +294,49 @@ func (ns Nodes) sprint(b *strings.Builder, r reflect.Value, top bool) {
 	}
 }
 
-// containsNodeIDs reports whether values of type t can hold a NodeID.
+// sub prints a value nested in another (a map key or value) on its own.
+func (p *printer) sub(r reflect.Value) string {
+	q := printer{ns: p.ns, following: p.following}
+	q.print(r, false)
+	return q.b.String()
+}
+
+// containsNodeIDs reports whether values of type t can hold a NodeID: if
+// NodeID is among the types reachable from t through pointers, slices,
+// arrays, maps and struct fields. The answer is kept for t only, once
+// complete, so that recursive types and concurrent callers get it right.
 func containsNodeIDs(t reflect.Type) bool {
 	if v, ok := hasNodeIDs.Load(t); ok {
 		return v.(bool)
 	}
-	hasNodeIDs.Store(t, false) // recursive types: assume not, while visiting
+	seen := map[reflect.Type]bool{t: true}
+	todo := []reflect.Type{t}
 	has := false
-	switch {
-	case t == nodeIDType:
-		has = true
-	case t.Kind() == reflect.Pointer || t.Kind() == reflect.Slice || t.Kind() == reflect.Array:
-		has = containsNodeIDs(t.Elem())
-	case t.Kind() == reflect.Map:
-		has = containsNodeIDs(t.Key()) || containsNodeIDs(t.Elem())
-	case t.Kind() == reflect.Struct:
-		for i := range t.NumField() {
-			if containsNodeIDs(t.Field(i).Type) {
+	for len(todo) > 0 && !has {
+		u := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		var next []reflect.Type
+		switch u.Kind() {
+		case reflect.Pointer, reflect.Slice, reflect.Array:
+			next = []reflect.Type{u.Elem()}
+		case reflect.Map:
+			next = []reflect.Type{u.Key(), u.Elem()}
+		case reflect.Struct:
+			for i := range u.NumField() {
+				next = append(next, u.Field(i).Type)
+			}
+		}
+		for _, v := range next {
+			if v == nodeIDType {
 				has = true
-				break
+			}
+			if !seen[v] {
+				seen[v] = true
+				todo = append(todo, v)
 			}
 		}
 	}
+	has = has || t == nodeIDType
 	hasNodeIDs.Store(t, has)
 	return has
 }
