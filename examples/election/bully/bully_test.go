@@ -30,7 +30,7 @@ func run(cfg core.SimConfig) *core.Simulator {
 // correct process, which is the only one believing to lead.
 func checkElected(t *testing.T, sim *core.Simulator, ids []core.NodeID, what string) {
 	t.Helper()
-	h := bully.HighestCorrect(sim, ids)
+	h := bully.HighestUp(sim, ids)
 	if !bully.Elected(sim, ids) {
 		var got []string
 		for _, id := range ids {

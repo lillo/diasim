@@ -31,7 +31,7 @@ H = MaxDelay, L = H + MaxDelay + 1.
 ## Outputs and oracles
 
 - `outputs.Leader` — the leader a process recognises (`core.NoNode` when none).
-- `Leader`, `Leaders`, `HighestCorrect`, `Elected`; `Done` for
+- `Leader`, `Leaders`, `HighestUp`, `Elected`; `Done` for
   `SimConfig.StopWhen` (the leader never stops its heartbeats).
 
 ## Limits

@@ -37,7 +37,7 @@ func simulation(n, f int) core.SimConfig {
 func everyone() experiment.Measure {
 	return experiment.ProportionOf("everyone", func(r experiment.Run) bool {
 		got := outputs.Deliver.Last(r.Sim)
-		for _, id := range r.Correct() {
+		for _, id := range r.Up() {
 			if got[id] != "v" {
 				return false
 			}
@@ -49,7 +49,7 @@ func everyone() experiment.Measure {
 func latency() experiment.Measure {
 	return experiment.TimeOf("last_delivery", func(r experiment.Run) (float64, bool) {
 		last := -1.0
-		for _, id := range r.Correct() {
+		for _, id := range r.Up() {
 			for _, e := range r.Sim.Emissions(id) {
 				if e.Name == "deliver" && float64(e.Time) > last {
 					last = float64(e.Time)

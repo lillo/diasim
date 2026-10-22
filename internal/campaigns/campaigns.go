@@ -51,7 +51,7 @@ const MaxByzantineN = 31
 // elected: at the end every correct node recognises the same leader, and
 // that leader is correct.
 func elected(r experiment.Run) bool {
-	correct := metrics.Correct(r.Sim, r.Nodes)
+	correct := metrics.Up(r.Sim, r.Nodes)
 	leaders := metrics.Leaders(r.Sim, r.Nodes)
 	if len(correct) == 0 || len(leaders) != len(correct) {
 		return false
@@ -63,7 +63,7 @@ func elected(r experiment.Run) bool {
 		}
 		l = x
 	}
-	return r.Sim.IsCorrect(l)
+	return r.Sim.IsUp(l)
 }
 
 // terminated: the run was not cut by its horizon (MaxTime).
@@ -90,7 +90,7 @@ func BroadcastCampaign(m Mode) experiment.Campaign {
 	c.Measures = []experiment.Measure{
 		// validity is required only when the broadcaster is correct
 		experiment.ProportionWhere("validity", func(r experiment.Run) (bool, bool) {
-			return metrics.ValidityRate(r.Sim, r.Nodes, CorrectValue) == 1, r.Sim.IsCorrect(r.Sim.Nodes().ID(broadcaster))
+			return metrics.ValidityRate(r.Sim, r.Nodes, CorrectValue) == 1, r.Sim.IsUp(r.Sim.Nodes().ID(broadcaster))
 		}),
 		metrics.AgreementOf(),
 		metrics.TotalityOf(),

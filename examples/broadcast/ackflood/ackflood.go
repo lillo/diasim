@@ -221,11 +221,12 @@ func ReceivedValue(sim *core.Simulator, id core.NodeID) (any, bool) {
 	return stateValue.Get(view), stateReceived.Get(view)
 }
 
-// CountCorrectDeliveries returns how many correct nodes delivered the
-// expected value (equal in type and content), out of the correct nodes.
+// CountCorrectDeliveries returns how many of the nodes up at the end
+// (Simulator.IsUp: the specification is a crash-recovery one) delivered the
+// expected value (equal in type and content), out of those nodes.
 func CountCorrectDeliveries(sim *core.Simulator, ids []core.NodeID, expected any) (delivered, total int) {
 	for _, id := range ids {
-		if !sim.IsCorrect(id) {
+		if !sim.IsUp(id) {
 			continue
 		}
 		total++

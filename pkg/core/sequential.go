@@ -182,7 +182,7 @@ func (s *Simulator) commitResult(result computeResult) {
 		switch se.kind {
 		case sideEffectNodeCrash:
 			if n := s.node(se.nodeID); n != nil {
-				n.crashed = true
+				n.crash()
 				s.log.nodeCrash(t, se.nodeID)
 			}
 		case sideEffectNodeRecover:

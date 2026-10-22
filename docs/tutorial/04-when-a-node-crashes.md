@@ -153,8 +153,13 @@ is up at the end, and a line of six nodes all up is connected. Yet
 `missing: [N2 N3 N4 N5]` says that four of them have no value. The run is a
 counterexample: naive flooding does not satisfy validity under crashes.
 
-In tests, we use `sim.IsCorrect(id)` to select the nodes that are up and are
-not Byzantine (lesson 8).
+In tests, `sim.IsUp(id)` selects the nodes that are up (and not Byzantine,
+lesson 8). It is not the same as `sim.IsCorrect(id)`: a *correct* node, in
+the literature, is one that never fails during the run. Which of the two a
+specification talks about depends on its failure model: when nodes crash
+for good (crash-stop), the guarantees are for the correct nodes; when they
+crash and recover (crash-recovery, as here), for the nodes that are up in
+the end.
 
 Note *when* N2 crashed. The same crash at t=3, after N2 has received and
 forwarded the value, harms nobody: N2 restarts without the value in
@@ -275,7 +280,7 @@ func TestCrashAtTheWrongTime(t *testing.T) {
 		t.Errorf("missing %v, want %v", got, want)
 	}
 	for _, id := range sim.Nodes().All() {
-		if !sim.IsCorrect(id) {
+		if !sim.IsUp(id) {
 			t.Errorf("%s is not up at the end", sim.Name(id))
 		}
 	}
@@ -306,7 +311,7 @@ flooding reliable, and fix this counterexample.
    t=30. Does the second crash change anything? Why?
 5. Replace the schedule with a `core.FailureConfig`, and run 100 seeds on a
    ring of 12 nodes. In how many runs does some node that is up at the end
-   miss the value? Use `sim.IsCorrect` to skip the nodes that are down.
+   miss the value? Use `sim.IsUp` to skip the nodes that are down.
 
 Next: [5. Acknowledgements and timers](05-acknowledgements-and-timers.md) —
 making flooding survive crashes and losses.

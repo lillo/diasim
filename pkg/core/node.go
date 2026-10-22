@@ -15,6 +15,7 @@ type Node struct {
 	nodes     *Nodes // the run's nodes, shared: for Name and NameOf
 	crashed   bool
 	byzantine bool // persists through crashes and recoveries
+	faulty    bool // has crashed or been Byzantine at some point of the run
 	// restartCount counts the recoveries of this node. A timer remembers the
 	// restart count of the node when it was set, and is discarded if the
 	// node has restarted since (in the crash-recovery literature this counter
@@ -104,6 +105,11 @@ func (n *Node) Now() int64 { return n.now }
 // restart is a clean restart after a crash: the node is alive again, its
 // state and timers are cleared (stable storage is kept), and the timers it
 // set before the crash become stale.
+// crash and corrupt make the node crashed or Byzantine, which makes it
+// faulty for the rest of the run.
+func (n *Node) crash()   { n.crashed, n.faulty = true, true }
+func (n *Node) corrupt() { n.byzantine, n.faulty = true, true }
+
 func (n *Node) restart() {
 	n.crashed = false
 	n.restartCount++

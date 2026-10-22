@@ -731,10 +731,10 @@ func Term(sim *core.Simulator, id core.NodeID) int64 { return currentTerm.Get(si
 // Log returns node id's log.
 func Log(sim *core.Simulator, id core.NodeID) []Entry { return log.Get(sim.Inspect(id)) }
 
-// AllCommitted reports whether every correct node applied every value.
+// AllCommitted reports whether every node up at the end applied every value.
 func AllCommitted(sim *core.Simulator, ids []core.NodeID, values []any) bool {
 	for _, id := range ids {
-		if !sim.IsCorrect(id) {
+		if !sim.IsUp(id) {
 			continue
 		}
 		have := map[string]bool{}
@@ -750,7 +750,7 @@ func AllCommitted(sim *core.Simulator, ids []core.NodeID, values []any) bool {
 	return true
 }
 
-// Done is a stop condition for SimConfig.StopWhen: every correct node of ids
+// Done is a stop condition for SimConfig.StopWhen: every node of ids that is up
 // applied every value. (Raft servers never stop by themselves: the leader
 // keeps sending heartbeats.)
 func Done(ids []core.NodeID, values []any) func(*core.Simulator) bool {

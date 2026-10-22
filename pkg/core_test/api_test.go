@@ -403,8 +403,8 @@ func TestSimulatorView(t *testing.T) {
 			Adversary: adversary.Intercept(adversary.Silent{})}
 	})
 	type row struct {
-		crashed, byz, correct bool
-		restarts              uint64
+		crashed, byz, up, correct bool
+		restarts                  uint64
 	}
 	got := map[string]row{}
 	// Z: a node of another, larger run, unknown to this one; and NoNode.
@@ -414,15 +414,16 @@ func TestSimulatorView(t *testing.T) {
 		if id == z {
 			name = "Z"
 		}
-		got[name] = row{sim.IsCrashed(id), sim.IsByzantine(id), sim.IsCorrect(id), sim.RestartCount(id)}
+		got[name] = row{sim.IsCrashed(id), sim.IsByzantine(id), sim.IsUp(id), sim.IsCorrect(id), sim.RestartCount(id)}
 	}
+	// B crashed and recovered: up at the end, but not correct.
 	expect(t, "view", got, map[string]row{
-		"A": {true, false, false, 0},
-		"B": {false, false, true, 1},
-		"C": {false, true, false, 0},
-		"D": {false, false, true, 0},
-		"Z": {false, false, false, 0},
-		"-": {false, false, false, 0},
+		"A": {true, false, false, false, 0},
+		"B": {false, false, true, false, 1},
+		"C": {false, true, false, false, 0},
+		"D": {false, false, true, true, 0},
+		"Z": {false, false, false, false, 0},
+		"-": {false, false, false, false, 0},
 	})
 }
 

@@ -21,11 +21,12 @@ type Run struct {
 
 }
 
-// Correct returns the nodes neither crashed nor Byzantine at the end.
-func (r Run) Correct() []core.NodeID {
+// Up returns the nodes up at the end of the run: neither crashed nor
+// Byzantine (core.Simulator.IsUp).
+func (r Run) Up() []core.NodeID {
 	var out []core.NodeID
 	for _, id := range r.Nodes {
-		if r.Sim.IsCorrect(id) {
+		if r.Sim.IsUp(id) {
 			out = append(out, id)
 		}
 	}

@@ -212,7 +212,7 @@ func (s *Simulator) scheduleFailure(ev *event) {
 func (s *Simulator) replaySchedule(d *Decisions) {
 	for _, id := range d.Byzantine {
 		if n := s.node(id); n != nil {
-			n.byzantine = true
+			n.corrupt()
 			s.log.nodeByzantine(0, id)
 		}
 	}
@@ -300,7 +300,7 @@ func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 	if len(bc.FixedByzantineNodes) > 0 {
 		for _, id := range bc.FixedByzantineNodes {
 			if n := s.node(id); n != nil {
-				n.byzantine = true
+				n.corrupt()
 				s.log.nodeByzantine(0, id)
 			}
 		}
@@ -317,7 +317,7 @@ func (s *Simulator) markByzantineNodes(bc *ByzantineConfig) {
 	count := int(float64(len(ids)) * bc.ByzantineNodeRate)
 	for i := 0; i < count; i++ {
 		if n := s.node(ids[i]); n != nil {
-			n.byzantine = true
+			n.corrupt()
 			s.log.nodeByzantine(0, ids[i])
 		}
 	}

@@ -32,7 +32,7 @@ func TestCrashAtTheWrongTime(t *testing.T) {
 		t.Errorf("missing %v, want %v", got, want)
 	}
 	for _, id := range sim.Nodes().All() {
-		if !sim.IsCorrect(id) {
+		if !sim.IsUp(id) {
 			t.Errorf("%s is not up at the end", sim.Name(id))
 		}
 	}

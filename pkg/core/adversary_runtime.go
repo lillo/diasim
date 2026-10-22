@@ -82,7 +82,7 @@ func (rt *advRuntime) IsCrashed(id NodeID) bool { return rt.s.IsCrashed(id) }
 func (rt *advRuntime) Correct() []NodeID {
 	var out []NodeID
 	for _, id := range rt.s.cfg.Nodes.All() {
-		if rt.s.IsCorrect(id) {
+		if rt.s.IsUp(id) {
 			out = append(out, id)
 		}
 	}
@@ -181,7 +181,7 @@ func (rt *advRuntime) corruptNow(id NodeID) {
 	if n == nil || n.crashed {
 		return
 	}
-	n.byzantine = true
+	n.corrupt()
 	rt.s.log.nodeByzantine(rt.s.time, id)
 }
 
@@ -223,7 +223,7 @@ func (rt *advRuntime) Crash(id NodeID) error {
 	rt.crashing[id] = true
 	rt.whenSafe(func() {
 		delete(rt.crashing, id)
-		n.crashed = true
+		n.crash()
 		rt.s.log.nodeCrash(rt.s.time, id)
 	})
 	return nil

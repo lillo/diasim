@@ -113,6 +113,12 @@
 // ([Simulator.RestartCount] counts the restarts). Links can fail and
 // recover too, and a [LossModel] can lose messages.
 //
+// The simulator supports both failure models of the literature, and says
+// which nodes a specification constrains in each: when crashes are for good
+// (crash-stop), the correct nodes ([Simulator.IsCorrect]: never crashed nor
+// Byzantine during the run); when nodes crash and recover (crash-recovery),
+// the nodes that stay up in the end ([Simulator.IsUp], read after the run).
+//
 // A run ends when no event is left, at the horizon (SimConfig.MaxTime: the
 // one way to bound a run), or by a stop condition (SimConfig.StopWhen,
 // StopOnRequest); [Simulator.EndReason] says which. Algorithms that never

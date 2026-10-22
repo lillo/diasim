@@ -50,9 +50,19 @@ func (s *Simulator) IsByzantine(id NodeID) bool {
 	return n != nil && n.byzantine
 }
 
-// IsCorrect reports whether node id exists, is not crashed now and is not
-// Byzantine: the nodes whose outputs the specifications constrain.
+// IsCorrect reports whether node id is correct: it never crashed and was
+// never Byzantine during the run. It is the "correct process" of the
+// literature, as the specifications of crash-stop algorithms use it.
 func (s *Simulator) IsCorrect(id NodeID) bool {
+	n := s.node(id)
+	return n != nil && !n.faulty
+}
+
+// IsUp reports whether node id is up now: not crashed, and not Byzantine.
+// Read after the run, it is a node that stays up in the end, which is what
+// the specifications of crash-recovery algorithms constrain ("every node
+// that eventually stays up delivers").
+func (s *Simulator) IsUp(id NodeID) bool {
 	n := s.node(id)
 	return n != nil && !n.crashed && !n.byzantine
 }

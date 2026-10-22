@@ -224,41 +224,41 @@ func (a *Algorithm) follow(n *core.Node, l core.NodeID) {
 // other oracles read the outputs.
 func Leader(sim *core.Simulator, id core.NodeID) core.NodeID { return leader.Get(sim.Inspect(id)) }
 
-// Leaders returns the correct processes that recognise themselves as
+// Leaders returns the processes up at the end that recognise themselves as
 // leader in their output (outputs.Leader).
 func Leaders(sim *core.Simulator, ids []core.NodeID) []core.NodeID {
 	last := outputs.Leader.Last(sim)
 	var out []core.NodeID
 	for _, id := range ids {
-		if sim.IsCorrect(id) && last[id] == id {
+		if sim.IsUp(id) && last[id] == id {
 			out = append(out, id)
 		}
 	}
 	return out
 }
 
-// HighestCorrect returns the highest-priority correct process of the
+// HighestUp returns the highest-priority process up at the end of the
 // cluster: the one Bully must elect.
-func HighestCorrect(sim *core.Simulator, cluster []core.NodeID) core.NodeID {
+func HighestUp(sim *core.Simulator, cluster []core.NodeID) core.NodeID {
 	for i := len(cluster) - 1; i >= 0; i-- {
-		if sim.IsCorrect(cluster[i]) {
+		if sim.IsUp(cluster[i]) {
 			return cluster[i]
 		}
 	}
 	return core.NoNode
 }
 
-// Elected reports whether every correct process recognises the
-// highest-priority correct process as leader, in its output
+// Elected reports whether every process up at the end recognises the
+// highest-priority one as leader, in its output
 // (outputs.Leader).
 func Elected(sim *core.Simulator, cluster []core.NodeID) bool {
-	h := HighestCorrect(sim, cluster)
+	h := HighestUp(sim, cluster)
 	if h == core.NoNode {
 		return false
 	}
 	last := outputs.Leader.Last(sim)
 	for _, id := range cluster {
-		if l, ok := last[id]; sim.IsCorrect(id) && (!ok || l != h) {
+		if l, ok := last[id]; sim.IsUp(id) && (!ok || l != h) {
 			return false
 		}
 	}

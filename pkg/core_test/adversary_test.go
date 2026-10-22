@@ -312,7 +312,8 @@ func TestBudgetAndCorruption(t *testing.T) {
 	})
 	expect(t, "corruptions", recordsOf(sim, core.KindNodeByzantine), []string{"7 node marked as Byzantine"})
 	expect(t, "releases", len(recordsOf(sim, core.KindNodeRelease)), 1)
-	expect(t, "B correct at the end", sim.IsCorrect(idB), true)
+	expect(t, "B up at the end", sim.IsUp(idB), true)
+	expect(t, "B correct (it was Byzantine for a while)", sim.IsCorrect(idB), false)
 }
 
 func TestSimultaneousAndLinks(t *testing.T) {

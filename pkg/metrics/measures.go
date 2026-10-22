@@ -9,39 +9,39 @@ import (
 // the replication measures of safety share their names ("first_violation",
 // "safe"): to use both in one campaign, rename one by setting its Name.
 
-// Validity measures whether every correct node delivered v (a proportion,
+// Validity measures whether every node up at the end delivered v (a proportion,
 // "validity").
 func Validity(v any) experiment.Measure {
 	return experiment.ProportionOf("validity", func(r experiment.Run) bool { return ValidityRate(r.Sim, r.Nodes, v) == 1 })
 }
 
-// ValidityRateOf measures the fraction of correct nodes that delivered v (a
+// ValidityRateOf measures the fraction of nodes up at the end that delivered v (a
 // value, "validity_rate").
 func ValidityRateOf(v any) experiment.Measure {
 	return experiment.ValueOf("validity_rate", func(r experiment.Run) float64 { return ValidityRate(r.Sim, r.Nodes, v) })
 }
 
-// AgreementOf measures whether no two correct nodes delivered different
+// AgreementOf measures whether no two nodes up at the end delivered different
 // values (a proportion, "agreement"). It holds vacuously when nobody
 // delivers.
 func AgreementOf() experiment.Measure {
 	return experiment.ProportionOf("agreement", func(r experiment.Run) bool { return Agreement(r.Sim, r.Nodes) })
 }
 
-// AgreementRateOf measures the fraction of the correct nodes that delivered
+// AgreementRateOf measures the fraction of the nodes up at the end that delivered
 // something which agree on the most delivered value (a value,
 // "agreement_rate"; see AgreementRate).
 func AgreementRateOf() experiment.Measure {
 	return experiment.ValueOf("agreement_rate", func(r experiment.Run) float64 { return AgreementRate(r.Sim, r.Nodes) })
 }
 
-// TotalityOf measures whether either no correct node delivered or all did (a
+// TotalityOf measures whether either no node up at the end delivered or all did (a
 // proportion, "totality").
 func TotalityOf() experiment.Measure {
 	return experiment.ProportionOf("totality", func(r experiment.Run) bool { return Totality(r.Sim, r.Nodes) })
 }
 
-// Latency measures the time by which a fraction q of the correct nodes
+// Latency measures the time by which a fraction q of the nodes up at the end
 // delivered (a time, "latency_95" for q = 0.95; censored if it never
 // happened).
 func Latency(q float64) experiment.Measure {
@@ -87,7 +87,7 @@ func BroadcastSafe(broadcaster string, v any) experiment.Measure {
 }
 
 // Success measures whether replication reached its goal — the run was not
-// cut by the horizon and every correct node committed the values, in order
+// cut by the horizon and every node up at the end committed the values, in order
 // if ordered (a proportion, "success"). A liveness measure: read it with
 // LogSafe.
 func Success(values []any, ordered bool) experiment.Measure {
@@ -96,7 +96,7 @@ func Success(values []any, ordered bool) experiment.Measure {
 	})
 }
 
-// ValuesCorrectRateOf measures the fraction of correct nodes that committed
+// ValuesCorrectRateOf measures the fraction of nodes up at the end that committed
 // the values (a value, "values_correct"; see ValuesCorrectRate).
 func ValuesCorrectRateOf(values []any, ordered bool) experiment.Measure {
 	return experiment.ValueOf("values_correct", func(r experiment.Run) float64 {
@@ -104,19 +104,19 @@ func ValuesCorrectRateOf(values []any, ordered bool) experiment.Measure {
 	})
 }
 
-// LeaderAgreementOf measures the fraction of correct nodes that recognise
+// LeaderAgreementOf measures the fraction of nodes up at the end that recognise
 // the most recognised leader at the end (a value, "leader_agreement").
 func LeaderAgreementOf() experiment.Measure {
 	return experiment.ValueOf("leader_agreement", func(r experiment.Run) float64 { return LeaderAgreementRate(r.Sim, r.Nodes) })
 }
 
-// Election measures the time a majority of the correct nodes first
+// Election measures the time a majority of the nodes up at the end first
 // recognised the same leader (a time, "election"; censored if never).
 func Election() experiment.Measure {
 	return experiment.TimeOf("election", func(r experiment.Run) (float64, bool) { return ElectionTime(r.Sim, r.Nodes) })
 }
 
-// CommitLatency measures the time by which every correct node committed
+// CommitLatency measures the time by which every node up at the end committed
 // len(values) entries (a time, "commit_latency"; censored if never).
 func CommitLatency(values []any) experiment.Measure {
 	return experiment.TimeOf("commit_latency", func(r experiment.Run) (float64, bool) {
@@ -133,7 +133,7 @@ func FirstLogViolation() experiment.Measure {
 	})
 }
 
-// LogSafe measures whether the committed logs of the correct nodes stayed
+// LogSafe measures whether the committed logs of the nodes up at the end stayed
 // consistent for the whole run (a proportion, "safe").
 func LogSafe() experiment.Measure {
 	return experiment.ProportionOf("safe", func(r experiment.Run) bool {

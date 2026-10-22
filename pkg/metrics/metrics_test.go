@@ -89,7 +89,7 @@ func TestFirstViolation(t *testing.T) {
 		// the violation is the first delivery of the second value by a
 		// correct node (Byzantine puppets emit outputs too, and do not count)
 		first := map[any]int64{}
-		for _, id := range metrics.Correct(sim, ids) {
+		for _, id := range metrics.Up(sim, ids) {
 			for _, e := range sim.Emissions(id) {
 				if e.Name == "deliver" {
 					if t0, ok := first[e.Value]; !ok || e.Time < t0 {
