@@ -78,7 +78,7 @@ func Broadcast(n int, algo, failure string, f int) core.SimConfig {
 	case "flooding_naive":
 		cfg.Algorithm = &naiveflood.Algorithm{Initiator: ids[0], Value: CorrectValue}
 	case "flooding_ack":
-		cfg.Algorithm = &ackflood.Algorithm{Initiator: ids[0], Value: CorrectValue}
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: ids[0], Value: CorrectValue, RetryInterval: 21}
 	case "bracha":
 		cfg.Algorithm = &bracha.Algorithm{Broadcaster: ids[0], Value: CorrectValue, F: (n - 1) / 3}
 	default:

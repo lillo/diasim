@@ -30,7 +30,7 @@ number f of faulty nodes.
 naive, crash        1.00  1.00  1.00  1.00  1.00  1.00
 naive, liar         1.00  0.68  0.50  0.39  0.30  0.27
 reliable, crash     1.00  1.00  1.00  1.00  1.00  1.00
-reliable, liar      1.00  0.70  0.52  0.40  0.34  0.31
+reliable, liar      1.00  0.69  0.51  0.39  0.33  0.30
 bracha, crash       1.00  1.00  1.00  1.00  0.00  0.00
 bracha, liar        1.00  1.00  1.00  1.00  0.00  0.00
 ```
@@ -75,7 +75,7 @@ lower ends too:
 naive, crash        0.96  0.96  0.96  0.96  0.96  0.96
 naive, liar         0.96  0.64  0.45  0.34  0.26  0.23
 reliable, crash     0.96  0.96  0.96  0.96  0.96  0.96
-reliable, liar      0.96  0.65  0.47  0.36  0.30  0.27
+reliable, liar      0.96  0.65  0.46  0.34  0.28  0.26
 bracha, crash       0.96  0.96  0.96  0.96  0.00  0.00
 bracha, liar        0.96  0.96  0.96  0.96  0.00  0.00
 ```

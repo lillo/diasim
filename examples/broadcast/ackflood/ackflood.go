@@ -41,9 +41,6 @@ import (
 	"github.com/lillo/diasim/pkg/outputs"
 )
 
-// RetryInterval is the period of the retransmissions.
-const RetryInterval = 5
-
 // ── Messages ─────────────────────────────────────────────────────────────────
 
 // Kind is the kind of a message.
@@ -98,6 +95,18 @@ type Algorithm struct {
 	// Initiator broadcasts Value.
 	Initiator core.NodeID
 	Value     any
+	// RetryInterval is the period of the retransmissions (default 5). It
+	// should exceed the longest round trip, twice the largest delay: a
+	// shorter one retransmits messages whose acknowledgement is still on
+	// its way (lesson 5 of the tutorial, "How long to wait").
+	RetryInterval int64
+}
+
+func (a *Algorithm) retryInterval() int64 {
+	if a.RetryInterval > 0 {
+		return a.RetryInterval
+	}
+	return 5
 }
 
 func (a *Algorithm) OnStart(n *core.Node) {
@@ -153,7 +162,7 @@ func (a *Algorithm) OnTick(n *core.Node) {
 			n.Send(nb, Msg{Kind: Flood, Value: v})
 		}
 	}
-	retry.Start(n, RetryInterval)
+	retry.Start(n, a.retryInterval())
 }
 
 // deliver delivers v once (on stable storage: also across restarts).
@@ -184,7 +193,7 @@ func (a *Algorithm) forward(n *core.Node, exclude core.NodeID, v any, to ...core
 		sent = true
 	}
 	if sent && !retry.Pending(n) {
-		retry.Start(n, RetryInterval)
+		retry.Start(n, a.retryInterval())
 	}
 }
 

@@ -155,7 +155,7 @@ func run(s experiment.Scenario) core.SimConfig {
 	case "naive":
 		cfg.Algorithm = &naiveflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello"}
 	case "reliable":
-		cfg.Algorithm = &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello"}
+		cfg.Algorithm = &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello", RetryInterval: 21}
 	case "bracha":
 		cfg.Algorithm = &bracha.Algorithm{Broadcaster: nodes.ID("N0"), Value: "hello", F: (len(ids) - 1) / 3}
 	default:
@@ -254,8 +254,8 @@ whole campaign takes about a second. With `Out`, it writes four files in
 |---|---|---|---|---|---|---|---|---|---|
 | naive | crash | 10 | 3 | 100 | 1.00 [0.96, 1.00] | 1.00 [0.96, 1.00] | median 6 (100/100) | 57 ± 0 | 1.00 [0.96, 1.00] |
 | naive | liar | 10 | 1 | 100 | 0.66 [0.56, 0.75] | 0.66 [0.56, 0.75] | median 6 (100/100) | 81 ± 0 | 1.00 [0.96, 1.00] |
-| reliable | crash | 10 | 0 | 100 | 1.00 [0.96, 1.00] | 1.00 [0.96, 1.00] | median 6 (100/100) | 532.9 ± 3.5 | 1.00 [0.96, 1.00] |
-| reliable | crash | 10 | 1 | 100 | 1.00 [0.96, 1.00] | 1.00 [0.96, 1.00] | median 6 (100/100) | 978.1 ± 3.2 | 0.00 [0.00, 0.04] |
+| reliable | crash | 10 | 0 | 100 | 1.00 [0.96, 1.00] | 1.00 [0.96, 1.00] | median 6 (100/100) | 257.2 ± 1.5 | 1.00 [0.96, 1.00] |
+| reliable | crash | 10 | 1 | 100 | 1.00 [0.96, 1.00] | 1.00 [0.96, 1.00] | median 6 (100/100) | 354.6 ± 1.5 | 0.00 [0.00, 0.04] |
 | bracha | liar | 10 | 3 | 100 | 1.00 [0.96, 1.00] | 1.00 [0.96, 1.00] | median 28 (100/100) | 189 ± 0 | 1.00 [0.96, 1.00] |
 ```
 
@@ -267,7 +267,7 @@ in its own way:
   `0.66` means that in 66 runs out of 100 every correct node delivered
   `hello`. The two numbers in brackets say how precise this fraction is;
   they are the subject of the next lesson.
-- a **number** shows the average over the runs: `532.9` messages; `± 3.5`
+- a **number** shows the average over the runs: `257.2` messages; `± 1.5`
   again says how precise it is.
 - a **time** shows the median over the runs, and in how many runs the event
   happened at all: `median 28 (100/100)`. When it happened in no run, the
@@ -282,12 +282,15 @@ Already at a glance the table answers our question:
   correct node in a third of the runs (validity 0.66), and the more liars,
   the worse. Reliable flooding is no better: retransmissions protect
   against losses, not against lies.
-- **Reliable flooding is expensive here**: 533 messages without faults,
-  against 81 for naive flooding. `ackflood` retransmits every 5 time units,
-  but with delays up to 10 an acknowledgement can take 20: many
-  retransmissions are not needed (lesson 5, "How long to wait"). With a
-  permanent crash it never ends by itself (`terminated` 0, lesson 7): it
-  retransmits to the crashed nodes until the horizon.
+- **Reliable flooding costs three times as much**: 257 messages without
+  faults, against 81 for naive flooding: every FLOOD is acknowledged, and
+  every node starts by asking its neighbours for the value (HELLO). Its
+  retransmission interval, `RetryInterval: 21`, is longer than the longest
+  round trip — delays up to 10, so an acknowledgement can take 20 (lesson
+  5, "How long to wait") — so it retransmits only when an acknowledgement
+  is really missing; with an interval of 5 it would send twice as many
+  messages. With a permanent crash it never ends by itself (`terminated` 0,
+  lesson 7): it retransmits to the crashed nodes until the horizon.
 - **Bracha holds up to f = 3**, its F, under both crashes and liars, at the
   price of three rounds of messages (latency 20–28 instead of 6). From
   f = 4 on its validity is 0 — while its agreement stays at 1.00. Lesson 14

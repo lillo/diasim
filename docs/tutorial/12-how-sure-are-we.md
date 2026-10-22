@@ -86,9 +86,9 @@ above 1.
 ## Numbers
 
 A measure that is a number, such as the messages, has an interval too. In
-lesson 11 reliable flooding without faults sent `532.9 ± 3.5` messages: the
-average over the runs is 532.9, and with 95% confidence the true average is
-between 529.4 and 536.4.
+lesson 11 reliable flooding without faults sent `257.2 ± 1.5` messages: the
+average over the runs is 257.2, and with 95% confidence the true average is
+between 255.7 and 258.7.
 
 ## How many runs?
 
