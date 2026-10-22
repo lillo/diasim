@@ -3,8 +3,9 @@
 // D. Ongaro and J. Ousterhout (https://raft.github.io/): leader election and
 // log replication (Figure 2, §5), the no-op entry a new leader appends
 // (§8), and, as options, the Pre-Vote and CheckQuorum extensions that keep a
-// partitioned or rejoining server from disrupting the cluster (§9.6 of
-// Ongaro's dissertation, summarized on raft.github.io).
+// partitioned or rejoining server from disrupting the cluster (Ongaro's
+// dissertation: Pre-Vote §9.6, CheckQuorum §6.2, the refusal of votes while
+// a leader is heard §4.2.3).
 //
 // Model and assumptions:
 //   - The cluster is fixed (Algorithm.Cluster, or the node and its

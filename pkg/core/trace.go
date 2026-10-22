@@ -307,6 +307,8 @@ func (e LogEntry) String() string {
 // A Sink receives every record of a run, in the order they are produced.
 // Calls are serialized.
 type Sink interface {
+	// Emit receives a record. It must not keep the record's Payload for
+	// later changes: payloads are the algorithm's values.
 	Emit(r Record)
 }
 

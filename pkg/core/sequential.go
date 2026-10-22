@@ -1,6 +1,6 @@
 package core
 
-// The sequential engine: a single event queue ordered by (time, sequence
+// The engine: a single event queue ordered by (time, sequence
 // number). Events are taken in batches of simultaneous events (at most
 // SimConfig.BatchSize): every handler of the batch runs first (compute),
 // then their effects are applied in order (commit).

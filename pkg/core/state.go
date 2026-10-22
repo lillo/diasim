@@ -20,7 +20,8 @@ import (
 // Algorithm value: there is one for the whole run, shared by all nodes.)
 //
 // A misspelt variable is a compile error, and no type assertion is needed.
-// Two variables with the same name are the same variable.
+// Two variables with the same name and the same storage (both volatile, or
+// both stable) are the same variable.
 type Var[T any] struct {
 	name   string
 	slot   int32 // the variable's number (see slotOf): its key in a node's state

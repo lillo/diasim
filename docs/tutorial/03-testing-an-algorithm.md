@@ -230,8 +230,8 @@ the same variable as the algorithm, `received`. `Set` accepts only a
 `*core.Node`, so an oracle cannot change the state of a node.
 
 A view of a node that does not exist is empty, and `Get` on it returns the
-zero value: `Received(sim, 9)` on six nodes, whose identifiers are 0 to 5,
-is `false`, not an error.
+zero value: `Received(sim, core.NoNode)`, or with the identifier of a node
+of another run, is `false`, not an error.
 `view.Exists()` tells the two cases apart.
 
 An oracle is an ordinary Go function. DIASIM imposes no interface on it:

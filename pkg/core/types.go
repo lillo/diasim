@@ -73,7 +73,7 @@ type ActionType string
 // The kinds of actions an adversary sees and performs (Puppet.Honest,
 // Puppet.Perform). The others (outputs, notes, stop requests) are internal.
 const (
-	// ActionSend sends Payload to SendTo.
+	// ActionSend sends a message: Payload to To.
 	ActionSend ActionType = "SEND"
 	// ActionSetTimer arms a timer that fires after Delay.
 	ActionSetTimer ActionType = "SET_TIMER"
@@ -102,7 +102,7 @@ type Action struct {
 	timerGen uint64
 
 	// outName, outSem and instance describe an output value (actionOutput;
-	// the value is in Payload). The text of a note is in Payload.
+	// the value is in payload). The text of a note is in payload.
 	outName  string
 	outSem   Semantics
 	instance string

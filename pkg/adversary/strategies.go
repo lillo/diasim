@@ -12,7 +12,7 @@ import (
 // tells group 0 one thing and group 1 another — the same split for all of
 // them, which a coalition of independent liars cannot achieve. It is the
 // attack that breaks agreement when the coalition reaches a third of the
-// nodes. A global adversary (sequential engine only).
+// nodes.
 //
 //	Adversary: &adversary.SplitBrain{Lie: func(p any, group int) any {
 //		if m, ok := p.(bracha.Msg); ok {
@@ -58,8 +58,8 @@ func (s *SplitBrain) OnEvent(p *core.Puppet, _ core.Event) {
 // (outputs.Leader, the majority among them) and corrupts it. The puppets
 // then do what Behavior says (silent by default). With Budget.Delay the
 // adversary reacts with a delay, as an attack that needs time to take over a
-// node. A global adversary (sequential engine only); the number of
-// corruptions is limited by ByzantineConfig.Budget.Corruptions.
+// node. The number of corruptions is limited by
+// ByzantineConfig.Budget.Corruptions.
 type ChaseLeader struct {
 	Base
 	// Behavior is what a corrupted leader does; nil: it stays silent.
@@ -117,7 +117,7 @@ func CurrentLeader(v core.View) core.NodeID {
 // owns its links (a BGP hijack): the messages between the victim and the
 // correct nodes are dropped, so that it talks only to the adversary's
 // puppets. It needs ThreatModel.Drop; Let, if set, lets some messages
-// through. A global adversary (sequential engine only).
+// through.
 type NetEclipse struct {
 	Base
 	Victim core.NodeID                // the node cut off
@@ -141,7 +141,6 @@ func (e *NetEclipse) OnSend(ctl core.Control, m core.InFlight) core.Fate {
 
 // Replay delivers again, After time units later, the messages it sees in
 // flight (those Filter accepts; all if nil). It needs ThreatModel.Replay.
-// A global adversary (sequential engine only).
 type Replay struct {
 	Base
 	After  int64                      // the delay of the replay after the original send

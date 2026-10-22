@@ -2,15 +2,18 @@ package core
 
 // DelayModel decides the transmission delay of each message.
 type DelayModel interface {
+	// Delay returns the delay of a message from one node to another; a
+	// delay below 1 counts as 1.
 	Delay(from, to NodeID, payload any) int64
 }
 
 // RandomDelay is a delay model that draws every delay at random. The
-// simulator calls RandomDelay with the sending node's own delay stream (see
-// streams.go), so that the delays do not depend on what other components
-// draw.
+// simulator calls RandomDelay with the sending node's own delay stream, so
+// that the delays do not depend on what other components draw.
 type RandomDelay interface {
 	DelayModel
+	// RandomDelay returns the delay of a message, drawn from rng; the
+	// simulator calls it instead of Delay.
 	RandomDelay(rng *Rand, from, to NodeID, payload any) int64
 }
 

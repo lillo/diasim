@@ -45,8 +45,11 @@ if err != nil {
 	panic(err)
 }
 jsonl := trace.NewJSONWriter(f) // a sink writing JSON Lines (package github.com/lillo/diasim/pkg/trace)
-defer jsonl.Close()             // flushes and closes the file at the end
 ```
+
+and, after the run, `jsonl.Close()` writes what is left in its buffer and
+closes the file; like writing, closing can fail (a full disk), so its error
+is checked too.
 
 The simulator also keeps the trace in memory: after the run,
 `sim.Logger().Records()` returns it. It can be used to check the whole

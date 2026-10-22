@@ -158,15 +158,17 @@ func config(nodes core.Nodes, seed int64) core.SimConfig {
 	}
 }
 
-// firstFailing returns the first seed whose run has a violation.
+// firstFailing returns the first seed, up to 1000, whose run has a
+// violation.
 func firstFailing(nodes core.Nodes) int64 {
-	for seed := int64(1); ; seed++ {
+	for seed := int64(1); seed <= 1000; seed++ {
 		sim := core.New(config(nodes, seed))
 		sim.Run()
 		if len(sim.Violations()) > 0 {
 			return seed
 		}
 	}
+	panic("no run with a violation in the first 1000 seeds")
 }
 
 // replay runs the configuration with the decisions of a saved trace.
@@ -202,7 +204,9 @@ func main() {
 	cfg.Trace = []core.Sink{jsonl}
 	sim := core.New(cfg)
 	sim.Run()
-	jsonl.Close()
+	if err := jsonl.Close(); err != nil {
+		panic(err)
+	}
 	fmt.Printf("seed %d: %s\n", seed, nodes.Sprint(sim.Violations()))
 
 	// 2. Replay it: the same run, whatever the seed and the failure model.

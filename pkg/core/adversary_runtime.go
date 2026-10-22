@@ -7,7 +7,7 @@ import (
 	"sort"
 )
 
-// advRuntime runs a global adversary in the sequential engine: it calls
+// advRuntime runs the adversary: it calls
 // Start, OnSend and OnInstant, and carries out the actions of Control,
 // within the threat model and the budget.
 type advRuntime struct {

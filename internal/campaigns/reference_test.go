@@ -18,8 +18,10 @@ import (
 // nodes, for f in {0, 1, 5, 10, 15, 20} and the first two seeds. For each
 // run it
 // records the number of steps, the number of trace records and a SHA-256 of
-// the complete trace (every field of every record), in
-// testdata/scenarios.txt. A change that must not alter the executions
+// the trace as text (each record as the text log prints it, with the event
+// that caused it: Record.Entry), in testdata/scenarios.txt. The text leaves
+// out some fields — the position of a message among its sender's and on its
+// link — which a change of the numbering alone would not alter. A change that must not alter the executions
 // leaves the file unchanged; an intended change regenerates it with
 //
 //	go test ./internal/campaigns -update

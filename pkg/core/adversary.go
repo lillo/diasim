@@ -72,7 +72,8 @@ func (p *Puppet) Now() int64 { return p.n.now }
 // Neighbors returns the neighbours of the corrupted node.
 func (p *Puppet) Neighbors() iter.Seq[NodeID] { return p.n.Neighbors() }
 
-// Rand returns the node's adversary stream (reproducible, see streams.go).
+// Rand returns the node's adversary stream, derived from the seed like every
+// stream of the run.
 func (p *Puppet) Rand() *Rand { return p.n.adversaryRand() }
 
 // State returns the corrupted node's state, read-only, to read with the

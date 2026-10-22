@@ -39,6 +39,7 @@ type Link struct {
 // its choices. A node or link with overlapping outages is down for their
 // union.
 type FailureModel interface {
+	// Outages returns the outages of the run, drawing from rng.
 	Outages(nodes []NodeID, topo TopologyReader, rng *Rand) []Outage
 }
 

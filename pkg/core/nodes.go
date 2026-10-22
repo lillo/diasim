@@ -166,6 +166,7 @@ func (ns Nodes) Msg(m MsgID) string {
 //		return fmt.Sprintf("RequestVote(term=%d,cand=%s)", m.Term, ns.Name(m.Candidate))
 //	}
 type Describer interface {
+	// Describe returns the value as text, with its nodes named through ns.
 	Describe(ns Nodes) string
 }
 

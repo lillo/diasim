@@ -1,6 +1,8 @@
 // Package doccheck checks that the public packages are documented for go
 // doc: every package has a package comment, and every exported constant,
-// variable, type, function, method and struct field has a doc comment.
+// variable, type, function, method, struct field and interface method has a
+// doc comment; and that every command has a package comment, which go doc
+// shows as its usage.
 package doccheck
 
 import (
@@ -94,17 +96,24 @@ func undocumented(t *testing.T, dir string) []string {
 			funcs(ty.Funcs, "")
 			funcs(ty.Methods, ty.Name+".")
 			for _, s := range ty.Decl.Specs {
-				st, ok := s.(*ast.TypeSpec).Type.(*ast.StructType)
-				if !ok {
+				// The fields of a struct and the methods of an interface.
+				var list *ast.FieldList
+				kind := "field "
+				switch tt := s.(*ast.TypeSpec).Type.(type) {
+				case *ast.StructType:
+					list = tt.Fields
+				case *ast.InterfaceType:
+					list, kind = tt.Methods, "method "
+				default:
 					continue
 				}
-				for _, f := range st.Fields.List {
+				for _, f := range list.List {
 					if f.Doc != nil || f.Comment != nil {
 						continue
 					}
 					for _, n := range f.Names {
 						if n.IsExported() {
-							missing = append(missing, "field "+ty.Name+"."+n.Name)
+							missing = append(missing, kind+ty.Name+"."+n.Name)
 						}
 					}
 				}
@@ -120,6 +129,25 @@ func TestPublicPackagesDocumented(t *testing.T) {
 	for _, dir := range packages(t) {
 		if m := undocumented(t, dir); len(m) > 0 {
 			t.Errorf("%s: %d undocumented:\n  %s", dir, len(m), strings.Join(m, "\n  "))
+		}
+	}
+}
+
+// TestCommandsDocumented fails on a command without a package comment.
+func TestCommandsDocumented(t *testing.T) {
+	dirs, _ := filepath.Glob("../../cmd/*")
+	for _, dir := range dirs {
+		fset := token.NewFileSet()
+		pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
+			return !strings.HasSuffix(fi.Name(), "_test.go")
+		}, parser.ParseComments)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range pkgs {
+			if strings.TrimSpace(doc.New(p, dir, 0).Doc) == "" {
+				t.Errorf("%s: no package comment", dir)
+			}
 		}
 	}
 }

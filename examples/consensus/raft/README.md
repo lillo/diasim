@@ -6,7 +6,8 @@ Raft as specified in *In Search of an Understandable Consensus Algorithm
 (Extended Version)* by D. Ongaro and J. Ousterhout
 ([raft.github.io](https://raft.github.io/)): leader election and log
 replication (Figure 2, §5), the no-op entry of a new leader (§8), and, as
-options, **Pre-Vote** and **CheckQuorum** (§9.6 of Ongaro's dissertation),
+options, **Pre-Vote** and **CheckQuorum** (Ongaro's dissertation: Pre-Vote
+§9.6, CheckQuorum §6.2, the refusal of votes while a leader is heard §4.2.3),
 which keep a partitioned or rejoining server from disrupting the cluster.
 
 One server, the `Initiator`, also acts as the client: it submits `Values` to

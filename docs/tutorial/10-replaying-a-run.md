@@ -26,13 +26,14 @@ violation:
 
 ```go
 func firstFailing(nodes core.Nodes) int64 {
-	for seed := int64(1); ; seed++ {
+	for seed := int64(1); seed <= 1000; seed++ {
 		sim := core.New(config(nodes, seed))
 		sim.Run()
 		if len(sim.Violations()) > 0 {
 			return seed
 		}
 	}
+	panic("no run with a violation in the first 1000 seeds")
 }
 ```
 
@@ -47,7 +48,9 @@ cfg := config(nodes, seed)
 cfg.Trace = []core.Sink{jsonl}
 sim := core.New(cfg)
 sim.Run()
-jsonl.Close()
+if err := jsonl.Close(); err != nil {
+	panic(err)
+}
 ```
 
 ```

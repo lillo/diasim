@@ -39,7 +39,7 @@ type Node struct {
 	now int64
 	// fired is the name of the declared timer whose OnTick is running.
 	fired string
-	// rnd holds the node's random streams (streams.go).
+	// rnd holds the node's random streams, created when first used.
 	rnd nodeStreams
 
 	// emissions and violations are what the node has declared (never

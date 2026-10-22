@@ -15,10 +15,10 @@
 // core so that the core stays free of any problem-specific vocabulary, and
 // the vocabulary can grow without touching the simulator.
 //
-//	outputs.Deliver.Emit(n, v)        // in a broadcast algorithm
-//	outputs.Leader.Emit(n, id)        // in an election algorithm
-//	outputs.Leader.Last(sim)          // in an oracle: each node's last leader
-//	outputs.Commit.Values(sim, "N2")  // in a test: what N2 committed, in order
+//	outputs.Deliver.Emit(n, v)                 // in a broadcast algorithm
+//	outputs.Leader.Emit(n, id)                 // in an election algorithm
+//	outputs.Leader.Last(sim)                   // in an oracle: each node's last leader
+//	outputs.Commit.Values(sim, nodes.ID("N2")) // in a test: what N2 committed, in order
 //
 // An algorithm whose outputs are not here declares its own with
 // core.NewOutput.

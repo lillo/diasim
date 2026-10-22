@@ -39,14 +39,23 @@ type Budget struct {
 // View is what the adversary can observe. With ThreatModel.Knowledge =
 // Observed, Inspect and Emissions show only corrupted nodes.
 type View interface {
+	// Now returns the time of the instant being processed.
 	Now() int64
-	// Nodes returns the IDs of all the nodes; Names, their names.
+	// Nodes returns the IDs of all the nodes.
 	Nodes() []NodeID
+	// Names returns the table of the nodes, to print them by name.
 	Names() Nodes
+	// Neighbors yields the neighbours of a node.
 	Neighbors(id NodeID) iter.Seq[NodeID]
+	// Inspect returns a read-only view of a node's state (an empty view
+	// for a node the adversary cannot see).
 	Inspect(id NodeID) NodeView
+	// Emissions returns the outputs a node emitted (nil for a node the
+	// adversary cannot see).
 	Emissions(id NodeID) []Emission
+	// IsCorrupted reports whether a node is a puppet.
 	IsCorrupted(id NodeID) bool
+	// IsCrashed reports whether a node is crashed.
 	IsCrashed(id NodeID) bool
 	// Correct returns the nodes neither corrupted nor crashed.
 	Correct() []NodeID
@@ -88,5 +97,6 @@ type Control interface {
 	Redeliver(id MsgID, to NodeID, delay int64) error
 	// Puppets returns the corrupted nodes.
 	Puppets() []NodeID
+	// Budget returns the limits of the adversary (ByzantineConfig.Budget).
 	Budget() Budget
 }

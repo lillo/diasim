@@ -41,5 +41,7 @@ func DolevYao() ThreatModel {
 // from the sending node's own loss stream. Ready-made models are in package
 // network.
 type LossModel interface {
+	// Lost reports whether a message from one node to another is lost,
+	// drawing from rng.
 	Lost(rng *Rand, from, to NodeID, payload any) bool
 }

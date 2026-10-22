@@ -19,8 +19,9 @@ import (
 	"github.com/lillo/diasim/pkg/topology"
 )
 
-// run is the run of a scenario: the configuration of lesson 3, with the
-// values of the parameters read from the scenario. The initiator is N0, the
+// run is the run of a scenario, built like the configuration of lesson 3
+// with the values of the parameters read from the scenario, delays up to 10
+// and a horizon. The initiator is N0, the
 // value "hello"; Bracha is configured for F = (n-1)/3. The faulty nodes are
 // the last f, never N0.
 func run(s experiment.Scenario) core.SimConfig {

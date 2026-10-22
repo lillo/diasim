@@ -34,7 +34,10 @@ Assumptions: a full mesh, authenticated channels, comparable values.
 
 ## Limits
 
-- n > 3F is checked at start; beyond F faulty processes nobody delivers.
+- n > 3F is checked at start. Beyond F faulty processes the guarantees are
+  gone, in two different ways: with crashes the quorums are out of reach and
+  nobody delivers; with Byzantine processes the correct ones can deliver
+  different values (a coalition of F+1: lesson 9, `TestSplitBrainBracha`).
 - No retransmission: a process that was down while the votes went by may
   never deliver (it counts as faulty for totality).
 - Values are identified by equality: a Byzantine `"1"` is not the

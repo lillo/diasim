@@ -1,3 +1,9 @@
+// Command example runs guided demos of DIASIM: flooding with
+// acknowledgements (examples/broadcast/ackflood) on small networks, without
+// failures, with node failures, with link failures and with both, printing
+// the trace of each run and what every node delivered.
+//
+//	go run ./cmd/example
 package main
 
 import (
@@ -5,6 +11,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/lillo/diasim/examples/broadcast/ackflood"
 	"github.com/lillo/diasim/pkg/core"
@@ -26,7 +33,7 @@ func demoFlooding() {
 	ids := nodes.All()
 	sim := core.New(core.SimConfig{
 		Nodes:     nodes,
-		Topology:  topology.FullMesh(nodes),
+		Topology:  topology.Ring(nodes),
 		Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "hello-world"},
 		Delay:     &core.FixedDelay{Min: 1, Max: 1},
 		Seed:      42,
@@ -106,7 +113,7 @@ func demoFloodingWithBothFailures() {
 		Nodes:     nodes,
 		Topology:  graph,
 		Algorithm: &ackflood.Algorithm{Initiator: nodes.ID("N0"), Value: "both-fail-demo"},
-		Delay:     &core.FixedDelay{Min: 1, Max: 3},
+		Delay:     &core.SeededDelay{Min: 1, Max: 3},
 		Seed:      99,
 		LogOutput: os.Stdout,
 		LogLevel:  core.LevelInfo,
@@ -196,6 +203,6 @@ func printFloodResult(sim *core.Simulator, ids []core.NodeID) {
 }
 
 func printHeader(title string) {
-	line := strings.Repeat("─", len(title)+4)
+	line := strings.Repeat("─", utf8.RuneCountInString(title)+4)
 	fmt.Printf("\n┌%s┐\n│  %s  │\n└%s┘\n\n", line, title, line)
 }

@@ -149,7 +149,7 @@ func checkPayload(log *Logger, c cause, t int64, msg *Message, reason string) {
 	}
 }
 
-// committer carries out the commit phase of node events for one engine.
+// committer carries out the commit phase of node events.
 type committer struct {
 	log           *Logger
 	topo          TopologyReader
@@ -158,12 +158,12 @@ type committer struct {
 	adversary     Adversary // nil if no adversary is configured
 	checkPayloads bool
 	// schedule queues an event created by the commit (a message to deliver
-	// or a timer to fire); the engine routes it.
+	// or a timer to fire).
 	schedule func(ev *event)
 	// replay, if set, gives the recorded delays instead of the delay model.
 	replay *replayer
 	// loss decides lost messages (SimConfig.Loss); adv is the global
-	// adversary's runtime (sequential engine only).
+	// adversary's runtime.
 	loss LossModel
 	adv  *advRuntime
 }

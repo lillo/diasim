@@ -7,10 +7,13 @@ Flooding made reliable by retransmission:
 - **FLOOD(v)**: on the first one a node delivers v and forwards it to every
   neighbour except the sender; every FLOOD is acknowledged;
 - **ACK**: the neighbour has the value, no more retransmissions to it;
-- every `RetryInterval` a node retransmits to the neighbours that have not
+- every `RetryInterval` (a field of the algorithm, default 5; set it above
+  the longest round trip) a node retransmits to the neighbours that have not
   acknowledged yet;
-- **HELLO**: a node that starts or restarts asks its neighbours for the
-  value.
+- a node that restarts with the value sends it to every neighbour again:
+  which of them acknowledged it was lost in the crash;
+- **HELLO**: a node that starts or restarts without the value asks its
+  neighbours for it.
 
 ## Specification
 
@@ -40,5 +43,7 @@ of the nodes that eventually stay up is connected:
 go test ./examples/broadcast/ackflood -v
 ```
 
-`TestValidityWithLosses` loses 30% of the messages; try higher loss rates
-and count the messages (`experiment.Messages()` in a campaign).
+`TestSpecificationUnderTransientFaults` checks the specification with every
+fault above at once; `TestValidityWithLosses` loses 30% of the messages: try
+higher loss rates and count the messages (`experiment.Messages()` in a
+campaign).

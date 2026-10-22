@@ -61,13 +61,14 @@ func (a *Flood) deliver(n *core.Node, v any) {
 
 func main() {
 	// The trace also goes to a file, to read it again with cmd/trace.
-	os.MkdirAll("results", 0o755)
+	if err := os.MkdirAll("results", 0o755); err != nil {
+		panic(err)
+	}
 	f, err := os.Create("results/lesson02.jsonl")
 	if err != nil {
 		panic(err)
 	}
 	jsonl := trace.NewJSONWriter(f)
-	defer jsonl.Close()
 
 	nodes := core.Numbered("N", 6)
 	sim := core.New(core.SimConfig{
@@ -81,5 +82,8 @@ func main() {
 		Trace:     []core.Sink{jsonl},
 	})
 	steps := sim.Run()
+	if err := jsonl.Close(); err != nil { // writes what is left and closes the file
+		panic(err)
+	}
 	fmt.Println("events:", steps, "- ended at t =", sim.Time())
 }

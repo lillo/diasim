@@ -21,7 +21,8 @@ type SimConfig struct {
 	Delay DelayModel
 	// Seed is the seed of the run, and Replication numbers its independent
 	// repetitions: every random stream of the run is derived from both (see
-	// streams.go). To repeat an experiment, keep the seed and vary the
+	// "Randomness and reproducibility" in the package documentation). To
+	// repeat an experiment, keep the seed and vary the
 	// replication.
 	Seed int64
 	// Replication is the number of the independent repetition of a run with
@@ -49,8 +50,9 @@ type SimConfig struct {
 	// is not crashed (at least one) has called Node.RequestStop.
 	StopOnRequest bool
 	// StopWhen, if set, is evaluated after every instant, and the run ends
-	// when it returns true. It may read the simulator (Inspect, Outputs,
-	// IsCrashed, ...) but must not change it.
+	// when it returns true. It may read the simulator (Inspect, Emissions,
+	// the Last and Values methods of outputs, IsCrashed, ...) but must not
+	// change it.
 	StopWhen func(*Simulator) bool
 	// Marks are phase markers of the scenario (start of the warm-up, of an
 	// attack, ...), recorded in the trace at their time.
@@ -101,10 +103,10 @@ type Simulator struct {
 	rs     streams // the random streams of the run
 	failed map[[2]NodeID]bool
 	log    *Logger
-	hd     *handlers   // handlers of node events (sequential engine)
-	commit *committer  // commit phase of the sequential engine
+	hd     *handlers   // handlers of node events (compute phase)
+	commit *committer  // commit phase
 	replay *replayer   // nil unless SimConfig.Replay
-	adv    *advRuntime // the adversary's runtime (sequential engine)
+	adv    *advRuntime // the adversary's runtime, if there is an adversary
 	ended  string      // why the run ended (see EndReason)
 }
 

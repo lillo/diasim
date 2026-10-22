@@ -137,16 +137,17 @@ What each value does to a run is said by `Build`.
 ### `Build`
 
 `Build` is the function that builds the run of a scenario: it receives the
-scenario, and returns the configuration of the simulation. It is the
-`config` function of lesson 3, with the values of the parameters read from
-the scenario:
+scenario, and returns the configuration of the simulation. It is built
+like the `config` function of lesson 3, with the values of the parameters
+read from the scenario:
 
 ```go
 func run(s experiment.Scenario) core.SimConfig {
-	ids := core.IDs("N", s.Int("n"))
+	nodes := core.Numbered("N", s.Int("n"))
+	ids := nodes.All()
 	cfg := core.SimConfig{
-		Nodes:    ids,
-		Topology: topology.FullMesh(ids),
+		Nodes:    nodes,
+		Topology: topology.FullMesh(nodes),
 		Delay:    &core.SeededDelay{Min: 1, Max: 10},
 		MaxTime:  300,
 	}

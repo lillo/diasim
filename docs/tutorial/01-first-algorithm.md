@@ -173,17 +173,21 @@ An algorithm only defines the behaviour of each node. To run it you need
 the nodes, a network connecting them (a topology), and a simulator.
 
 First, the nodes. A node has a name, which you choose, and an identifier,
-a `core.NodeID`, which is its position in the list of nodes: 0, 1, 2, ...
-Names are for people, identifiers for the program: the algorithm and the
-simulator work with identifiers, the trace prints names. The function
-`core.Numbered` builds nodes whose names have a common prefix:
+a `core.NodeID`, which the simulator assigns. Names are for people,
+identifiers for the program: the algorithm and the simulator work with
+identifiers, the trace prints names. The function `core.Numbered` builds
+nodes whose names have a common prefix:
 
 ```go
-nodes := core.Numbered("N", 6) // N0 ... N5, with identifiers 0 ... 5
+nodes := core.Numbered("N", 6) // N0 ... N5
 ```
 
 `nodes.ID("N0")` turns a name into its identifier, and `sim.Name(id)`,
-once the simulator exists, an identifier into its name.
+once the simulator exists, an identifier into its name. Do not count on
+the value of an identifier: get it from a name, or from `nodes.All()`, the
+identifiers of all the nodes in their order. The one value with a meaning
+is the zero value, `core.NoNode`, which is no node: an identifier that was
+never set.
 
 The simulation is described by a `core.SimConfig`, whose fields say what to
 simulate and how, and it is created with the function `core.New`:
