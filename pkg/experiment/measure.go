@@ -1,6 +1,8 @@
 package experiment
 
 import (
+	"strings"
+
 	"github.com/lillo/diasim/pkg/core"
 )
 
@@ -102,15 +104,28 @@ func CountOf(name string, f func(r Run) float64) Measure {
 }
 
 // TimeOf measures the time of an event; observed = false when the run ended
-// without it (censored at the end of the run).
+// without it. The observation is then censored at the horizon
+// (SimConfig.MaxTime): the run was watched until then, even if it ran out of
+// events before, and an event that did not happen by the horizon did not
+// happen within it. A run that a stop condition ended early is censored when
+// it stopped.
 func TimeOf(name string, f func(r Run) (t float64, observed bool)) Measure {
 	return Measure{Name: name, Kind: Time, Eval: func(r Run) Obs {
 		t, ok := f(r)
 		if !ok {
-			return Obs{Value: float64(r.End), Censored: true}
+			return Obs{Value: float64(censoredAt(r)), Censored: true}
 		}
 		return Obs{Value: t}
 	}}
+}
+
+// censoredAt is the end of the observation of a run: its horizon, unless a
+// stop condition ended it before.
+func censoredAt(r Run) int64 {
+	if strings.HasPrefix(r.EndReason, "stopped") || r.Config.MaxTime <= 0 {
+		return r.End
+	}
+	return r.Config.MaxTime
 }
 
 // Steps is the number of events of the run.

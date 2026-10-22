@@ -376,3 +376,35 @@ func TestPanicInAMeasure(t *testing.T) {
 		t.Errorf("err = %v, want the panic as an error", err)
 	}
 }
+
+// TestTimeCensoring: a time measure whose event does not happen is censored
+// at the horizon — the run was watched until then, even if it went quiet
+// before — or, when a stop condition ended the run early, when it stopped.
+func TestTimeCensoring(t *testing.T) {
+	never := experiment.TimeOf("never", func(experiment.Run) (float64, bool) { return 0, false })
+	for _, stop := range []bool{false, true} {
+		c := coinCampaign(never)
+		build := c.Build
+		c.Build = func(s experiment.Scenario) core.SimConfig {
+			cfg := build(s) // quiet after its start, horizon 10
+			if stop { // stops after the first instant (a mark keeps events pending)
+				cfg.StopWhen = func(*core.Simulator) bool { return true }
+				cfg.Marks = []core.Mark{{Time: 5, Label: "later"}}
+			}
+			return cfg
+		}
+		res, err := c.Run(experiment.Options{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := 10.0
+		if stop {
+			want = 0
+		}
+		for _, r := range res.Runs {
+			if o := r.Obs["never"]; !o.Censored || o.Value != want {
+				t.Errorf("stop %v: observation %+v, want censored at %v (end %d, %q)", stop, o, want, r.End, r.EndReason)
+			}
+		}
+	}
+}

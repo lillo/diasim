@@ -188,3 +188,58 @@ func TestValuesByTypeAndContent(t *testing.T) {
 		t.Errorf("equal slices: a violation")
 	}
 }
+
+// scriptedBroadcast delivers what deliveries says (by node name, the value
+// delivered at t=1, 2, ...; nil: nothing at that time), and may break the
+// semantics of another output: what BroadcastViolation must judge on the
+// deliver output alone.
+type scriptedBroadcast struct {
+	deliveries  map[string][]any
+	decideTwice bool
+}
+
+var tick = core.NewTimer("tick")
+
+func (a scriptedBroadcast) OnStart(n *core.Node) {
+	if a.decideTwice {
+		outputs.Decide.Emit(n, 1)
+		outputs.Decide.Emit(n, 2)
+	}
+	tick.Every(n, 1)
+}
+
+func (scriptedBroadcast) OnMessage(*core.Node, core.Message) {}
+
+func (a scriptedBroadcast) OnTick(n *core.Node) {
+	if vs := a.deliveries[n.Name()]; int(n.Now()) <= len(vs) && vs[n.Now()-1] != nil {
+		outputs.Deliver.Emit(n, vs[n.Now()-1])
+	}
+}
+
+// TestBroadcastViolationContract: broadcast safety is judged on the deliver
+// output of the correct nodes alone — agreement, validity, integrity (no
+// node delivers twice) — and the time is that of the first breach.
+func TestBroadcastViolationContract(t *testing.T) {
+	nodes := core.NewNodes("A", "B", "C")
+	cases := []struct {
+		name string
+		algo scriptedBroadcast
+		want float64 // -1: no violation
+	}{
+		{"safe", scriptedBroadcast{deliveries: map[string][]any{"A": {"v"}, "B": {"v"}, "C": {"v"}}}, -1},
+		{"other outputs break their semantics", scriptedBroadcast{deliveries: map[string][]any{"A": {"v"}, "B": {"v"}}, decideTwice: true}, -1},
+		{"disagreement", scriptedBroadcast{deliveries: map[string][]any{"A": {"v"}, "B": {nil, "v"}, "C": {nil, nil, "w"}}}, 3},
+		{"validity", scriptedBroadcast{deliveries: map[string][]any{"A": {nil, "w"}}}, 2},
+		{"integrity: twice the same value", scriptedBroadcast{deliveries: map[string][]any{"A": {"v", "v"}}}, 2},
+	}
+	for _, tc := range cases {
+		sim := run(core.SimConfig{Nodes: nodes, Topology: topology.FullMesh(nodes), Algorithm: tc.algo, MaxTime: 5})
+		got, violated := metrics.BroadcastViolation(sim, nodes.All(), nodes.ID("A"), "v")
+		if !violated {
+			got = -1
+		}
+		if got != tc.want {
+			t.Errorf("%s: violation at %v, want %v", tc.name, got, tc.want)
+		}
+	}
+}

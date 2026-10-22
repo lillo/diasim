@@ -176,21 +176,26 @@ func BroadcastViolation(sim *core.Simulator, nodes []core.NodeID, broadcaster co
 		v any
 	}
 	var ds []del
-	correct := Correct(sim, nodes)
-	for _, id := range correct {
-		for _, e := range sim.Emissions(id) {
-			if e.Name == outputs.Deliver.Name() && e.Instance == "" {
-				ds = append(ds, del{e.Time, e.Value})
-			}
-		}
-	}
-	sort.SliceStable(ds, func(i, j int) bool { return ds[i].t < ds[j].t })
 	first := int64(-1)
 	note := func(t int64) {
 		if first < 0 || t < first {
 			first = t
 		}
 	}
+	correct := Correct(sim, nodes)
+	for _, id := range correct {
+		delivered := false
+		for _, e := range sim.Emissions(id) {
+			if e.Name == outputs.Deliver.Name() && e.Instance == "" {
+				ds = append(ds, del{e.Time, e.Value})
+				if delivered {
+					note(e.Time) // integrity: a second delivery
+				}
+				delivered = true
+			}
+		}
+	}
+	sort.SliceStable(ds, func(i, j int) bool { return ds[i].t < ds[j].t })
 	validity := sim.IsCorrect(broadcaster)
 	var seen string
 	for _, d := range ds {
@@ -202,11 +207,6 @@ func BroadcastViolation(sim *core.Simulator, nodes []core.NodeID, broadcaster co
 			seen = k
 		} else if k != seen {
 			note(d.t)
-		}
-	}
-	for _, vi := range sim.Violations() {
-		if sim.IsCorrect(vi.Node) {
-			note(vi.Time)
 		}
 	}
 	return float64(first), first >= 0
