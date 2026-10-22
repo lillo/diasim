@@ -2,31 +2,24 @@ steps=499
 node N0 status=ALIVE byzantine=false restarts=0
   bully.electing = false
   bully.leader = N6
-  stable bully.started = true
 node N1 status=ALIVE byzantine=false restarts=0
   bully.electing = false
   bully.leader = N6
-  stable bully.started = true
 node N2 status=ALIVE byzantine=false restarts=0
   bully.electing = false
   bully.leader = N6
-  stable bully.started = true
 node N3 status=ALIVE byzantine=false restarts=0
   bully.electing = false
   bully.leader = N6
-  stable bully.started = true
 node N4 status=ALIVE byzantine=false restarts=0
   bully.electing = false
   bully.leader = N6
-  stable bully.started = true
 node N5 status=ALIVE byzantine=true restarts=0
   bully.electing = false
   bully.leader = N6
-  stable bully.started = true
 node N6 status=ALIVE byzantine=false restarts=0
   bully.electing = false
   bully.leader = N6
-  stable bully.started = true
 --- trace
 t=0    INFO  RUN            SIMULATOR  seed=3 nodes=7 delay=SeededDelay{1,10} maxTime=300
 t=0    WARN  NODE_BYZANTINE N5         node marked as Byzantine

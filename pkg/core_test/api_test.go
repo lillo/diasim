@@ -741,3 +741,15 @@ func TestVarOfInterfaceType(t *testing.T) {
 	runScripted(core.NewNodes("A"), algo, nil)
 	expect(t, "value", got, nil)
 }
+
+// TestRestarted: a node knows whether a start is its first or a restart
+// after a crash.
+func TestRestarted(t *testing.T) {
+	nodes := core.NewNodes("A")
+	j := &journal{}
+	algo := &scripted{start: func(n *core.Node) { j.add(n, "restarted=%v", n.Restarted()) }}
+	runScripted(nodes, algo, func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: nodes.ID("A"), At: 2, Until: 5}}
+	})
+	expect(t, "starts", j.get("A"), []string{"0:restarted=false", "5:restarted=true"})
+}

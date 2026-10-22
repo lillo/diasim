@@ -91,6 +91,11 @@ func (n *Node) Degree() int { return n.topology.Degree(n.id) }
 // IsNeighbor reports whether this node can send messages to id.
 func (n *Node) IsNeighbor(id NodeID) bool { return n.topology.HasEdge(n.id, id) }
 
+// Restarted reports whether the node has restarted after a crash at least
+// once: in OnStart, whether this start is a restart. A real node knows it
+// too (it finds its stable storage written).
+func (n *Node) Restarted() bool { return n.restartCount > 0 }
+
 // Now returns the simulation time of the event being handled. It is an
 // ideal clock, the same for every node (a node of an asynchronous system
 // would not have it; use it for timeouts, measures and debugging).

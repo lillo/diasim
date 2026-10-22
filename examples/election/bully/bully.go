@@ -63,8 +63,6 @@ func (Heartbeat) String() string   { return "HEARTBEAT" }
 var (
 	leader   = core.NewVar[core.NodeID]("leader") // the leader the process recognises
 	electing = core.NewVar[bool]("electing")      // an election of this process is running
-	// started survives a crash: a process that finds it set is restarting.
-	started = core.NewStableVar[bool]("started")
 )
 
 var (
@@ -136,10 +134,9 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	}
 	// A restarted process knows no leader: its output must say so, not
 	// keep the leader it knew before the crash.
-	if started.Get(n) {
+	if n.Restarted() {
 		outputs.Leader.Emit(n, core.NoNode)
 	}
-	started.Set(n, true)
 	a.startElection(n)
 }
 

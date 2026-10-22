@@ -204,9 +204,6 @@ var (
 	// lastApplied is volatile in the paper; here the state machine is the
 	// output stream, which is durable, so lastApplied is too.
 	lastApplied = core.NewStableVar[int]("lastApplied")
-	// started marks a server that has started once: finding it set, the
-	// server is restarting. Not in the paper; it serves the outputs.
-	started = core.NewStableVar[bool]("started")
 
 	// Volatile state on all servers.
 	commitIndex = core.NewVar[int]("commitIndex")
@@ -320,10 +317,9 @@ func (a *Algorithm) OnStart(n *core.Node) {
 	leaderID.Set(n, core.NoNode)
 	// A restarted server knows no leader: its output must say so, not keep
 	// the leader it knew before the crash.
-	if started.Get(n) {
+	if n.Restarted() {
 		outputs.Leader.Emit(n, core.NoNode)
 	}
-	started.Set(n, true)
 	a.resetElectionTimer(n)
 	if n.ID() == a.Initiator && len(a.Values) > 0 {
 		retry.Every(n, a.retryInterval())
