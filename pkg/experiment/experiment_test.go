@@ -2,6 +2,7 @@ package experiment_test
 
 import (
 	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"math"
 	"os"
@@ -270,16 +271,6 @@ func TestHorizonRequired(t *testing.T) {
 	}
 }
 
-// knownBug skips a test of a known bug (the item of the review of
-// 2026-10-21), unless DIASIM_KNOWN_BUGS is set: the test states the correct
-// behaviour, and is enabled when the bug is fixed.
-func knownBug(t *testing.T, item, what string) {
-	t.Helper()
-	if os.Getenv("DIASIM_KNOWN_BUGS") == "" {
-		t.Skipf("known bug %s: %s", item, what)
-	}
-}
-
 // coin is an algorithm whose only effect is one random draw per node.
 type coin struct{}
 
@@ -328,28 +319,41 @@ func TestReplicasAreIndependent(t *testing.T) {
 	}
 }
 
-// TestConfidenceOutOfRange: a confidence outside (0, 1) — 95 written for
-// 0.95 — is refused before anything runs.
-func TestConfidenceOutOfRange(t *testing.T) {
-	knownBug(t, "C1", "a confidence of 95 hangs the campaign")
-	c := coinCampaign()
-	c.Replications.Confidence = 95
-	done := make(chan error, 1)
-	go func() { _, err := c.Run(experiment.Options{}); done <- err }()
-	select {
-	case err := <-done:
-		if err == nil {
-			t.Error("a confidence of 95 was accepted")
+// TestCampaignValidated: a campaign that cannot work is refused, with an
+// error, before anything runs: a confidence outside (0, 1) (95 written for
+// 0.95), sequential stopping without room for more replicas or with
+// explicit seeds, two parameters with the same name, no scenario at all.
+func TestCampaignValidated(t *testing.T) {
+	cases := map[string]func(c *experiment.Campaign){
+		"confidence 95":          func(c *experiment.Campaign) { c.Replications.Confidence = 95 },
+		"confidence 1":           func(c *experiment.Campaign) { c.Replications.Confidence = 1 },
+		"half-width without Max": func(c *experiment.Campaign) { c.Replications.HalfWidth = 0.1 },
+		"half-width with seeds": func(c *experiment.Campaign) {
+			c.Replications = experiment.Replications{Seeds: []int64{1, 2}, HalfWidth: 0.1, Max: 50}
+		},
+		"two parameters named n":     func(c *experiment.Campaign) { c.Parameters = append(c.Parameters, experiment.Ints("n", 3)) },
+		"a parameter without values": func(c *experiment.Campaign) { c.Parameters = append(c.Parameters, experiment.Range("f", 3, 0)) },
+	}
+	for name, spoil := range cases {
+		c := coinCampaign()
+		spoil(&c)
+		done := make(chan error, 1)
+		go func() { _, err := c.Run(experiment.Options{}); done <- err }()
+		select {
+		case err := <-done:
+			if err == nil {
+				t.Errorf("%s: accepted", name)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: Run did not return in 5 s", name)
 		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("Run did not return in 5 s")
 	}
 }
 
-// TestNaNObservation: a measure that returns NaN is reported with the
-// scenario and the replica, and leaves no partial results behind.
+// TestNaNObservation: a measure that observes something other than a
+// number (NaN, an infinity) is an error naming the measure, and leaves no
+// partial results behind.
 func TestNaNObservation(t *testing.T) {
-	knownBug(t, "C2", "a NaN observation loses runs.jsonl, after every run is done")
 	c := coinCampaign(experiment.ValueOf("ratio", func(experiment.Run) float64 { return math.NaN() }))
 	dir := t.TempDir()
 	_, err := c.Run(experiment.Options{Out: dir})
@@ -364,7 +368,6 @@ func TestNaNObservation(t *testing.T) {
 // TestPanicInAMeasure: a panic in a measure (or in Build) becomes an error
 // naming the scenario and the replica, instead of killing the process.
 func TestPanicInAMeasure(t *testing.T) {
-	knownBug(t, "C3", "a panic in a worker kills the process")
 	c := coinCampaign(experiment.ValueOf("boom", func(r experiment.Run) float64 {
 		if r.Replica == 2 {
 			panic("boom")
@@ -387,7 +390,7 @@ func TestTimeCensoring(t *testing.T) {
 		build := c.Build
 		c.Build = func(s experiment.Scenario) core.SimConfig {
 			cfg := build(s) // quiet after its start, horizon 10
-			if stop { // stops after the first instant (a mark keeps events pending)
+			if stop {       // stops after the first instant (a mark keeps events pending)
 				cfg.StopWhen = func(*core.Simulator) bool { return true }
 				cfg.Marks = []core.Mark{{Time: 5, Label: "later"}}
 			}
@@ -406,5 +409,28 @@ func TestTimeCensoring(t *testing.T) {
 				t.Errorf("stop %v: observation %+v, want censored at %v (end %d, %q)", stop, o, want, r.End, r.EndReason)
 			}
 		}
+	}
+}
+
+// TestSummaryCSV: summary.csv is valid CSV whatever the values of the
+// parameters (commas, quotes), with as many fields in every row as in the
+// header.
+func TestSummaryCSV(t *testing.T) {
+	c := coinCampaign()
+	c.Parameters = append(c.Parameters, experiment.Strings("delay", "uniform(1,6)", `say "hi"`))
+	res, err := c.Run(experiment.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := res.WriteSummaryCSV(&buf); err != nil {
+		t.Fatal(err)
+	}
+	rows, err := csv.NewReader(&buf).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(rows) != 3 || rows[1][1] != "uniform(1,6)" || rows[2][1] != `say "hi"` {
+		t.Errorf("rows %q", rows)
 	}
 }

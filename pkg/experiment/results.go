@@ -1,6 +1,7 @@
 package experiment
 
 import (
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -22,7 +23,9 @@ type Stat struct {
 	Surv    stats.Survival   // Time
 }
 
-// Median of a Time (false if more than half of the runs are censored).
+// Median of a Time: the first time at which the Kaplan-Meier estimate of
+// the runs still waiting for the event falls to one half (false if it never
+// does by the end of the observations).
 func (s Stat) Median() (float64, bool) { return s.Surv.Median() }
 
 // Cell is a scenario with the aggregates of its measures.
@@ -109,12 +112,16 @@ func sameScenario(a, b Scenario) bool {
 // ── Output ───────────────────────────────────────────────────────────────────
 
 func (res *Results) writeAll(dir string) error {
-	for name, write := range map[string]func(io.Writer) error{
-		"runs.jsonl":    res.WriteRuns,
-		"summary.csv":   res.WriteSummaryCSV,
-		"summary.md":    res.WriteSummary,
-		"campaign.json": res.WriteCampaign,
+	for _, out := range []struct {
+		name  string
+		write func(io.Writer) error
+	}{
+		{"campaign.json", res.WriteCampaign},
+		{"runs.jsonl", res.WriteRuns},
+		{"summary.csv", res.WriteSummaryCSV},
+		{"summary.md", res.WriteSummary},
 	} {
+		name, write := out.name, out.write
 		f, err := os.Create(filepath.Join(dir, name))
 		if err != nil {
 			return err
@@ -177,11 +184,12 @@ func (st Stat) cells() []string {
 // WriteSummaryCSV writes one row per scenario with every aggregate.
 func (res *Results) WriteSummaryCSV(w io.Writer) error {
 	c := res.Campaign
+	cw := csv.NewWriter(w)
 	head := append(c.parameterNames(), "runs")
 	for _, m := range c.Measures {
 		head = append(head, columns(m)...)
 	}
-	if _, err := fmt.Fprintln(w, strings.Join(head, ",")); err != nil {
+	if err := cw.Write(head); err != nil {
 		return err
 	}
 	for _, cell := range res.Cells {
@@ -193,11 +201,12 @@ func (res *Results) WriteSummaryCSV(w io.Writer) error {
 		for _, m := range c.Measures {
 			row = append(row, cell.Stats[m.Name].cells()...)
 		}
-		if _, err := fmt.Fprintln(w, strings.Join(row, ",")); err != nil {
+		if err := cw.Write(row); err != nil {
 			return err
 		}
 	}
-	return nil
+	cw.Flush()
+	return cw.Error()
 }
 
 // WriteSummary writes a readable summary: a table of the scenarios, one

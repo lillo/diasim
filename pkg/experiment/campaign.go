@@ -204,6 +204,27 @@ type Replications struct {
 // Seeds is the replication scheme with explicit seeds.
 func Seeds(seeds ...int64) Replications { return Replications{Seeds: seeds} }
 
+// check reports a replication scheme that cannot work: a confidence
+// outside (0, 1) (0.95, not 95), or sequential stopping (HalfWidth) without
+// room to add replicas or with explicit seeds.
+func (r Replications) check() error {
+	first := r.Min
+	if first <= 0 {
+		first = 10
+	}
+	switch {
+	case r.Confidence != 0 && !(r.Confidence > 0 && r.Confidence < 1):
+		return fmt.Errorf("confidence %v is not in (0, 1): write 0.95 for 95%%", r.Confidence)
+	case r.HalfWidth < 0:
+		return fmt.Errorf("negative half-width %v", r.HalfWidth)
+	case r.HalfWidth > 0 && len(r.Seeds) > 0:
+		return fmt.Errorf("sequential stopping (HalfWidth) adds replications: it cannot be used with explicit Seeds")
+	case r.HalfWidth > 0 && r.Max <= first:
+		return fmt.Errorf("sequential stopping (HalfWidth) needs Max above Min (Max %d, Min %d)", r.Max, first)
+	}
+	return nil
+}
+
 func (r Replications) confidence() float64 {
 	if r.Confidence == 0 {
 		return 0.95
@@ -224,10 +245,12 @@ type Campaign struct {
 	Skip func(p Scenario) bool
 
 	// Build returns the configuration of a run of a scenario (required).
-	// It is called once for every run, and must return new values of
+	// It is called once for every run, and once more per scenario before
+	// the runs, to validate its configuration. It must return new values of
 	// everything with state — algorithm, adversary, delay model — every
-	// time, since the runs execute in parallel. The runner sets the seed,
-	// the replication and the trace destinations.
+	// time, and must not modify the scenario, since the runs execute in
+	// parallel. The runner sets the seed, the replication and the trace
+	// destinations.
 	Build func(s Scenario) core.SimConfig
 
 	// Measures are observed on every run.

@@ -93,3 +93,19 @@ func TestKaplanMeierMedianAtExactHalf(t *testing.T) {
 		t.Errorf("median = %v %v, want 120", m, ok)
 	}
 }
+
+// TestQuantileEdges: quantiles outside [0, 1] are the extremes, and the t
+// quantile of a probability outside (0, 1) is not a number.
+func TestQuantileEdges(t *testing.T) {
+	xs := []float64{3, 1, 2}
+	for q, want := range map[float64]float64{-0.5: 1, 0: 1, 1: 3, 1.5: 3} {
+		if got := Quantile(xs, q); got != want {
+			t.Errorf("Quantile(%v) = %v, want %v", q, got, want)
+		}
+	}
+	for _, p := range []float64{0, 1, 95, -1, math.NaN()} {
+		if got := TQuantile(p, 5); !math.IsNaN(got) {
+			t.Errorf("TQuantile(%v) = %v, want NaN", p, got)
+		}
+	}
+}

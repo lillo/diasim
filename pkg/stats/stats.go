@@ -114,7 +114,7 @@ func Describe(xs []float64, conf float64) Summary {
 
 // Quantile returns the q-quantile of a sample, interpolating linearly
 // between order statistics (the default of R and NumPy); NaN for an empty
-// sample.
+// sample. A q outside [0, 1] is taken as 0 or 1.
 func Quantile(xs []float64, q float64) float64 {
 	sorted := append([]float64(nil), xs...)
 	sort.Float64s(sorted)
@@ -125,7 +125,7 @@ func quantileSorted(s []float64, q float64) float64 {
 	if len(s) == 0 {
 		return math.NaN()
 	}
-	h := q * float64(len(s)-1)
+	h := math.Max(0, math.Min(1, q)) * float64(len(s)-1)
 	lo := math.Floor(h)
 	if int(lo)+1 >= len(s) {
 		return s[len(s)-1]
@@ -134,8 +134,11 @@ func quantileSorted(s []float64, q float64) float64 {
 }
 
 // TQuantile returns the p-quantile of Student's t with df degrees of
-// freedom.
+// freedom; NaN for p outside (0, 1).
 func TQuantile(p, df float64) float64 {
+	if !(p > 0 && p < 1) {
+		return math.NaN()
+	}
 	if p == 0.5 {
 		return 0
 	}

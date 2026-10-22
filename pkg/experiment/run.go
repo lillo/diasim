@@ -3,6 +3,7 @@ package experiment
 import (
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"runtime"
 	"sort"
@@ -36,7 +37,8 @@ type RunRecord struct {
 	EndReason   string         `json:"end_reason,omitempty"` // see core.Simulator.EndReason
 	Obs         map[string]Obs `json:"measures"`             // the observation of each measure, by name
 
-	index int // of the scenario in the design
+	index int   // of the scenario in the design
+	err   error // why the run could not be measured
 }
 
 // One runs a single replica of a scenario and returns the finished simulator,
@@ -51,8 +53,16 @@ func (c *Campaign) One(p Scenario, replica int) *core.Simulator {
 	return sim
 }
 
-// execute runs one replica of a scenario and measures it.
-func (c *Campaign) execute(idx int, p Scenario, replica int) RunRecord {
+// execute runs one replica of a scenario and measures it. A panic in Build,
+// in the run or in a measure, and an observation that is not a number,
+// become the record's error.
+func (c *Campaign) execute(idx int, p Scenario, replica int) (rec RunRecord) {
+	defer func() {
+		if x := recover(); x != nil {
+			rec = RunRecord{Scenario: p, Replica: replica, index: idx,
+				err: fmt.Errorf("scenario %v, replica %d: panic: %v", p, replica, x)}
+		}
+	}()
 	cfg := c.config(p, replica)
 	cfg.LogOutput = io.Discard
 	cfg.DiscardTrace = true
@@ -60,10 +70,14 @@ func (c *Campaign) execute(idx int, p Scenario, replica int) RunRecord {
 	steps := sim.Run()
 	r := Run{Scenario: p, Replica: replica, Seed: cfg.Seed, Replication: cfg.Replication, Config: cfg,
 		Sim: sim, Nodes: cfg.Nodes.All(), Steps: steps, End: sim.Time(), EndReason: sim.EndReason()}
-	rec := RunRecord{Scenario: p, Replica: replica, Seed: cfg.Seed, Replication: cfg.Replication,
+	rec = RunRecord{Scenario: p, Replica: replica, Seed: cfg.Seed, Replication: cfg.Replication,
 		Steps: steps, End: r.End, EndReason: r.EndReason, Obs: map[string]Obs{}, index: idx}
 	for _, m := range c.Measures {
-		rec.Obs[m.Name] = m.Eval(r)
+		o := m.Eval(r)
+		if math.IsNaN(o.Value) || math.IsInf(o.Value, 0) {
+			rec.err = fmt.Errorf("scenario %v, replica %d: measure %q observed %v", p, replica, m.Name, o.Value)
+		}
+		rec.Obs[m.Name] = o
 	}
 	return rec
 }
@@ -86,7 +100,13 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 	}
 	names := map[string]string{}
 	for _, p := range c.Parameters {
+		if _, ok := names[p.ParameterName()]; ok {
+			return nil, fmt.Errorf("experiment: campaign %s: two parameters are named %q", c.Name, p.ParameterName())
+		}
 		names[p.ParameterName()] = "a parameter"
+	}
+	if err := c.Replications.check(); err != nil {
+		return nil, fmt.Errorf("experiment: campaign %s: %w", c.Name, err)
 	}
 	for _, m := range c.Measures {
 		if what, ok := names[m.Name]; ok {
@@ -95,6 +115,9 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 		names[m.Name] = "another measure"
 	}
 	pts := c.scenarios()
+	if len(pts) == 0 {
+		return nil, fmt.Errorf("experiment: campaign %s has no scenario (a parameter without values, or Skip excludes them all)", c.Name)
+	}
 	for _, p := range pts {
 		cfg := c.config(p, 0)
 		if err := cfg.Validate(); err != nil {
@@ -171,6 +194,11 @@ func (c *Campaign) Run(opt Options) (*Results, error) {
 		}
 		close(next)
 		wg.Wait()
+		for _, r := range out { // the first failure, in the order of the tasks
+			if r.err != nil {
+				return nil, fmt.Errorf("experiment: campaign %s: %w", c.Name, r.err)
+			}
+		}
 		runs = append(runs, out...)
 	}
 	if opt.Progress != nil {
