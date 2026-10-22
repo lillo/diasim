@@ -443,3 +443,22 @@ func TestPuppetActions(t *testing.T) {
 	expect(t, "C hears", j.get("C"), []string{"2:A:m from A"})
 	expect(t, "puppet's timer fired", ticked, true)
 }
+
+// TestReleaseOfACrashedNode: the adversary cannot release a crashed puppet
+// (it would bring it back to life): the release is refused, and recorded.
+func TestReleaseOfACrashedNode(t *testing.T) {
+	var err error
+	adv := &scriptAdv{instant: func(ctl core.Control) {
+		if ctl.Now() == 2 {
+			err = ctl.Release(idA)
+		}
+	}}
+	sim := advRun(t, adv, []core.NodeID{idA}, core.ThreatModel{}, core.Budget{}, greeter(&journal{}), func(c *core.SimConfig) {
+		c.Failures = core.Schedule{{Node: idA, At: 1}}
+	})
+	if err == nil {
+		t.Error("the release of a crashed node was accepted")
+	}
+	expect(t, "refusals", recordsOf(sim, core.KindAdvRefused), []string{"2 release A: node crashed"})
+	expect(t, "A crashed at the end", sim.IsCrashed(idA), true)
+}

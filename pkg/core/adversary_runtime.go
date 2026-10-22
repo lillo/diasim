@@ -203,8 +203,10 @@ func (rt *advRuntime) Release(id NodeID) error {
 		t := rt.s.time
 		rt.s.log.advEvent(KindNodeRelease, t, id, NoNode, NoNode, "")
 		// A clean restart, as a correct node.
-		h := rt.s.hd.restart(n, t)
-		rt.s.commit.commitNodeEvent(t, n, &event{Time: t, Type: evStart, NodeID: id}, h)
+		rt.asInstant(func() {
+			h := rt.s.hd.restart(n, t)
+			rt.s.commit.commitNodeEvent(t, n, &event{Time: t, Type: evStart, NodeID: id}, h)
+		})
 	})
 	return nil
 }
@@ -312,14 +314,35 @@ func (rt *advRuntime) start() { rt.adv.Start(rt) }
 func (rt *advRuntime) openInstant() { rt.inInstant = true }
 
 // closeInstant applies the changes of status decided during the instant,
-// in the order they were decided, then calls OnInstant.
+// in the order they were decided — and those they cause in turn — then
+// calls OnInstant.
 func (rt *advRuntime) closeInstant() {
+	rt.drain()
 	rt.inInstant = false
-	for _, f := range rt.deferred {
+	rt.adv.OnInstant(rt)
+}
+
+// drain applies the deferred changes of status, including the ones that
+// applying them defers.
+func (rt *advRuntime) drain() {
+	for len(rt.deferred) > 0 {
+		f := rt.deferred[0]
+		rt.deferred = rt.deferred[1:]
 		f()
 	}
-	rt.deferred = rt.deferred[:0]
-	rt.adv.OnInstant(rt)
+}
+
+// asInstant runs f, which runs handlers and commits (the restart of a
+// released node), as part of an instant: the changes of status it causes
+// (the adversary reacting to the node's sends) wait until f is over.
+func (rt *advRuntime) asInstant(f func()) {
+	was := rt.inInstant
+	rt.inInstant = true
+	f()
+	rt.inInstant = was
+	if !was {
+		rt.drain()
+	}
 }
 
 // whenSafe runs f at once, or at the end of the instant if one is being

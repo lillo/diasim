@@ -62,8 +62,9 @@ func (p probe) OnMessage(n *core.Node, _ core.Message) { p.step(n) }
 func (p probe) OnTick(n *core.Node)                    { p.step(n) }
 
 // randomAdversary uses every power of the adversary at random, within the
-// threat model and the budget: fates of messages in flight, injections and
-// replays, corruptions, releases, crashes and slowdowns, puppets that drop
+// threat model and the budget, from every hook: fates of messages in
+// flight, injections and replays, corruptions, releases, crashes and
+// slowdowns (between instants and in the middle of one), puppets that drop
 // part of what the honest algorithm would send. It exercises the
 // adversary's runtime, not an attack.
 type randomAdversary struct {
@@ -98,13 +99,19 @@ func (a *randomAdversary) OnSend(ctl core.Control, m core.InFlight) core.Fate {
 		ctl.Inject(m.From, m.To, "forged", 1+r.Int64N(4))
 	case 6:
 		ctl.Redeliver(a.seen[r.IntN(len(a.seen))], m.To, 1+r.Int64N(4))
+	case 8:
+		a.changeStatus(ctl, 4) // in the middle of an instant
 	}
 	return core.Fate{}
 }
 
-func (a *randomAdversary) OnInstant(ctl core.Control) {
+func (a *randomAdversary) OnInstant(ctl core.Control) { a.changeStatus(ctl, 24) }
+
+// changeStatus, once in n calls, corrupts, releases, crashes or slows down
+// a node.
+func (a *randomAdversary) changeStatus(ctl core.Control, n int) {
 	r := ctl.Rand()
-	switch r.IntN(24) {
+	switch r.IntN(n) {
 	case 0:
 		ctl.Corrupt(pick(r, ctl.Correct()))
 	case 1:
