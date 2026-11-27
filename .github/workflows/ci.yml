@@ -16,10 +16,11 @@ jobs:
     name: Go
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          cache: false # no dependencies, hence no go.sum to key a cache
       - name: gofmt
         run: |
           unformatted=$(gofmt -l .)
@@ -40,7 +41,7 @@ jobs:
       run:
         working-directory: pydiasim
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
       - name: pytest
         run: uv run pytest -q

@@ -64,7 +64,8 @@ const hex = "0123456789abcdef"
 
 // appendString appends s as a JSON string, escaped as encoding/json does:
 // quotes, backslashes and control characters; <, > and & (HTML-safe);
-// U+2028 and U+2029; invalid UTF-8 becomes U+FFFD.
+// U+2028 and U+2029; invalid UTF-8 becomes U+FFFD, written as the character
+// (as encoding/json does in recent versions of Go; older ones write \ufffd).
 func appendString(b []byte, s string) []byte {
 	b = append(b, '"')
 	start := 0
