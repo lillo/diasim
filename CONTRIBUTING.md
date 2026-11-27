@@ -23,14 +23,21 @@ a change must keep, and where each kind of extension belongs.
 
 ## Before opening a pull request
 
-Everything below must pass:
+The continuous integration checks every pull request, and a pull request is
+merged only when they pass and the maintainer has approved it. Run the same
+checks locally before pushing:
 
 ```bash
 gofmt -l .          # prints nothing
 go vet ./...
-go test ./...
+go test -short ./...
 cd pydiasim && pytest   # if you touched pydiasim or the campaigns
 ```
+
+`-short` skips the reference campaigns of `internal/campaigns`, which take
+about a minute; the continuous integration runs them after every merge into
+`master`. If you change the simulator itself, run `go test ./...` without
+`-short` before opening the pull request.
 
 The Python tests need `pydiasim` installed with its development
 dependencies: `uv sync` in `pydiasim/`, or
